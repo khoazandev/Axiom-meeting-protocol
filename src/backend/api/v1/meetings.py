@@ -8,6 +8,7 @@ of the H-P-D-I architecture.
 from datetime import timedelta
 from livekit import api
 from fastapi import APIRouter, Depends
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from src.backend import models

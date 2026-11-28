@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect, useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useLanguageStore } from '@/lib/store/useLanguageStore';
 import { notificationApi, AppNotification } from '@/lib/api';
-import { Search, Bell, Plus, User, LogOut, ShieldCheck, CheckCheck } from 'lucide-react';
+import { Search, Bell, Plus, User, LogOut, ShieldCheck, CheckCheck, X } from 'lucide-react';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 
 const emptySubscribe = () => () => {};
@@ -20,44 +20,82 @@ function useMounted() {
 
 export function AppHeader() {
   const router = useRouter();
-  const { user, activeOrganization, logout } = useAuthStore();
+  const { user, token: storeToken, activeOrganization, logout } = useAuthStore();
   const { t } = useLanguageStore();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [activeToast, setActiveToast] = useState<AppNotification | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seenNotificationIdsRef = useRef<Set<string>>(new Set());
   const mounted = useMounted();
 
   // Load notifications and setup SSE stream
   useEffect(() => {
     if (!user) return;
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const token =
+      storeToken ||
+      (typeof window !== 'undefined'
+        ? localStorage.getItem('axiom_auth_token') || localStorage.getItem('token')
+        : null);
 
     notificationApi
       .list(20)
       .then((data) => {
-        setNotifications(data.notifications || []);
+        const items = data.notifications || [];
+        items.forEach((n) => {
+          if (n.id) seenNotificationIdsRef.current.add(n.id);
+        });
+        setNotifications(items);
         setUnreadCount(data.unread_count || 0);
       })
       .catch(() => {});
 
     if (!token) return;
     let eventSource: EventSource | null = null;
+
+    const handleIncomingEvent = (rawData: string) => {
+      try {
+        const parsed = JSON.parse(rawData);
+        if (!parsed || parsed.event === 'connected' || !parsed.title) return;
+        const item: AppNotification = parsed;
+        if (item.id && seenNotificationIdsRef.current.has(item.id)) {
+          return;
+        }
+        if (item.id) {
+          seenNotificationIdsRef.current.add(item.id);
+        }
+        setNotifications((prev) => {
+          if (item.id && prev.some((n) => n.id === item.id)) return prev;
+          return [item, ...prev];
+        });
+        setUnreadCount((c) => c + 1);
+        setActiveToast(item);
+        if (toastTimerRef.current) {
+          clearTimeout(toastTimerRef.current);
+        }
+        toastTimerRef.current = setTimeout(() => {
+          setActiveToast(null);
+        }, 4000);
+      } catch {}
+    };
+
     try {
       eventSource = new EventSource(`/api/v1/notifications/stream?token=${encodeURIComponent(token)}`);
       eventSource.addEventListener('notification', (e) => {
-        try {
-          const item: AppNotification = JSON.parse(e.data);
-          setNotifications((prev) => [item, ...prev]);
-          setUnreadCount((c) => c + 1);
-        } catch {}
+        handleIncomingEvent((e as MessageEvent).data);
       });
+      eventSource.onmessage = (e) => {
+        handleIncomingEvent(e.data);
+      };
     } catch {}
 
     return () => {
       if (eventSource) eventSource.close();
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
-  }, [user]);
+  }, [user, storeToken]);
 
   const handleMarkAllRead = async () => {
     try {
@@ -230,6 +268,51 @@ export function AppHeader() {
           )}
         </div>
       </div>
+
+      {/* Real-time Notification Toast */}
+      {activeToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          onClick={() => {
+            const toastItem = activeToast;
+            setActiveToast(null);
+            handleNotificationClick(toastItem);
+          }}
+          className="fixed top-20 right-6 z-50 w-80 shrink-0 rounded-2xl bg-card border border-primary/30 p-3.5 shadow-2xl cursor-pointer transition-all"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
+              <span
+                className="text-xs font-bold text-foreground truncate"
+                title={activeToast.title}
+              >
+                {activeToast.title}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveToast(null);
+              }}
+              className="text-muted-foreground hover:text-foreground shrink-0 p-0.5 rounded-md"
+              aria-label="Close notification"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {activeToast.content && (
+            <p
+              className="text-[11px] text-muted-foreground mt-1 truncate"
+              title={activeToast.content}
+            >
+              {activeToast.content}
+            </p>
+          )}
+        </div>
+      )}
     </header>
   );
 }

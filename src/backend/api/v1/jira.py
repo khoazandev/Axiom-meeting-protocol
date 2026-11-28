@@ -349,9 +349,48 @@ def create_issue(
     db: Session = Depends(get_db),
 ):
     """Create a new Issue with sequential key like 'SMA-1'."""
-    project = db.query(JiraProject).filter(JiraProject.id == payload.project_id).first()
-    if not project:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    resolved_summary = (payload.summary or payload.title or "").strip()
+    if not resolved_summary:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Issue summary or title is required",
+        )
+
+    project: Optional[JiraProject] = None
+    if payload.project_id:
+        project = db.query(JiraProject).filter(JiraProject.id == payload.project_id).first()
+        if not project:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    elif payload.organization_id:
+        project = (
+            db.query(JiraProject)
+            .filter(JiraProject.organization_id == payload.organization_id)
+            .order_by(JiraProject.created_at.asc())
+            .first()
+        )
+        if not project:
+            base_key = "ORG"
+            key = base_key
+            counter = 1
+            while db.query(JiraProject).filter(JiraProject.key == key).first():
+                key = f"{base_key}{counter}"
+                counter += 1
+            project = JiraProject(
+                key=key,
+                name="Organization Tasks",
+                description="Default project for organization tasks",
+                organization_id=payload.organization_id,
+                department_id=payload.department_id,
+                created_by_id=current_user.id,
+                issue_counter=0,
+            )
+            db.add(project)
+            db.flush()
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Either project_id or organization_id is required",
+        )
 
     # Safely calculate next issue counter to prevent unique constraint collisions
     all_keys = db.query(Issue.key).filter(Issue.project_id == project.id).all()
@@ -395,7 +434,7 @@ def create_issue(
     issue = Issue(
         project_id=project.id,
         key=issue_key,
-        summary=payload.summary,
+        summary=resolved_summary,
         description=payload.description,
         type=issue_type,
         status=issue_status,
@@ -745,6 +784,7 @@ def sync_meeting_tasks_to_jira(
     )
 
     created_issues = []
+    newly_created_issues = []
     for task in follow_up_tasks:
         # Check if already synced
         existing_issue = (
@@ -790,10 +830,26 @@ def sync_meeting_tasks_to_jira(
         )
         db.add(issue)
         created_issues.append(issue)
+        newly_created_issues.append(issue)
 
     db.commit()
     for issue in created_issues:
         db.refresh(issue)
+
+    for issue in newly_created_issues:
+        if issue.assignee_id and issue.assignee_id != current_user.id:
+            try:
+                reporter_name = current_user.full_name or current_user.email
+                send_user_notification(
+                    db=db,
+                    user_id=issue.assignee_id,
+                    title=f"Bạn vừa được giao nhiệm vụ: [{issue.key}] {issue.summary}",
+                    content=f"Được đồng bộ từ cuộc họp '{meeting.title}' bởi {reporter_name}",
+                    type="TASK_ASSIGNED",
+                    link=f"/member?tab=jira&issue={issue.id}",
+                )
+            except Exception:
+                pass
 
     return created_issues
 

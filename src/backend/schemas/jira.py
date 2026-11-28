@@ -104,8 +104,10 @@ class IssueCommentResponse(BaseModel):
 # Issue Schemas
 # ---------------------------------------------------------------------------
 class IssueCreate(BaseModel):
-    project_id: str
-    summary: str
+    project_id: Optional[str] = None
+    organization_id: Optional[str] = None
+    summary: Optional[str] = None
+    title: Optional[str] = None
     description: Optional[str] = None
     type: str = "TASK"  # EPIC, STORY, TASK, BUG, SUBTASK
     status: str = "TODO"
