@@ -18,7 +18,13 @@ import { useAuthStore } from '@/lib/store/useAuthStore';
 import { generateInitialsAvatar } from '@/components/profile/UserProfileModal';
 
 export type ManagerNavKey =
-  'meetings' | 'kanban' | 'calendar' | 'team' | 'archives' | 'recruitment';
+  | 'meetings'
+  | 'timeline'
+  | 'kanban'
+  | 'calendar'
+  | 'team'
+  | 'archives'
+  | 'recruitment';
 
 export interface ManagerNavSectionItem {
   id: ManagerNavKey;
@@ -39,32 +45,39 @@ export const MANAGER_NAV_SECTIONS: ManagerNavSectionItem[] = [
     shortcut: '⌘1',
   },
   {
-    id: 'kanban',
-    label: 'Bảng Nhiệm Vụ AI',
-    sublabel: 'Quản trị task & phân bổ sprint',
-    icon: Kanban,
+    id: 'timeline',
+    label: 'Timeline Công Việc',
+    sublabel: 'Work • Assignee • Status • Timeline kéo thả',
+    icon: BarChart3,
     shortcut: '⌘2',
   },
   {
-    id: 'calendar',
-    label: 'Lịch Trình Nội Bộ',
-    sublabel: 'Daily Standup & Sprint Planning',
-    icon: Calendar,
+    id: 'kanban',
+    label: 'Board (Mini Jira)',
+    sublabel: 'Todo • In Progress • Review • Done',
+    icon: Kanban,
     shortcut: '⌘3',
+  },
+  {
+    id: 'calendar',
+    label: 'Schedule (Lịch Tháng)',
+    sublabel: 'Lịch trình họp & kế hoạch tháng',
+    icon: Calendar,
+    shortcut: '⌘4',
   },
   {
     id: 'team',
     label: 'Nhân Sự Phòng Ban',
     sublabel: 'Phân công việc & Thành viên',
     icon: Users,
-    shortcut: '⌘4',
+    shortcut: '⌘5',
   },
   {
     id: 'archives',
     label: 'Kho Tài Liệu',
     sublabel: 'Biên bản & Tri thức phòng ban',
     icon: FolderArchive,
-    shortcut: '⌘5',
+    shortcut: '⌘6',
   },
 ];
 

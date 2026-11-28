@@ -11,6 +11,7 @@ import {
 import { OverviewPulseTab } from '@/components/admin/OverviewPulseTab';
 import { MembersDirectoryTab } from '@/components/admin/MembersDirectoryTab';
 import { DepartmentsTab } from '@/components/admin/DepartmentsTab';
+import { OwnerJiraWorkspaceTab } from '@/components/admin/OwnerJiraWorkspaceTab';
 import { ProtocolPoliciesTab } from '@/components/admin/ProtocolPoliciesTab';
 import { AuditSecurityTab } from '@/components/admin/AuditSecurityTab';
 import { MeetingArchiveRepository } from '@/components/archive/MeetingArchiveRepository';
@@ -795,7 +796,18 @@ export default function StandaloneAdminCenterPage() {
               />
             )}
 
-            {/* TAB 4: PROTOCOL POLICIES */}
+            {/* TAB 4: OWNER MULTI-DEPARTMENT MINI JIRA WORKSPACE & TASK ASSIGNMENT */}
+            {activeSection === 'jira' && (
+              <OwnerJiraWorkspaceTab
+                orgId={activeOrgId || activeOrganization?.id || ''}
+                departments={departments}
+                members={members}
+                onNotify={showToast}
+                onRefresh={fetchAllData}
+              />
+            )}
+
+            {/* TAB 5: PROTOCOL POLICIES */}
             {activeSection === 'policies' && <ProtocolPoliciesTab onNotify={showToast} />}
 
             {/* TAB 5: SOC SECURITY OPERATIONS CENTER (7-day Trend, Severity Donut, Tamper-proof) */}

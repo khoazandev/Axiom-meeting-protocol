@@ -121,6 +121,8 @@ export interface ActionItemResponse {
   speaker_name?: string | null;
   assignee_id?: string | null;
   assignee_name?: string | null;
+  department_id?: string | null;
+  start_date?: string | null;
   due_date?: string | null;
   created_at: string;
 }
@@ -842,6 +844,8 @@ export interface Issue {
   reporter_name?: string | null;
   assignee_id?: string | null;
   assignee_name?: string | null;
+  department_id?: string | null;
+  start_date?: string | null;
   due_date?: string | null;
   meeting_id?: string | null;
   transcript_segment_id?: string | null;
@@ -990,7 +994,9 @@ export const jiraApi = {
     epic_id?: string;
     sprint_id?: string;
     assignee_id?: string;
+    start_date?: string;
     due_date?: string;
+    department_id?: string;
     meeting_id?: string;
     transcript_segment_id?: string;
   }): Promise<Issue> {

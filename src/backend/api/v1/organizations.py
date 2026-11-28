@@ -403,6 +403,17 @@ def update_member_department(
     if not my_membership:
         raise ForbiddenException("Not a member of this organization")
 
+    org = db.query(Organization).filter(Organization.id == org_id).first()
+    my_role = db.query(Role).filter(Role.id == my_membership.role_id).first()
+    my_role_name = (my_role.name.upper() if my_role and my_role.name else "")
+    is_owner_or_admin = my_role_name in ("OWNER", "ADMIN") or (
+        org is not None and org.created_by_id == current_user.id
+    )
+    if not is_owner_or_admin:
+        raise ForbiddenException(
+            "Chỉ Chủ tịch (Owner) hoặc Quản trị viên (Admin) mới có quyền luân chuyển nhân sự giữa các phòng ban"
+        )
+
     target_membership = (
         db.query(OrganizationMember)
         .filter(
@@ -423,6 +434,7 @@ def update_member_department(
     )
     for dm in existing_dept_members:
         db.delete(dm)
+    db.flush()
 
     dept_name = None
     if payload.department_id:
@@ -494,6 +506,17 @@ def get_organization_analytics(
     )
     if not my_membership:
         raise ForbiddenException("Not a member of this organization")
+
+    org = db.query(Organization).filter(Organization.id == org_id).first()
+    my_role = db.query(Role).filter(Role.id == my_membership.role_id).first()
+    my_role_name = (my_role.name.upper() if my_role and my_role.name else "")
+    is_owner_or_admin = my_role_name in ("OWNER", "ADMIN") or (
+        org is not None and org.created_by_id == current_user.id
+    )
+    if not is_owner_or_admin:
+        raise ForbiddenException(
+            "Chỉ Chủ tịch (Owner) hoặc Quản trị viên (Admin) mới có quyền luân chuyển nhân sự giữa các phòng ban"
+        )
 
     # Time boundaries
     now = datetime.now(timezone.utc)

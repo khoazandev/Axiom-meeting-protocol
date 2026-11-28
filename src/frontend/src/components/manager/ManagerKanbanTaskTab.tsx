@@ -84,25 +84,25 @@ const KANBAN_COLUMNS: {
 }[] = [
   {
     key: 'TODO',
-    label: 'Cần Làm',
+    label: 'Todo',
     dotColor: 'bg-slate-400',
     headerBg: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
   },
   {
     key: 'IN_PROGRESS',
-    label: 'Đang Làm',
+    label: 'In Progress',
     dotColor: 'bg-blue-500',
     headerBg: 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300',
   },
   {
     key: 'IN_PREVIEW',
-    label: 'Chờ Duyệt',
+    label: 'Review',
     dotColor: 'bg-amber-500',
     headerBg: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300',
   },
   {
     key: 'DONE',
-    label: 'Hoàn Thành',
+    label: 'Done',
     dotColor: 'bg-emerald-500',
     headerBg: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300',
   },
@@ -246,6 +246,7 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
   const [newTaskDescription, setNewTaskDescription] = useState('');
   const [newTaskPriority, setNewTaskPriority] = useState<TaskPriorityKey>('HIGH');
   const [newTaskAssigneeId, setNewTaskAssigneeId] = useState('');
+  const [newTaskDueDate, setNewTaskDueDate] = useState('');
   const [isCreatingTask, setIsCreatingTask] = useState(false);
 
   // Subtasks helper
@@ -474,6 +475,9 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
 
     setIsCreatingTask(true);
     try {
+      const formattedDueDate = newTaskDueDate
+        ? new Date(`${newTaskDueDate}T17:30:00Z`).toISOString()
+        : undefined;
       const created = await jiraApi.createIssue({
         project_id: activeProject.id,
         summary: newTaskTitle.trim(),
@@ -481,10 +485,14 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
         priority: newTaskPriority,
         status: 'TODO',
         assignee_id: newTaskAssigneeId || undefined,
+        due_date: formattedDueDate,
       });
 
       const assignee = deptMembers.find((m) => m.user_id === created.assignee_id);
-      const assigneeName = assignee?.full_name || 'Chưa phân công';
+      const assigneeName =
+        created.assignee_id === user?.id
+          ? user?.full_name || 'Quản lý'
+          : assignee?.full_name || 'Chưa phân công';
 
       const enrichedItem: EnrichedKanbanTask = {
         id: created.id,
@@ -497,6 +505,7 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
         assigneeName,
         assigneeAvatar: assignee?.avatar_url || generateInitialsAvatar(assigneeName),
         assigneeRole: assignee?.role || 'Thành viên',
+        dueDate: created.due_date || formattedDueDate,
         subtasks: [
           {
             id: `sub-${created.id}-1`,
@@ -512,12 +521,70 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
       setNewTaskTitle('');
       setNewTaskDescription('');
       setNewTaskAssigneeId('');
+      setNewTaskDueDate('');
       onNotify(`Đã thêm nhiệm vụ mới: "${enrichedItem.title}"`);
     } catch (err: unknown) {
       console.error('Failed to create issue:', err);
       onNotify(getErrorMessage(err, 'Không thể tạo nhiệm vụ. Vui lòng thử lại.'));
     } finally {
       setIsCreatingTask(false);
+    }
+  };
+
+  // Reassign Task to Department Member (Manager only within own department)
+  const handleReassignTask = async (taskId: string, newAssigneeId: string) => {
+    const member = deptMembers.find((m) => m.user_id === newAssigneeId);
+    const assigneeName =
+      newAssigneeId === user?.id
+        ? user?.full_name || 'Quản lý'
+        : member?.full_name || 'Chưa phân công';
+    const assigneeAvatar = member?.avatar_url || generateInitialsAvatar(assigneeName);
+    const assigneeRole = member?.role || 'Thành viên';
+
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              assigneeId: newAssigneeId || null,
+              assigneeName,
+              assigneeAvatar,
+              assigneeRole,
+            }
+          : t
+      )
+    );
+    if (selectedTask && selectedTask.id === taskId) {
+      setSelectedTask({
+        ...selectedTask,
+        assigneeId: newAssigneeId || null,
+        assigneeName,
+        assigneeAvatar,
+        assigneeRole,
+      });
+    }
+
+    try {
+      await jiraApi.updateIssue(taskId, { assignee_id: newAssigneeId || '' });
+      onNotify(`Đã phân công nhiệm vụ cho ${assigneeName}!`);
+    } catch (err: unknown) {
+      onNotify(getErrorMessage(err, 'Không thể giao nhiệm vụ cho nhân sự này.'));
+      await loadKanbanData(false);
+    }
+  };
+
+  // Update Task Deadline (Due Date)
+  const handleUpdateTaskDeadline = async (taskId: string, newDateStr: string) => {
+    const isoDue = newDateStr ? new Date(`${newDateStr}T17:30:00Z`).toISOString() : undefined;
+    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, dueDate: isoDue } : t)));
+    if (selectedTask && selectedTask.id === taskId) {
+      setSelectedTask({ ...selectedTask, dueDate: isoDue });
+    }
+    try {
+      await jiraApi.updateIssue(taskId, { due_date: isoDue });
+      onNotify('Đã cập nhật hạn chót (Deadline) nhiệm vụ!');
+    } catch (err: unknown) {
+      onNotify(getErrorMessage(err, 'Không thể cập nhật hạn chót.'));
     }
   };
 
@@ -1005,40 +1072,56 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
               </div>
             )}
 
-            {/* Assignee & Status Row */}
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-xs">
+            {/* Assignee, Deadline & Status Row (Manager can reassign within own department & change deadline) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-xs">
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-bold mb-1">
-                  Người Phụ Trách:
+                  Giao Cho Nhân Sự (Phòng Ban):
                 </span>
-                <div className="flex items-center gap-2">
-                  <img
-                    src={selectedTask.assigneeAvatar}
-                    alt={selectedTask.assigneeName}
-                    className="w-6 h-6 rounded-full object-cover"
-                  />
-                  <div>
-                    <div className="font-bold text-slate-800 dark:text-slate-200">
-                      {selectedTask.assigneeName}
-                    </div>
-                    <div className="text-[10px] text-slate-400">{selectedTask.assigneeRole}</div>
-                  </div>
-                </div>
+                <select
+                  value={selectedTask.assigneeId || ''}
+                  onChange={(e) => handleReassignTask(selectedTask.id, e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 truncate"
+                >
+                  <option value="">-- Chưa phân công --</option>
+                  {user?.id && (
+                    <option value={user.id}>Tôi ({user.full_name || 'Quản lý'})</option>
+                  )}
+                  {deptMembers.map((m) => (
+                    <option key={m.user_id} value={m.user_id}>
+                      {m.full_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold mb-1">
+                  Hạn Chót (Deadline):
+                </span>
+                <input
+                  type="date"
+                  value={selectedTask.dueDate ? selectedTask.dueDate.slice(0, 10) : ''}
+                  onChange={(e) => handleUpdateTaskDeadline(selectedTask.id, e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
+                />
               </div>
 
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-bold mb-1">
                   Trạng Thái Duyệt:
                 </span>
-                <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 pt-1.5">
                   {selectedTask.status === 'DONE' ? (
                     <span className="text-emerald-600 flex items-center gap-1">
-                      <CheckCircle2 size={14} /> Hoàn Thành (Đã Khóa)
+                      <CheckCircle2 size={14} /> Done (Đã Khóa)
                     </span>
                   ) : selectedTask.status === 'IN_PREVIEW' ? (
-                    <span className="text-amber-600">Đang Chờ Quản Lý Nghiệm Thu</span>
+                    <span className="text-amber-600">Review (Chờ Duyệt)</span>
+                  ) : selectedTask.status === 'IN_PROGRESS' ? (
+                    <span className="text-blue-600">In Progress</span>
                   ) : (
-                    <span className="text-blue-600">Đang Thực Hiện</span>
+                    <span className="text-slate-600 dark:text-slate-300">Todo</span>
                   )}
                 </div>
               </div>
@@ -1272,7 +1355,7 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     Mức độ ưu tiên
@@ -1291,24 +1374,37 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Gán cho nhân sự
+                    Hạn chót (Deadline) *
                   </label>
-                  <select
-                    value={newTaskAssigneeId}
-                    onChange={(e) => setNewTaskAssigneeId(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">-- Chưa gán --</option>
-                    {user?.id && (
-                      <option value={user.id}>Gán cho tôi ({user.full_name || 'Quản lý'})</option>
-                    )}
-                    {deptMembers.map((m) => (
-                      <option key={m.user_id} value={m.user_id}>
-                        {m.full_name}
-                      </option>
-                    ))}
-                  </select>
+                  <input
+                    type="date"
+                    required
+                    value={newTaskDueDate}
+                    onChange={(e) => setNewTaskDueDate(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-mono font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Giao cho thành viên phòng ban
+                </label>
+                <select
+                  value={newTaskAssigneeId}
+                  onChange={(e) => setNewTaskAssigneeId(e.target.value)}
+                  className="w-full px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">-- Chưa gán --</option>
+                  {user?.id && (
+                    <option value={user.id}>Gán cho tôi ({user.full_name || 'Quản lý'})</option>
+                  )}
+                  {deptMembers.map((m) => (
+                    <option key={m.user_id} value={m.user_id}>
+                      {m.full_name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">

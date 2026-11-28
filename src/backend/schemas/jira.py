@@ -117,6 +117,7 @@ class IssueCreate(BaseModel):
     epic_id: Optional[str] = None
     sprint_id: Optional[str] = None
     assignee_id: Optional[str] = None
+    start_date: Optional[datetime] = None
     due_date: Optional[datetime] = None
     meeting_id: Optional[str] = None
     transcript_segment_id: Optional[str] = None
@@ -134,6 +135,7 @@ class IssueUpdate(BaseModel):
     epic_id: Optional[str] = None
     sprint_id: Optional[str] = None
     assignee_id: Optional[str] = None
+    start_date: Optional[datetime] = None
     due_date: Optional[datetime] = None
     department_id: Optional[str] = None
     sprint_position: Optional[int] = None

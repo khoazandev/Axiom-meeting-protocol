@@ -42,6 +42,19 @@ def _require_org_membership(db: Session, org_id: str, user_id: str) -> Organizat
     return membership
 
 
+def _require_org_admin_or_owner(db: Session, org_id: str, user_id: str) -> OrganizationMember:
+    """Verify the user is an OWNER or ADMIN of the organization."""
+    membership = _require_org_membership(db, org_id, user_id)
+    org = db.query(Organization).filter(Organization.id == org_id).first()
+    role = db.query(Role).filter(Role.id == membership.role_id).first()
+    role_name = role.name.upper() if role and role.name else ""
+    if role_name not in ("OWNER", "ADMIN") and not (org and org.created_by_id == user_id):
+        raise ForbiddenException(
+            "Chỉ Chủ tịch (Owner) hoặc Quản trị viên (Admin) mới có quyền điều chuyển nhân sự hoặc thay đổi cơ cấu phòng ban"
+        )
+    return membership
+
+
 @router.post("/", response_model=DepartmentResponse, status_code=status.HTTP_201_CREATED)
 @router.post("", response_model=DepartmentResponse, status_code=status.HTTP_201_CREATED)
 def create_department(
@@ -93,8 +106,8 @@ def add_department_member(
     db: Session = Depends(get_db),
     current_user: User = Depends(deps.get_current_user),
 ):
-    """Add a user to a department. User must already be an org member."""
-    _require_org_membership(db, org_id, current_user.id)
+    """Add a user to a department. Only OWNER or ADMIN can assign/transfer members."""
+    _require_org_admin_or_owner(db, org_id, current_user.id)
 
     dept = db.query(Department).filter(
         Department.id == dept_id,

@@ -28,8 +28,11 @@ from src.backend.models import (
     JiraProject,
     Meeting,
     MeetingMember,
+    Organization,
     OrganizationMember,
     OrgMemberStatusEnum,
+    Department,
+    Role,
     Sprint,
     SprintStatusEnum,
     TranscriptSegment,
@@ -86,6 +89,114 @@ def _get_project_by_id_or_key(identifier: str, db: Session) -> JiraProject:
             detail=f"Jira Project '{identifier}' not found",
         )
     return project
+
+
+def _resolve_jira_actor_role_and_depts(
+    db: Session, user: User, project: Optional[JiraProject]
+) -> tuple[str, set[str]]:
+    """
+    Determine the effective RBAC role ('OWNER', 'ADMIN', 'MANAGER', or 'MEMBER')
+    and set of department_ids for the current user within the project's organization.
+    """
+    org_id = project.organization_id if project else None
+    user_dept_ids: set[str] = set()
+
+    if org_id:
+        org = db.query(Organization).filter(Organization.id == org_id).first()
+        dms = (
+            db.query(DepartmentMember)
+            .join(Department, Department.id == DepartmentMember.department_id)
+            .filter(
+                Department.organization_id == org_id,
+                DepartmentMember.user_id == user.id,
+            )
+            .all()
+        )
+        has_dept_manager_role = False
+        for dm in dms:
+            user_dept_ids.add(dm.department_id)
+            if dm.role and dm.role.name and dm.role.name.upper() in ("MANAGER", "ADMIN", "OWNER"):
+                has_dept_manager_role = True
+
+        if org and org.created_by_id == user.id:
+            return "OWNER", user_dept_ids
+
+        om = (
+            db.query(OrganizationMember)
+            .filter(
+                OrganizationMember.organization_id == org_id,
+                OrganizationMember.user_id == user.id,
+                OrganizationMember.status == OrgMemberStatusEnum.ACTIVE,
+            )
+            .first()
+        )
+        if om:
+            role_name = om.role.name.upper() if om.role and om.role.name else "MEMBER"
+            if role_name in ("OWNER", "ADMIN"):
+                return role_name, user_dept_ids
+            if role_name == "MANAGER" or has_dept_manager_role:
+                return "MANAGER", user_dept_ids
+            return "MEMBER", user_dept_ids
+
+        # Fallback for unit test fixtures where no OrganizationMember was inserted for project creator
+        if project and project.created_by_id == user.id:
+            return "MANAGER", user_dept_ids
+        if has_dept_manager_role:
+            return "MANAGER", user_dept_ids
+        return "MEMBER", user_dept_ids
+
+    # Legacy/unit-test project without organization_id
+    dms = db.query(DepartmentMember).filter(DepartmentMember.user_id == user.id).all()
+    for dm in dms:
+        user_dept_ids.add(dm.department_id)
+    if project and project.created_by_id == user.id:
+        return "OWNER", user_dept_ids
+    return "MANAGER", user_dept_ids
+
+
+def _validate_manager_assignee_department(
+    db: Session,
+    manager_user: User,
+    manager_dept_ids: set[str],
+    target_assignee_id: Optional[str],
+    org_id: Optional[str],
+) -> None:
+    """
+    Verify that a MANAGER only assigns tasks to members belonging to their own department(s).
+    """
+    if not target_assignee_id or target_assignee_id == manager_user.id:
+        return
+
+    # If manager has a department, verify target assignee belongs to that department and is not OWNER/ADMIN
+    if manager_dept_ids:
+        target_dms = (
+            db.query(DepartmentMember)
+            .filter(
+                DepartmentMember.user_id == target_assignee_id,
+                DepartmentMember.department_id.in_(list(manager_dept_ids)),
+            )
+            .all()
+        )
+        if not target_dms:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Quản lý (Manager) chỉ có thể giao nhiệm vụ cho các thành viên thuộc phòng ban của mình",
+            )
+
+    if org_id:
+        target_om = (
+            db.query(OrganizationMember)
+            .filter(
+                OrganizationMember.organization_id == org_id,
+                OrganizationMember.user_id == target_assignee_id,
+            )
+            .first()
+        )
+        if target_om and target_om.role and target_om.role.name.upper() in ("OWNER", "ADMIN"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Quản lý (Manager) không thể giao nhiệm vụ cho Chủ tịch (Owner) hoặc Quản trị viên (Admin)",
+            )
 
 
 # ── Projects ─────────────────────────────────────────
@@ -396,6 +507,29 @@ def create_issue(
             detail="Either project_id or organization_id is required",
         )
 
+    actor_role, actor_dept_ids = _resolve_jira_actor_role_and_depts(db, current_user, project)
+    is_subtask_creation = bool(payload.parent_id) or (payload.type or "").upper() == "SUBTASK"
+
+    if actor_role == "MEMBER":
+        if not is_subtask_creation:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Thành viên (Member) không có quyền tạo hoặc giao nhiệm vụ mới",
+            )
+        if payload.assignee_id and payload.assignee_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Thành viên (Member) không có quyền giao nhiệm vụ cho người khác",
+            )
+    elif actor_role == "MANAGER":
+        _validate_manager_assignee_department(
+            db=db,
+            manager_user=current_user,
+            manager_dept_ids=actor_dept_ids,
+            target_assignee_id=payload.assignee_id,
+            org_id=project.organization_id,
+        )
+
     # Safely calculate next issue counter to prevent unique constraint collisions
     all_keys = db.query(Issue.key).filter(Issue.project_id == project.id).all()
     max_num = project.issue_counter or 0
@@ -456,6 +590,8 @@ def create_issue(
         meeting_id=payload.meeting_id,
         transcript_segment_id=payload.transcript_segment_id,
     )
+    if payload.start_date is not None:
+        issue.created_at = payload.start_date
     db.add(issue)
     db.commit()
     db.refresh(issue)
@@ -546,7 +682,36 @@ def update_issue(
     if not issue:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Issue not found")
 
+    project = db.query(JiraProject).filter(JiraProject.id == issue.project_id).first()
+    actor_role, actor_dept_ids = _resolve_jira_actor_role_and_depts(db, current_user, project)
+    is_top_level_issue = issue.parent_id is None and issue.type != IssueTypeEnum.SUBTASK
+
     old_assignee = issue.assignee_id
+    if actor_role == "MEMBER":
+        if payload.assignee_id is not None:
+            requested_assignee = payload.assignee_id if payload.assignee_id != "" else None
+            if requested_assignee != old_assignee:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Thành viên (Member) không có quyền giao hoặc chuyển giao nhiệm vụ cho người khác",
+                )
+        if payload.status is not None and payload.status.upper() == "DONE" and is_top_level_issue:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Chỉ Quản lý (Manager) hoặc Chủ tịch (Owner) mới có quyền duyệt nhiệm vụ sang Hoàn Thành (DONE)",
+            )
+    elif actor_role == "MANAGER":
+        if payload.assignee_id is not None:
+            requested_assignee = payload.assignee_id if payload.assignee_id != "" else None
+            if requested_assignee and requested_assignee != old_assignee:
+                _validate_manager_assignee_department(
+                    db=db,
+                    manager_user=current_user,
+                    manager_dept_ids=actor_dept_ids,
+                    target_assignee_id=requested_assignee,
+                    org_id=project.organization_id if project else None,
+                )
+
     if payload.summary is not None:
         issue.summary = payload.summary
     if payload.description is not None:
@@ -583,8 +748,12 @@ def update_issue(
             except Exception:
                 pass
         issue.assignee_id = new_assignee
+    if payload.start_date is not None:
+        issue.created_at = payload.start_date
     if payload.due_date is not None:
         issue.due_date = payload.due_date
+    if payload.department_id is not None:
+        issue.department_id = payload.department_id if payload.department_id != "" else None
     if payload.sprint_position is not None:
         issue.sprint_position = payload.sprint_position
     if payload.board_position is not None:

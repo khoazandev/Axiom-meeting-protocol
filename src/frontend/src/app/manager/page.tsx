@@ -10,6 +10,7 @@ import {
   ManagerNavSectionItem,
 } from '@/components/manager/ManagerCurlyBracketSidebar';
 import { ManagerMeetingsTab } from '@/components/manager/ManagerMeetingsTab';
+import { ManagerTimelineTab } from '@/components/manager/ManagerTimelineTab';
 import { ManagerKanbanTaskTab } from '@/components/manager/ManagerKanbanTaskTab';
 import { ManagerTeamTab } from '@/components/manager/ManagerTeamTab';
 import { ManagerCalendarTab } from '@/components/manager/ManagerCalendarTab';
@@ -300,6 +301,8 @@ export default function ManagerWorkspacePage() {
         {/* Tab View Container - 100% Full Width, EXACTLY 1 SIDEBAR */}
         <div className="w-full transition-opacity duration-200">
           {activeTab === 'meetings' && <ManagerMeetingsTab onNotify={showToast} />}
+
+          {activeTab === 'timeline' && <ManagerTimelineTab onNotify={showToast} />}
 
           {activeTab === 'kanban' && <ManagerKanbanTaskTab onNotify={showToast} />}
 

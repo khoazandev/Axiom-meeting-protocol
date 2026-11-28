@@ -76,25 +76,25 @@ const KANBAN_COLUMNS: {
 }[] = [
   {
     key: 'TODO',
-    label: 'Cần Làm',
+    label: 'Todo',
     dotColor: 'bg-slate-400',
     headerBg: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
   },
   {
     key: 'IN_PROGRESS',
-    label: 'Đang Làm',
+    label: 'In Progress',
     dotColor: 'bg-blue-500',
     headerBg: 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300',
   },
   {
     key: 'IN_PREVIEW',
-    label: 'Chờ Duyệt',
+    label: 'Review',
     dotColor: 'bg-amber-500',
     headerBg: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300',
   },
   {
     key: 'DONE',
-    label: 'Hoàn Thành',
+    label: 'Done',
     dotColor: 'bg-emerald-500',
     headerBg: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300',
   },
@@ -704,18 +704,14 @@ export function MemberJiraWorkspaceTab({ onNotify }: MemberJiraWorkspaceTabProps
             </span>
           </button>
 
-          {/* Add Task Button ("Thêm Task" thay thế "Tạo task") */}
-          <button
-            type="button"
-            onClick={() => {
-              setNewTaskAssigneeId(user?.id || '');
-              setIsAddTaskOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition-all shadow-xs cursor-pointer shrink-0 active:scale-95"
+          {/* Member Read-Only Assignment Badge (Fixed Dimension Locking) */}
+          <div
+            className="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5"
+            title="Thành viên chỉ nhận nhiệm vụ từ Quản lý hoặc Chủ tịch, không thể giao task cho người khác"
           >
-            <Plus size={14} />
-            <span>Thêm Task</span>
-          </button>
+            <UserIcon size={12} className="text-blue-500 shrink-0" />
+            <span className="truncate">Chế độ Nhận việc</span>
+          </div>
         </div>
       </div>
 
@@ -1205,118 +1201,7 @@ export function MemberJiraWorkspaceTab({ onNotify }: MemberJiraWorkspaceTabProps
         </div>
       )}
 
-      {/* ── MODAL TẠO NHIỆM VỤ MỚI ("Thêm Task") ── */}
-      {isAddTaskOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
-                Thêm Task Mới (Mini Jira)
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsAddTaskOpen(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateTask} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Tên nhiệm vụ *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="VD: Viết kịch bản kiểm thử API LiveKit"
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Mô tả chi tiết
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Mô tả tiêu chí nghiệm thu hoặc kết quả mong đợi..."
-                  value={newTaskDescription}
-                  onChange={(e) => setNewTaskDescription(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Mức độ ưu tiên
-                  </label>
-                  <select
-                    value={newTaskPriority}
-                    onChange={(e) => setNewTaskPriority(e.target.value as TaskPriorityKey)}
-                    className="w-full px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="CRITICAL">Khẩn Cấp (Critical)</option>
-                    <option value="HIGH">Cao (High)</option>
-                    <option value="MEDIUM">Trung Bình (Medium)</option>
-                    <option value="LOW">Thấp (Low)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Gán cho nhân sự
-                  </label>
-                  <select
-                    value={newTaskAssigneeId}
-                    onChange={(e) => setNewTaskAssigneeId(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value={user?.id || ''}>
-                      Gán cho tôi ({user?.full_name || 'Thành Viên Mẫu'})
-                    </option>
-                    {deptMembers
-                      .filter((m) => m.user_id !== user?.id)
-                      .map((m) => (
-                        <option key={m.user_id} value={m.user_id}>
-                          {m.full_name}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsAddTaskOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  Hủy Bỏ
-                </button>
-                <button
-                  type="submit"
-                  disabled={isCreatingTask}
-                  className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {isCreatingTask ? (
-                    <>
-                      <Loader2 size={13} className="animate-spin" />
-                      <span>Đang lưu...</span>
-                    </>
-                  ) : (
-                    <span>Thêm Task</span>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Thành viên (Member) không có quyền tạo hoặc giao task mới cho người khác */}
     </div>
   );
 }
