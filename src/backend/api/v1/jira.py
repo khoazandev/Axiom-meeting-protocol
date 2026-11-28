@@ -124,7 +124,10 @@ def list_jira_projects(
                 JiraProject.department_id.is_(None),
             )
         )
-    return query.order_by(JiraProject.created_at.desc()).all()
+    return query.order_by(
+        JiraProject.meeting_id.is_not(None).asc(),
+        JiraProject.created_at.asc(),
+    ).all()
 
 
 @router.post("/projects", response_model=JiraProjectResponse, status_code=status.HTTP_201_CREATED)

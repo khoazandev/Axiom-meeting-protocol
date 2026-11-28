@@ -87,24 +87,28 @@ def get_admin_stats(
         membership = db.query(OrganizationMember).filter(OrganizationMember.user_id == current_user.id).first()
         org_id = membership.organization_id if membership else None
 
+    from src.backend.models import Issue, JiraProject
+
     query_m = db.query(OrganizationMember)
     query_mt = db.query(Meeting)
-    query_t = db.query(FollowUpTask)
+    query_t = db.query(Issue).filter(Issue.parent_id.is_(None))
     query_d = db.query(Department)
     query_a = db.query(AuditLog)
 
     if org_id:
         query_m = query_m.filter(OrganizationMember.organization_id == org_id)
         query_mt = query_mt.filter(Meeting.organization_id == org_id)
-        query_t = query_t.join(Meeting, Meeting.id == FollowUpTask.meeting_id).filter(Meeting.organization_id == org_id)
+        query_t = query_t.join(JiraProject, JiraProject.id == Issue.project_id).filter(
+            JiraProject.organization_id == org_id
+        )
         query_d = query_d.filter(Department.organization_id == org_id)
         query_a = query_a.filter(AuditLog.organization_id == org_id)
 
-    total_members = max(query_m.count(), 1)
-    total_meetings = max(query_mt.count(), 1)
+    total_members = query_m.count()
+    total_meetings = query_mt.count()
     total_tasks = query_t.count()
-    total_departments = max(query_d.count(), 1)
-    total_audit_events = max(query_a.count(), 1)
+    total_departments = query_d.count()
+    total_audit_events = query_a.count()
 
     return AdminStatsResponse(
         total_members=total_members,

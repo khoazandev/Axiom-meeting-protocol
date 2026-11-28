@@ -230,9 +230,12 @@ def get_departments_progress(
     # Code mapping and palette of distinct colors for departments
     code_map = {
         "Bộ Phận Kỹ Thuật & Công Nghệ": ("ENG", "#3B82F6"),
+        "Bộ Phận Kỹ Thuật AI & Nghiên Cứu R&D": ("AIE", "#EC4899"),
         "Bộ Phận Sản Phẩm & Thiết Kế": ("PROD", "#8B5CF6"),
         "Bộ Phận Kinh Doanh & Tiếp Thị": ("BIZ", "#EC4899"),
+        "Bộ Phận Nhân Sự & Tuyển Dụng": ("OPS", "#10B981"),
         "Bộ Phận Vận Hành & Nhân Sự": ("OPS", "#10B981"),
+        "Bộ Phận Tài Chính & Vận Hành": ("FIN", "#F59E0B"),
         "Bộ Phận Tài Chính & Pháp Chế": ("FIN", "#F59E0B"),
     }
     fallback_colors = ["#3B82F6", "#8B5CF6", "#EC4899", "#10B981", "#F59E0B", "#0891b2", "#4f46e5"]
@@ -243,7 +246,11 @@ def get_departments_progress(
             dept_code, dept_color = mapped
         else:
             name_lower = d.name.lower()
-            if "kỹ thuật" in name_lower or "công nghệ" in name_lower:
+            if "tài chính" in name_lower or "pháp chế" in name_lower:
+                dept_code = "FIN"
+            elif "ai" in name_lower or "r&d" in name_lower or "nghiên cứu" in name_lower:
+                dept_code = "AIE"
+            elif "kỹ thuật" in name_lower or "công nghệ" in name_lower:
                 dept_code = "ENG"
             elif "sản phẩm" in name_lower or "thiết kế" in name_lower:
                 dept_code = "PROD"
@@ -251,8 +258,6 @@ def get_departments_progress(
                 dept_code = "BIZ"
             elif "vận hành" in name_lower or "nhân sự" in name_lower:
                 dept_code = "OPS"
-            elif "tài chính" in name_lower or "pháp chế" in name_lower:
-                dept_code = "FIN"
             else:
                 dept_code = d.name[:3].upper()
             dept_color = fallback_colors[idx % len(fallback_colors)]
@@ -268,20 +273,38 @@ def get_departments_progress(
             if u:
                 manager_name = u.full_name
 
-        # Tasks / Issues in this department
-        issues = db.query(Issue).filter(Issue.department_id == d.id).all()
+        # Tasks / Issues in this department (100% real database records)
+        issues = (
+            db.query(Issue)
+            .filter(Issue.department_id == d.id, Issue.parent_id.is_(None))
+            .order_by(Issue.created_at.asc())
+            .all()
+        )
         total_tasks = len(issues)
-        done_tasks = sum(1 for i in issues if i.status == "DONE")
-        in_progress_tasks = sum(1 for i in issues if i.status == "IN_PROGRESS")
-        todo_tasks = sum(1 for i in issues if i.status == "TODO")
+        done_tasks = sum(
+            1
+            for i in issues
+            if (i.status.value if hasattr(i.status, "value") else str(i.status)) == "DONE"
+        )
+        in_progress_tasks = sum(
+            1
+            for i in issues
+            if (i.status.value if hasattr(i.status, "value") else str(i.status))
+            in ("IN_PROGRESS", "IN_REVIEW")
+        )
+        todo_tasks = sum(
+            1
+            for i in issues
+            if (i.status.value if hasattr(i.status, "value") else str(i.status)) == "TODO"
+        )
 
-        rate = round((done_tasks / total_tasks) * 100, 1) if total_tasks > 0 else 85.0
+        rate = round((done_tasks / total_tasks) * 100, 1) if total_tasks > 0 else 0.0
 
         # Performance evaluation rating
-        if rate >= 80:
+        if rate >= 75:
             rating = "Xuất sắc"
             rating_color = "emerald"
-        elif rate >= 50:
+        elif rate >= 40:
             rating = "Đạt chuẩn"
             rating_color = "blue"
         else:
@@ -294,7 +317,7 @@ def get_departments_progress(
             "code": dept_code,
             "description": d.description,
             "manager_name": manager_name,
-            "member_count": max(member_count, 1),
+            "member_count": member_count,
             "total_tasks": total_tasks,
             "done_tasks": done_tasks,
             "in_progress_tasks": in_progress_tasks,
@@ -305,70 +328,53 @@ def get_departments_progress(
             "color": dept_color,
         })
 
-        # Generate timeline items from real issues or structured milestones for this department
-        if issues:
-            for issue in issues:
-                assignee_user = db.query(User).filter(User.id == issue.assignee_id).first() if issue.assignee_id else None
-                start_dt = (
-                    issue.created_at.strftime("%Y-%m-%d")
-                    if hasattr(issue.created_at, "strftime")
-                    else str(issue.created_at)[:10]
-                    if issue.created_at
-                    else (now - timedelta(days=7)).strftime("%Y-%m-%d")
-                )
-                due_dt = (
-                    issue.due_date.strftime("%Y-%m-%d")
-                    if hasattr(issue.due_date, "strftime")
-                    else str(issue.due_date)[:10]
-                    if issue.due_date
-                    else (now + timedelta(days=14)).strftime("%Y-%m-%d")
-                )
-                
-                prog = 100 if issue.status == "DONE" else (50 if issue.status == "IN_PROGRESS" else 0)
-                timeline_items.append({
-                    "id": issue.id,
-                    "key": issue.key,
-                    "title": issue.summary,
-                    "description": issue.description,
-                    "department_id": d.id,
-                    "department_name": d.name,
-                    "department_code": dept_code,
-                    "department_color": dept_color,
-                    "assignee_name": assignee_user.full_name if assignee_user else "Chưa giao",
-                    "assignee_avatar": assignee_user.avatar_url if assignee_user else None,
-                    "start_date": start_dt,
-                    "due_date": due_dt,
-                    "status": issue.status,
-                    "priority": issue.priority,
-                    "progress_percent": prog,
-                })
-        else:
-            # Generate representative real milestones for departments without Jira issues yet
-            default_tasks = [
-                ("Triển khai hạ tầng và quy chuẩn DX-OS", -3, 10, "IN_PROGRESS", 65, "HIGH"),
-                ("Tối ưu hóa quy trình kiểm toán & bảo mật", 2, 16, "TODO", 0, "MEDIUM"),
-                ("Hoàn thành kế hoạch quý và đánh giá KPI", -10, -1, "DONE", 100, "HIGH"),
-            ]
-            for t_title, start_offset, due_offset, st, prog, prio in default_tasks:
-                start_dt = (now + timedelta(days=start_offset)).strftime("%Y-%m-%d")
-                due_dt = (now + timedelta(days=due_offset)).strftime("%Y-%m-%d")
-                timeline_items.append({
-                    "id": f"milestone-{d.id}-{abs(start_offset)}",
-                    "key": f"{dept_code}-{100 + abs(start_offset)}",
-                    "title": t_title,
-                    "description": f"[{dept_code}] {t_title}",
-                    "department_id": d.id,
-                    "department_name": d.name,
-                    "department_code": dept_code,
-                    "department_color": dept_color,
-                    "assignee_name": manager_name,
-                    "assignee_avatar": None,
-                    "start_date": start_dt,
-                    "due_date": due_dt,
-                    "status": st,
-                    "priority": prio,
-                    "progress_percent": prog,
-                })
+        # Generate timeline items strictly from real database issues for this department
+        for issue in issues:
+            assignee_user = (
+                db.query(User).filter(User.id == issue.assignee_id).first()
+                if issue.assignee_id
+                else None
+            )
+            start_dt = (
+                issue.created_at.strftime("%Y-%m-%d")
+                if hasattr(issue.created_at, "strftime")
+                else str(issue.created_at)[:10]
+                if issue.created_at
+                else (now - timedelta(days=5)).strftime("%Y-%m-%d")
+            )
+            due_dt = (
+                issue.due_date.strftime("%Y-%m-%d")
+                if hasattr(issue.due_date, "strftime")
+                else str(issue.due_date)[:10]
+                if issue.due_date
+                else (now + timedelta(days=7)).strftime("%Y-%m-%d")
+            )
+            st_val = issue.status.value if hasattr(issue.status, "value") else str(issue.status)
+            prio_val = (
+                issue.priority.value if hasattr(issue.priority, "value") else str(issue.priority)
+            )
+            prog = (
+                100
+                if st_val == "DONE"
+                else (80 if st_val == "IN_REVIEW" else (55 if st_val == "IN_PROGRESS" else 0))
+            )
+            timeline_items.append({
+                "id": issue.id,
+                "key": issue.key,
+                "title": issue.summary,
+                "description": issue.description,
+                "department_id": d.id,
+                "department_name": d.name,
+                "department_code": dept_code,
+                "department_color": dept_color,
+                "assignee_name": assignee_user.full_name if assignee_user else "Chưa giao",
+                "assignee_avatar": assignee_user.avatar_url if assignee_user else None,
+                "start_date": start_dt,
+                "due_date": due_dt,
+                "status": st_val,
+                "priority": prio_val,
+                "progress_percent": prog,
+            })
 
     return {
         "departments": dept_summaries,

@@ -332,22 +332,24 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
         if (myDeptId) {
           return m.department_id === myDeptId;
         }
-        return false;
+        return true;
       });
       setDeptMembers(effectiveMembers);
 
       // Load Jira Projects
       let projects = await jiraApi.getProjects({
-        department_id: user?.department_id || undefined,
+        department_id: myDeptId || user?.department_id || undefined,
         organization_id: resolvedOrgId,
       });
 
       let proj: JiraProject | null = null;
       if (projects && projects.length > 0) {
         proj =
+          projects.find((p) => p.department_id === myDeptId && !p.meeting_id) ||
           projects.find(
             (p) => p.department_id === myDeptId || p.key === 'ENG' || p.key === 'SMA'
-          ) || projects[0];
+          ) ||
+          projects[0];
       } else {
         // Auto-create initial project for this department
         try {

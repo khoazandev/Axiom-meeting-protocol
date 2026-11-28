@@ -316,18 +316,20 @@ export function MemberJiraWorkspaceTab({ onNotify }: MemberJiraWorkspaceTabProps
       });
       setDeptMembers(effectiveMembers);
 
-      // Load Jira Projects prioritizing SMA (Smart Meeting AI Core) or department project
+      // Load Jira Projects prioritizing department's primary non-meeting project
       const projects = await jiraApi.getProjects({
-        department_id: user?.department_id || undefined,
+        department_id: myDeptId || user?.department_id || undefined,
         organization_id: resolvedOrgId,
       });
 
       let proj: JiraProject | null = null;
       if (projects && projects.length > 0) {
         proj =
+          projects.find((p) => p.department_id === myDeptId && !p.meeting_id) ||
           projects.find(
             (p) => p.department_id === myDeptId || p.key === 'ENG' || p.key === 'SMA'
-          ) || projects[0];
+          ) ||
+          projects[0];
       }
 
       setActiveProject(proj);

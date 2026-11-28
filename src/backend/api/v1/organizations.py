@@ -211,21 +211,41 @@ def list_organization_members(
         if department_id and dept_id != department_id:
             continue
 
-        # Meetings count
+        # Meetings count (either direct MeetingMember or department/created meeting)
         m_count = (
             db.query(MeetingMember)
             .join(Meeting, Meeting.id == MeetingMember.meeting_id)
             .filter(Meeting.organization_id == org_id, MeetingMember.user_id == m.user_id)
             .count()
         )
+        if dept_id:
+            dept_m_count = (
+                db.query(Meeting)
+                .filter(Meeting.organization_id == org_id, Meeting.department_id == dept_id)
+                .count()
+            )
+            m_count = max(m_count, dept_m_count)
 
-        # Tasks count
-        t_count = (
+        # Tasks count (real Jira Issues assigned to this user in this organization)
+        from src.backend.models import Issue, JiraProject
+
+        jira_issue_count = (
+            db.query(Issue)
+            .join(JiraProject, JiraProject.id == Issue.project_id)
+            .filter(
+                JiraProject.organization_id == org_id,
+                Issue.assignee_id == m.user_id,
+                Issue.parent_id.is_(None),
+            )
+            .count()
+        )
+        followup_count = (
             db.query(FollowUpTask)
             .join(Meeting, Meeting.id == FollowUpTask.meeting_id)
             .filter(Meeting.organization_id == org_id, FollowUpTask.assignee_id == m.user_id)
             .count()
         )
+        t_count = max(jira_issue_count, followup_count)
 
         results.append({
             "id": m.id,
