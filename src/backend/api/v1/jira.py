@@ -8,12 +8,13 @@ import re
 import uuid
 from typing import List, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from src.backend.api import deps
 from src.backend.core.exceptions import NotFoundException, ValidationException
+from src.backend.services.attachment_retention import cleanup_orphaned_attachments
 from src.backend.database import get_db
 from src.backend.models import (
     DepartmentMember,
@@ -855,6 +856,87 @@ def sync_meeting_tasks_to_jira(
 
 
 ATTACHMENTS_STORAGE_DIR = "storage/attachments"
+MAX_ATTACHMENT_SIZE_BYTES = 25 * 1024 * 1024  # 25MB
+
+ALLOWED_EXTENSIONS = {
+    ".pdf", ".docx", ".doc", ".xlsx", ".xls", ".csv",
+    ".txt", ".png", ".jpg", ".jpeg", ".webp", ".gif",
+    ".zip", ".tar", ".gz", ".json", ".md",
+}
+ALLOWED_ATTACHMENT_EXTENSIONS = ALLOWED_EXTENSIONS
+
+DANGEROUS_EXTENSIONS = {
+    ".exe", ".bat", ".cmd", ".sh", ".bash", ".ps1", ".vbs",
+    ".js", ".msi", ".dll", ".com", ".scr", ".pif", ".jar",
+    ".php", ".py", ".rb", ".pl", ".cgi", ".elf", ".bin", ".app",
+}
+
+ALLOWED_MIME_TYPES = {
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.ms-excel",
+    "text/csv",
+    "text/plain",
+    "text/markdown",
+    "application/json",
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif",
+    "application/zip",
+    "application/x-zip-compressed",
+    "application/gzip",
+    "application/x-tar",
+    "application/octet-stream",
+}
+
+
+def _attachment_validation_error(message: str) -> JSONResponse:
+    """Return a 400 JSONResponse that includes both top-level `detail` and structured `error`."""
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content={
+            "detail": message,
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": message,
+                "detail": message,
+            },
+        },
+    )
+
+
+def _has_dangerous_magic_bytes(contents: bytes) -> bool:
+    """Detect executable or script magic headers regardless of file extension or MIME header."""
+    if not contents:
+        return False
+    # Windows PE / DOS executable (MZ)
+    if contents.startswith(b"MZ"):
+        return True
+    # Linux ELF binary
+    if contents.startswith(b"\x7fELF"):
+        return True
+    # macOS Mach-O binaries (32-bit / 64-bit, big/little endian)
+    if len(contents) >= 4 and contents[:4] in (
+        b"\xfe\xed\xfa\xce",
+        b"\xfe\xed\xfa\xcf",
+        b"\xce\xfa\xed\xfe",
+        b"\xcf\xfa\xed\xfe",
+    ):
+        return True
+    # Shell / interpreter shebang script
+    if contents.startswith(b"#!"):
+        return True
+    return False
+
+
+def _is_safe_storage_path(target_path: str, storage_dir: str = ATTACHMENTS_STORAGE_DIR) -> bool:
+    """Verify that target_path resolves strictly inside storage_dir."""
+    storage_root = os.path.normcase(os.path.realpath(os.path.abspath(storage_dir)))
+    target_real = os.path.normcase(os.path.realpath(os.path.abspath(target_path)))
+    return target_real.startswith(storage_root + os.sep)
 
 
 # ---------------------------------------------------------------------------
@@ -949,7 +1031,7 @@ async def upload_issue_attachment(
     current_user: User = Depends(deps.get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Upload an attachment for a Jira issue (max 25MB)."""
+    """Upload an attachment for a Jira issue (max 25MB) with MIME, magic-byte, and path-traversal hardening."""
     issue = (
         db.query(Issue)
         .filter((Issue.id == issue_id_or_key) | (Issue.key == issue_id_or_key.upper()))
@@ -958,25 +1040,34 @@ async def upload_issue_attachment(
     if not issue:
         raise NotFoundException("Issue not found")
 
-    raw_filename = file.filename or "attachment"
+    raw_filename = (file.filename or "").strip()
+    if not raw_filename or ".." in raw_filename or "/" in raw_filename or "\\" in raw_filename:
+        return _attachment_validation_error(
+            "Phát hiện đường dẫn tệp không hợp lệ (không được phép tải lên vì lý do an toàn)"
+        )
+
     ext = os.path.splitext(raw_filename)[1].lower()
+    if not ext or ext in DANGEROUS_EXTENSIONS or ext not in ALLOWED_EXTENSIONS:
+        return _attachment_validation_error(
+            f"Định dạng tệp không được hỗ trợ ('{ext or raw_filename}' không được phép tải lên vì lý do an toàn)"
+        )
 
-    ALLOWED_ATTACHMENT_EXTENSIONS = {
-        ".pdf", ".docx", ".doc", ".xlsx", ".xls", ".csv",
-        ".txt", ".png", ".jpg", ".jpeg", ".webp", ".gif",
-        ".zip", ".tar", ".gz", ".json", ".md",
-    }
-    DANGEROUS_EXTENSIONS = {
-        ".exe", ".bat", ".cmd", ".sh", ".bash", ".ps1", ".vbs",
-        ".js", ".msi", ".dll", ".com", ".scr", ".pif", ".jar",
-    }
-
-    if ext in DANGEROUS_EXTENSIONS or (ext and ext not in ALLOWED_ATTACHMENT_EXTENSIONS):
-        raise ValidationException(f"Định dạng tệp '{ext}' không được phép tải lên vì lý do an toàn")
+    normalized_mime = (file.content_type or "application/octet-stream").split(";")[0].strip().lower()
+    if normalized_mime not in ALLOWED_MIME_TYPES:
+        return _attachment_validation_error(
+            f"Định dạng tệp không được hỗ trợ (MIME type '{normalized_mime}' không được phép tải lên vì lý do an toàn)"
+        )
 
     contents = await file.read()
-    if len(contents) > 25 * 1024 * 1024:
-        raise ValidationException("Kích thước tệp đính kèm không được vượt quá 25MB")
+    if len(contents) > MAX_ATTACHMENT_SIZE_BYTES:
+        return _attachment_validation_error(
+            "Kích thước tệp đính kèm không được vượt quá 25MB (không hợp lệ)"
+        )
+
+    if _has_dangerous_magic_bytes(contents):
+        return _attachment_validation_error(
+            "Định dạng tệp không được hỗ trợ (Phát hiện chữ ký tệp thực thi nguy hiểm, không được phép tải lên vì lý do an toàn)"
+        )
 
     issue_dir = os.path.join(ATTACHMENTS_STORAGE_DIR, issue.id)
     os.makedirs(issue_dir, exist_ok=True)
@@ -985,9 +1076,9 @@ async def upload_issue_attachment(
     unique_name = f"{uuid.uuid4().hex[:8]}_{safe_name}"
     disk_path = os.path.join(issue_dir, unique_name)
 
-    # Path traversal safety check
-    if not os.path.abspath(disk_path).startswith(os.path.abspath(ATTACHMENTS_STORAGE_DIR)):
-        raise ValidationException("Phát hiện đường dẫn tệp không hợp lệ")
+    # Strict path traversal safety check
+    if not _is_safe_storage_path(disk_path, ATTACHMENTS_STORAGE_DIR):
+        return _attachment_validation_error("Phát hiện đường dẫn tệp không hợp lệ")
 
     with open(disk_path, "wb") as f:
         f.write(contents)
@@ -998,7 +1089,7 @@ async def upload_issue_attachment(
         filename=safe_name,
         file_path=disk_path,
         file_size=len(contents),
-        content_type=file.content_type or "application/octet-stream",
+        content_type=normalized_mime,
     )
     db.add(attachment)
     db.commit()
@@ -1014,6 +1105,15 @@ async def upload_issue_attachment(
         created_at=attachment.created_at,
         uploader_name=current_user.full_name,
     )
+
+
+@router.post("/attachments/cleanup-orphans")
+def cleanup_orphan_attachments(
+    current_user: User = Depends(deps.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Remove orphaned attachment files from storage that are not referenced in the database."""
+    return cleanup_orphaned_attachments(db=db, storage_dir=ATTACHMENTS_STORAGE_DIR)
 
 
 @router.get("/issues/{issue_id_or_key}/attachments", response_model=List[IssueAttachmentResponse])
@@ -1063,6 +1163,9 @@ def download_issue_attachment(
     if not attachment:
         raise NotFoundException("Attachment not found")
 
+    if not _is_safe_storage_path(attachment.file_path, ATTACHMENTS_STORAGE_DIR):
+        return _attachment_validation_error("Phát hiện đường dẫn tệp không hợp lệ")
+
     if not os.path.exists(attachment.file_path):
         raise NotFoundException("Physical file not found on server")
 
@@ -1084,7 +1187,7 @@ def delete_issue_attachment(
     if not attachment:
         raise NotFoundException("Attachment not found")
 
-    if os.path.exists(attachment.file_path):
+    if _is_safe_storage_path(attachment.file_path, ATTACHMENTS_STORAGE_DIR) and os.path.exists(attachment.file_path):
         try:
             os.remove(attachment.file_path)
         except Exception:
