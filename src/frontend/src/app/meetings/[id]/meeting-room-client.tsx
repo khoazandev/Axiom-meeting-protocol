@@ -60,7 +60,7 @@ import {
   useDataChannel,
   useParticipants,
 } from '@livekit/components-react';
-import { Track, ConnectionState, RoomEvent } from 'livekit-client';
+import { Track, ConnectionState, RoomEvent, VideoPresets, type RoomOptions } from 'livekit-client';
 import '@livekit/components-styles';
 import {
   meetingsApi,
@@ -85,10 +85,24 @@ import { CustomDateTimePicker } from '@/components/ui/date-time-picker';
 import { useWebSpeech } from '@/hooks/useWebSpeech';
 import { useMeetingEvents } from '@/hooks/useMeetingEvents';
 import { MeetingPreJoinLobby, BackgroundOption } from '@/components/meetings/MeetingPreJoinLobby';
+import { BackgroundEffectControl } from '@/components/meetings/BackgroundEffectControl';
+import { useCameraBackgroundEffect } from '@/hooks/useCameraBackgroundEffect';
 import { ArchiveTransferModal } from '@/components/meetings/ArchiveTransferModal';
 import { InterviewScorecardModal } from '@/components/meetings/InterviewScorecardModal';
 import { interviewEvaluationApi } from '@/lib/interviewRubric';
 import Logo from '@/components/Logo';
+
+const LIVEKIT_ROOM_OPTIONS: RoomOptions = {
+  videoCaptureDefaults: {
+    resolution: VideoPresets.h720.resolution,
+    facingMode: 'user',
+  },
+  publishDefaults: {
+    videoEncoding: { maxBitrate: 2_500_000, maxFramerate: 30 },
+    videoSimulcastLayers: [VideoPresets.h360, VideoPresets.h540],
+    degradationPreference: 'maintain-resolution',
+  },
+};
 
 function SpeechTranslationControl() {
   const room = useRoomContext();
@@ -777,6 +791,7 @@ function LiveKitContent({
   selectedLanguage = 'vi',
   onLanguageChange,
   selectedBackground,
+  onBackgroundChange,
   isHost = false,
   onExitClick,
 }: {
@@ -787,12 +802,14 @@ function LiveKitContent({
   selectedLanguage?: string;
   onLanguageChange?: (lang: string) => void;
   selectedBackground?: BackgroundOption | null;
+  onBackgroundChange?: (bg: BackgroundOption) => void;
   isHost?: boolean;
   onExitClick?: () => void;
 }) {
   const room = useRoomContext();
   const { enabled: subtitlesEnabled } = useTranslationStore();
   const { localParticipant, isMicrophoneEnabled, microphoneTrack } = useLocalParticipant();
+  const bgEffect = useCameraBackgroundEffect(selectedBackground ?? null);
   const roomState = useConnectionState();
   const micVolume = useTrackVolume((microphoneTrack?.track as any) || undefined);
   const [isControlBarVisible, setIsControlBarVisible] = useState(true);
@@ -866,14 +883,6 @@ function LiveKitContent({
     <div className="w-full h-full flex flex-col p-3 bg-slate-50 gap-3">
       {/* Camera Frame */}
       <div className="relative flex-1 min-h-0 w-full rounded-2xl overflow-hidden bg-[#181d28] border border-slate-200 shadow-sm flex flex-col">
-        {/* Virtual Background overlay if active */}
-        {selectedBackground?.url && (
-          <div
-            className="absolute inset-0 bg-cover bg-center opacity-30 pointer-events-none transition-all duration-300"
-            style={{ backgroundImage: `url(${selectedBackground.url})` }}
-          />
-        )}
-
         {/* Live Audio Volume Visualizer & Mic Device Selector when Mic is ON */}
         {isMicrophoneEnabled && (
           <div className="absolute top-4 left-4 z-40">
@@ -1149,6 +1158,14 @@ function LiveKitContent({
           <div className="bg-white/95 backdrop-blur-xl border border-slate-200 shadow-xl shadow-slate-300/40 rounded-2xl px-4 sm:px-5 py-2 flex items-center justify-center gap-2.5">
             <TrackToggle source={Track.Source.Microphone} />
             <TrackToggle source={Track.Source.Camera} />
+            <BackgroundEffectControl
+              selectedBackground={selectedBackground ?? null}
+              onSelect={(bg) => onBackgroundChange?.(bg)}
+              status={bgEffect.status}
+              error={bgEffect.error}
+              hasCamera={bgEffect.hasCamera}
+              supported={bgEffect.supported}
+            />
             <TrackToggle source={Track.Source.ScreenShare} />
             <SpeechTranslationControl />
             <LanguageToggleControl
@@ -2674,6 +2691,7 @@ export function MeetingRoomClient() {
             connect={true}
             audio={initialMicEnabled}
             video={initialCamEnabled}
+            options={LIVEKIT_ROOM_OPTIONS}
             data-lk-theme="default"
             className="w-full h-full flex overflow-hidden"
             onDisconnected={() => {
@@ -2708,6 +2726,7 @@ export function MeetingRoomClient() {
                   selectedLanguage={selectedLanguage}
                   onLanguageChange={(newLang) => setSelectedLanguage(newLang)}
                   selectedBackground={selectedBackground}
+                  onBackgroundChange={setSelectedBackground}
                   isHost={isHost}
                   onExitClick={handleHostClickExit}
                   onSidebarToggle={() => {
