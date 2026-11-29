@@ -14,6 +14,7 @@ _A High Security On-Premise Meeting Protocol for the Modern Enterprise_
 [![LiveKit](https://img.shields.io/badge/WebRTC-LiveKit-ff4081)](https://livekit.io/)
 [![Tests](https://img.shields.io/badge/Tests-35_passed-22c55e?logo=pytest)](src/backend/test_main.py)
 [![Code Style: Prettier](https://img.shields.io/badge/code_style-prettier-ff69b4.svg)](https://prettier.io/)
+
 </div>
 
 ---

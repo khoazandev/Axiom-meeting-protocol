@@ -56,13 +56,16 @@ const DEFAULT_OPENINGS: PublicJobOpeningItem[] = [
     department_name: 'Bộ Phận Kỹ Thuật & Công Nghệ',
     department_icon: 'code',
     title: 'Senior Fullstack Engineer (Next.js & Python FastAPI)',
-    description: 'Thiết kế và tối ưu hóa nền tảng điều hành phân tán Axiom DX-OS, phát triển kiến trúc WebRTC đa luồng, tích hợp trợ lý AI agent và đồng bộ trạng thái thời gian thực.',
-    requirements: '• 4+ năm kinh nghiệm phát triển phần mềm doanh nghiệp với Next.js/React và Python FastAPI.\n• Thành thạo kiến trúc Microservices, WebSockets, tối ưu hóa hiệu năng render.\n• Am hiểu an toàn thông tin, chuẩn mã hóa WebRTC/DTLS-SRTP và phân quyền RBAC.',
+    description:
+      'Thiết kế và tối ưu hóa nền tảng điều hành phân tán Axiom DX-OS, phát triển kiến trúc WebRTC đa luồng, tích hợp trợ lý AI agent và đồng bộ trạng thái thời gian thực.',
+    requirements:
+      '• 4+ năm kinh nghiệm phát triển phần mềm doanh nghiệp với Next.js/React và Python FastAPI.\n• Thành thạo kiến trúc Microservices, WebSockets, tối ưu hóa hiệu năng render.\n• Am hiểu an toàn thông tin, chuẩn mã hóa WebRTC/DTLS-SRTP và phân quyền RBAC.',
     salary_range: '38 - 58 Triệu VNĐ',
     level: 'Senior',
     work_type: 'Toàn thời gian (Hybrid)',
     location: 'Hà Nội / TP.HCM',
-    benefits: '• Thưởng dự án và hiệu quả kinh doanh theo quý.\n• Cấp MacBook Pro M3 Max hoặc Workstation cao cấp.\n• Bảo hiểm sức khỏe VIP toàn diện PVI Diamond.',
+    benefits:
+      '• Thưởng dự án và hiệu quả kinh doanh theo quý.\n• Cấp MacBook Pro M3 Max hoặc Workstation cao cấp.\n• Bảo hiểm sức khỏe VIP toàn diện PVI Diamond.',
     requires_assessment: true,
     created_at: new Date().toISOString(),
   },
@@ -74,13 +77,16 @@ const DEFAULT_OPENINGS: PublicJobOpeningItem[] = [
     department_name: 'Bộ Phận Kỹ Thuật & Công Nghệ',
     department_icon: 'code',
     title: 'AI / LLM Systems Engineer (On-Premise Deployment)',
-    description: 'Nghiên cứu, lượng tử hóa và triển khai các mô hình ngôn ngữ lớn (SLM/LLM) chạy on-premise an toàn nội bộ phục vụ bóc tách biên bản họp, trích xuất task Jira tự động.',
-    requirements: '• Tối thiểu 2 năm kinh nghiệm thực chiến với PyTorch, vLLM, LangChain, RAG Pipelines.\n• Kinh nghiệm tối ưu hóa suy luận mô hình trên GPU NVIDIA (TensorRT-LLM, AWQ/GGUF).\n• Nắm vững các kỹ thuật tinh chỉnh LoRA/QLoRA cho tác vụ ngôn ngữ tiếng Việt.',
+    description:
+      'Nghiên cứu, lượng tử hóa và triển khai các mô hình ngôn ngữ lớn (SLM/LLM) chạy on-premise an toàn nội bộ phục vụ bóc tách biên bản họp, trích xuất task Jira tự động.',
+    requirements:
+      '• Tối thiểu 2 năm kinh nghiệm thực chiến với PyTorch, vLLM, LangChain, RAG Pipelines.\n• Kinh nghiệm tối ưu hóa suy luận mô hình trên GPU NVIDIA (TensorRT-LLM, AWQ/GGUF).\n• Nắm vững các kỹ thuật tinh chỉnh LoRA/QLoRA cho tác vụ ngôn ngữ tiếng Việt.',
     salary_range: '42 - 68 Triệu VNĐ',
     level: 'Senior',
     work_type: 'Toàn thời gian',
     location: 'Hà Nội',
-    benefits: '• Cụm máy chủ GPU NVIDIA chuyên dụng phục vụ nghiên cứu.\n• Cổ phần ESOP hấp dẫn dành cho kỹ sư nòng cốt.\n• Môi trường R&D độc lập và nguồn lực tối đa.',
+    benefits:
+      '• Cụm máy chủ GPU NVIDIA chuyên dụng phục vụ nghiên cứu.\n• Cổ phần ESOP hấp dẫn dành cho kỹ sư nòng cốt.\n• Môi trường R&D độc lập và nguồn lực tối đa.',
     requires_assessment: true,
     created_at: new Date().toISOString(),
   },
@@ -92,13 +98,16 @@ const DEFAULT_OPENINGS: PublicJobOpeningItem[] = [
     department_name: 'Bộ Phận Kinh Doanh & Tiếp Thị',
     department_icon: 'trending_up',
     title: 'Enterprise Solution Consultant (B2B SaaS / DX)',
-    description: 'Tư vấn giải pháp chuyển đổi số toàn diện Axiom DX-OS cho các tập đoàn tài chính, ngân hàng và cơ quan ban ngành. Đàm phán và dẫn dắt các hợp đồng triển khai quy mô lớn.',
-    requirements: '• 3+ năm kinh nghiệm bán hàng giải pháp B2B phần mềm doanh nghiệp hoặc hệ thống ERP.\n• Kỹ năng thuyết trình, lắng nghe và phân tích bài toán nghiệp vụ khách hàng xuất sắc.\n• Có mạng lưới quan hệ sâu rộng trong các doanh nghiệp vừa và lớn.',
+    description:
+      'Tư vấn giải pháp chuyển đổi số toàn diện Axiom DX-OS cho các tập đoàn tài chính, ngân hàng và cơ quan ban ngành. Đàm phán và dẫn dắt các hợp đồng triển khai quy mô lớn.',
+    requirements:
+      '• 3+ năm kinh nghiệm bán hàng giải pháp B2B phần mềm doanh nghiệp hoặc hệ thống ERP.\n• Kỹ năng thuyết trình, lắng nghe và phân tích bài toán nghiệp vụ khách hàng xuất sắc.\n• Có mạng lưới quan hệ sâu rộng trong các doanh nghiệp vừa và lớn.',
     salary_range: '28 - 48 Triệu + Hoa hồng hấp dẫn',
     level: 'Senior',
     work_type: 'Toàn thời gian',
     location: 'Hà Nội / Toàn quốc',
-    benefits: '• Cơ chế hoa hồng lũy tiến cao nhất thị trường.\n• Phụ cấp công tác và tiếp khách không giới hạn theo định mức.\n• Lộ trình thăng tiến lên Head of Enterprise Sales.',
+    benefits:
+      '• Cơ chế hoa hồng lũy tiến cao nhất thị trường.\n• Phụ cấp công tác và tiếp khách không giới hạn theo định mức.\n• Lộ trình thăng tiến lên Head of Enterprise Sales.',
     requires_assessment: false,
     created_at: new Date().toISOString(),
   },
@@ -110,13 +119,16 @@ const DEFAULT_OPENINGS: PublicJobOpeningItem[] = [
     department_name: 'Bộ Phận Tài Chính & Nhân Sự',
     department_icon: 'badge',
     title: 'Talent Acquisition & People Operations Specialist',
-    description: 'Vận hành quy trình tuyển dụng thông minh Axiom ATS, xây dựng khung năng lực rubric, điều phối hội đồng phỏng vấn và quản trị trải nghiệm ứng viên hàng đầu.',
-    requirements: '• 2+ năm kinh nghiệm tuyển dụng kỹ thuật công nghệ (Tech TA) hoặc People Ops.\n• Thành thạo các phương pháp phỏng vấn theo hành vi (STAR) và đánh giá chuẩn khung năng lực.\n• Kỹ năng giao tiếp tinh tế, phong thái chuyên nghiệp và bảo mật thông tin.',
+    description:
+      'Vận hành quy trình tuyển dụng thông minh Axiom ATS, xây dựng khung năng lực rubric, điều phối hội đồng phỏng vấn và quản trị trải nghiệm ứng viên hàng đầu.',
+    requirements:
+      '• 2+ năm kinh nghiệm tuyển dụng kỹ thuật công nghệ (Tech TA) hoặc People Ops.\n• Thành thạo các phương pháp phỏng vấn theo hành vi (STAR) và đánh giá chuẩn khung năng lực.\n• Kỹ năng giao tiếp tinh tế, phong thái chuyên nghiệp và bảo mật thông tin.',
     salary_range: '20 - 30 Triệu VNĐ',
     level: 'Middle',
     work_type: 'Toàn thời gian',
     location: 'TP.HCM / Hà Nội',
-    benefits: '• Tài trợ 100% chi phí các khóa học chứng chỉ nhân sự quốc tế (SHRM, HRCI).\n• Chế độ làm việc linh hoạt (Flexible Hours).\n• Khám sức khỏe định kỳ tại bệnh viện quốc tế.',
+    benefits:
+      '• Tài trợ 100% chi phí các khóa học chứng chỉ nhân sự quốc tế (SHRM, HRCI).\n• Chế độ làm việc linh hoạt (Flexible Hours).\n• Khám sức khỏe định kỳ tại bệnh viện quốc tế.',
     requires_assessment: false,
     created_at: new Date().toISOString(),
   },
@@ -128,13 +140,16 @@ const DEFAULT_OPENINGS: PublicJobOpeningItem[] = [
     department_name: 'Ban Điều Hành',
     department_icon: 'corporate_fare',
     title: 'Chief Operating Officer / Enterprise Operations Lead',
-    description: 'Đồng hành cùng Founder trong việc chuẩn hóa quy trình vận hành toàn diện, giám sát hiệu suất các bộ phận qua Axiom Command Dashboard và mở rộng quy mô tổ chức.',
-    requirements: '• 5+ năm kinh nghiệm quản lý cấp cao tại các công ty công nghệ hoặc quỹ đầu tư.\n• Tư duy chiến lược xuất sắc, quyết đoán và có năng lực giải quyết các bài toán hóc búa.\n• Am hiểu sâu về quản trị tài chính, pháp lý doanh nghiệp và văn hóa tổ chức tinh gọn.',
+    description:
+      'Đồng hành cùng Founder trong việc chuẩn hóa quy trình vận hành toàn diện, giám sát hiệu suất các bộ phận qua Axiom Command Dashboard và mở rộng quy mô tổ chức.',
+    requirements:
+      '• 5+ năm kinh nghiệm quản lý cấp cao tại các công ty công nghệ hoặc quỹ đầu tư.\n• Tư duy chiến lược xuất sắc, quyết đoán và có năng lực giải quyết các bài toán hóc búa.\n• Am hiểu sâu về quản trị tài chính, pháp lý doanh nghiệp và văn hóa tổ chức tinh gọn.',
     salary_range: 'Thỏa thuận theo năng lực & Cổ phần hóa',
     level: 'Lead / Executive',
     work_type: 'Toàn thời gian',
     location: 'Hà Nội',
-    benefits: '• Gói cổ phần ESOP chiến lược.\n• Trực tiếp tham gia hoạch định tương lai sản phẩm và hệ sinh thái Axiom.\n• Toàn quyền tự chủ xây dựng đội ngũ vận hành.',
+    benefits:
+      '• Gói cổ phần ESOP chiến lược.\n• Trực tiếp tham gia hoạch định tương lai sản phẩm và hệ sinh thái Axiom.\n• Toàn quyền tự chủ xây dựng đội ngũ vận hành.',
     requires_assessment: false,
     created_at: new Date().toISOString(),
   },
@@ -151,11 +166,16 @@ const LEVELS = [
 
 const getJobTechTags = (title: string, dept: string): string[] => {
   const t = title.toLowerCase();
-  if (t.includes('fullstack')) return ['Next.js', 'React', 'Python', 'FastAPI', 'WebRTC', 'PostgreSQL'];
-  if (t.includes('ai') || t.includes('llm')) return ['PyTorch', 'vLLM', 'LangChain', 'RAG Pipelines', 'NVIDIA GPU'];
-  if (t.includes('b2b') || t.includes('consultant')) return ['B2B SaaS', 'Solution Selling', 'Enterprise DX', 'Negotiation'];
-  if (t.includes('ta') || t.includes('talent') || t.includes('hr')) return ['Tech Recruiting', 'STAR Interviews', 'People Ops', 'Rubric ATS'];
-  if (t.includes('coo') || t.includes('executive') || t.includes('lead')) return ['Operations', 'Strategy', 'Resource Allocation', 'DX Leadership'];
+  if (t.includes('fullstack'))
+    return ['Next.js', 'React', 'Python', 'FastAPI', 'WebRTC', 'PostgreSQL'];
+  if (t.includes('ai') || t.includes('llm'))
+    return ['PyTorch', 'vLLM', 'LangChain', 'RAG Pipelines', 'NVIDIA GPU'];
+  if (t.includes('b2b') || t.includes('consultant'))
+    return ['B2B SaaS', 'Solution Selling', 'Enterprise DX', 'Negotiation'];
+  if (t.includes('ta') || t.includes('talent') || t.includes('hr'))
+    return ['Tech Recruiting', 'STAR Interviews', 'People Ops', 'Rubric ATS'];
+  if (t.includes('coo') || t.includes('executive') || t.includes('lead'))
+    return ['Operations', 'Strategy', 'Resource Allocation', 'DX Leadership'];
   return ['Enterprise OS', 'On-Premise', 'Collaboration'];
 };
 
@@ -237,8 +257,12 @@ export default function CareersPage() {
           (selectedDeptObj && job.department_name === selectedDeptObj.name) ||
           (selectedDept === 'dept-tech' && job.department_name?.includes('Kỹ Thuật')) ||
           (selectedDept === 'dept-biz' && job.department_name?.includes('Kinh Doanh')) ||
-          (selectedDept === 'dept-hr' && (job.department_name?.includes('Nhân Sự') || job.department_name?.includes('Tài Chính'))) ||
-          (selectedDept === 'dept-prod' && (job.department_name?.includes('Sản Phẩm') || job.department_name?.includes('Thiết Kế'))) ||
+          (selectedDept === 'dept-hr' &&
+            (job.department_name?.includes('Nhân Sự') ||
+              job.department_name?.includes('Tài Chính'))) ||
+          (selectedDept === 'dept-prod' &&
+            (job.department_name?.includes('Sản Phẩm') ||
+              job.department_name?.includes('Thiết Kế'))) ||
           (selectedDept === 'dept-exec' && job.department_name?.includes('Điều Hành'));
         if (!deptMatch) return false;
       }
@@ -320,8 +344,8 @@ export default function CareersPage() {
                 transition={{ duration: 0.7, delay: 0.2 }}
                 className="mt-5 text-base sm:text-lg text-slate-600 dark:text-neutral-300 max-w-2xl font-normal leading-relaxed"
               >
-                Kiến tạo hạ tầng số on-premise bảo mật cao. Đánh giá thực chiến chuẩn rubric,
-                tự động cấp quyền thành viên chính thức gửi qua Email.
+                Kiến tạo hạ tầng số on-premise bảo mật cao. Đánh giá thực chiến chuẩn rubric, tự
+                động cấp quyền thành viên chính thức gửi qua Email.
               </motion.p>
 
               {/* CTA Action Bar */}
@@ -375,7 +399,10 @@ export default function CareersPage() {
           </section>
 
           {/* ── SECTION: FILTER & DIRECTORY BAR (Zero CLS Compliant) ── */}
-          <section id="openings-section" className="px-6 sm:px-8 max-w-7xl mx-auto py-4 scroll-mt-24">
+          <section
+            id="openings-section"
+            className="px-6 sm:px-8 max-w-7xl mx-auto py-4 scroll-mt-24"
+          >
             <div className="bg-white/80 dark:bg-neutral-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-neutral-800 rounded-3xl p-5 shadow-sm">
               {/* Department Pills */}
               <div className="flex items-center gap-2 overflow-x-auto pb-3 border-b border-slate-100 dark:border-neutral-800/80 scrollbar-none">
@@ -398,7 +425,9 @@ export default function CareersPage() {
                       <MatIcon
                         name={dept.icon}
                         size={16}
-                        className={isSelected ? 'text-indigo-400 dark:text-indigo-600' : 'text-slate-400'}
+                        className={
+                          isSelected ? 'text-indigo-400 dark:text-indigo-600' : 'text-slate-400'
+                        }
                       />
                       <span>{dept.name}</span>
                     </button>
@@ -460,7 +489,8 @@ export default function CareersPage() {
               {/* Status counter */}
               <div className="flex items-center justify-between pt-3 text-[11px] text-slate-500 dark:text-neutral-400">
                 <span>
-                  Đang hiển thị <strong>{filteredOpenings.length}</strong> vị trí tuyển dụng chính thức
+                  Đang hiển thị <strong>{filteredOpenings.length}</strong> vị trí tuyển dụng chính
+                  thức
                 </span>
                 {(selectedDept !== 'all' || selectedLevel !== 'all' || searchQuery) && (
                   <button
@@ -486,9 +516,12 @@ export default function CareersPage() {
                 <div className="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-500 flex items-center justify-center mb-4">
                   <Briefcase className="w-8 h-8" />
                 </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Không tìm thấy vị trí phù hợp</h3>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                  Không tìm thấy vị trí phù hợp
+                </h3>
                 <p className="text-xs text-slate-500 dark:text-neutral-400 mt-1 max-w-md mx-auto">
-                  Hãy thử điều chỉnh từ khóa tìm kiếm hoặc chọn &quot;Tất cả bộ phận&quot; để khám phá thêm cơ hội.
+                  Hãy thử điều chỉnh từ khóa tìm kiếm hoặc chọn &quot;Tất cả bộ phận&quot; để khám
+                  phá thêm cơ hội.
                 </p>
                 <button
                   type="button"
@@ -509,7 +542,9 @@ export default function CareersPage() {
                   const isTech = job.department_name?.includes('Kỹ Thuật');
                   const isBiz = job.department_name?.includes('Kinh Doanh');
                   const isHR = job.department_name?.includes('Nhân Sự');
-                  const isProd = job.department_name?.includes('Sản Phẩm') || job.department_name?.includes('Thiết Kế');
+                  const isProd =
+                    job.department_name?.includes('Sản Phẩm') ||
+                    job.department_name?.includes('Thiết Kế');
 
                   const deptIconName =
                     job.department_icon ||
@@ -521,12 +556,12 @@ export default function CareersPage() {
                   const deptColorClass = isTech
                     ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/60'
                     : isBiz
-                    ? 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/60'
-                    : isHR
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60'
-                    : isProd
-                    ? 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-900/60'
-                    : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60';
+                      ? 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/60'
+                      : isHR
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60'
+                        : isProd
+                          ? 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-900/60'
+                          : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60';
 
                   const techTags = getJobTechTags(job.title, job.department_name || '');
 
@@ -557,7 +592,9 @@ export default function CareersPage() {
                             {/* Title & Department Meta */}
                             <div className="space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${deptColorClass}`}>
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${deptColorClass}`}
+                                >
                                   <MatIcon name={deptIconName} size={14} className="shrink-0" />
                                   <span>{job.department_name || 'Bộ Phận Chuyên Môn'}</span>
                                 </span>
@@ -681,7 +718,6 @@ export default function CareersPage() {
                                   </div>
                                 </div>
                               )}
-
                             </motion.div>
                           )}
                         </AnimatePresence>
@@ -694,7 +730,9 @@ export default function CareersPage() {
                             onClick={() => setExpandedJobId(isExpanded ? null : job.id)}
                             className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-neutral-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                           >
-                            <span>{isExpanded ? 'Thu gọn thông tin' : 'Xem chi tiết yêu cầu & đãi ngộ'}</span>
+                            <span>
+                              {isExpanded ? 'Thu gọn thông tin' : 'Xem chi tiết yêu cầu & đãi ngộ'}
+                            </span>
                             {isExpanded ? (
                               <ChevronUp className="w-3.5 h-3.5" />
                             ) : (
@@ -728,7 +766,9 @@ export default function CareersPage() {
                   5 Bước Gia Nhập Axiom Digital Enterprise
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-neutral-400 mt-2 font-normal leading-relaxed">
-                  Chúng tôi tối giản hóa các thủ tục hành chính. Không cần tạo tài khoản trước, mọi thông báo và quyết định bổ nhiệm đều được xác thực minh bạch qua Email cá nhân của bạn.
+                  Chúng tôi tối giản hóa các thủ tục hành chính. Không cần tạo tài khoản trước, mọi
+                  thông báo và quyết định bổ nhiệm đều được xác thực minh bạch qua Email cá nhân của
+                  bạn.
                 </p>
               </div>
 
@@ -769,8 +809,12 @@ export default function CareersPage() {
                       <span className="text-2xl font-black font-mono text-indigo-600 dark:text-indigo-400 mb-2 block">
                         {item.step}
                       </span>
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1.5">{item.title}</h4>
-                      <p className="text-[11px] text-slate-600 dark:text-neutral-400 leading-relaxed font-normal">{item.desc}</p>
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1.5">
+                        {item.title}
+                      </h4>
+                      <p className="text-[11px] text-slate-600 dark:text-neutral-400 leading-relaxed font-normal">
+                        {item.desc}
+                      </p>
                     </div>
                   </div>
                 ))}

@@ -79,13 +79,17 @@ function MemberWorkspaceInner() {
       const freshUser = await authApi.me();
       const orgs = await organizationApi.list();
       if (orgs.length > 0) {
-        useAuthStore.getState().setAuth(freshUser, useAuthStore.getState().token || '', orgs, orgs[0]);
+        useAuthStore
+          .getState()
+          .setAuth(freshUser, useAuthStore.getState().token || '', orgs, orgs[0]);
       } else {
         updateUser(freshUser);
       }
       setInviteCodeInput('');
     } catch (err: unknown) {
-      setInviteError(err instanceof Error ? err.message : 'Mã lời mời không hợp lệ hoặc đã hết hạn.');
+      setInviteError(
+        err instanceof Error ? err.message : 'Mã lời mời không hợp lệ hoặc đã hết hạn.'
+      );
     } finally {
       setAcceptingInvite(false);
     }
@@ -266,7 +270,11 @@ function MemberWorkspaceInner() {
                 </div>
                 <div
                   className="text-[10px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate"
-                  title={activeOrganization ? `${activeOrganization.name} • ${user?.department_name || 'Thành viên trực thuộc'}` : 'Chưa gia nhập tổ chức'}
+                  title={
+                    activeOrganization
+                      ? `${activeOrganization.name} • ${user?.department_name || 'Thành viên trực thuộc'}`
+                      : 'Chưa gia nhập tổ chức'
+                  }
                 >
                   {activeOrganization ? (
                     <>
@@ -278,7 +286,9 @@ function MemberWorkspaceInner() {
                     </>
                   ) : (
                     <>
-                      <span className="text-amber-600 dark:text-amber-400 font-semibold truncate">Tài khoản tự do</span>
+                      <span className="text-amber-600 dark:text-amber-400 font-semibold truncate">
+                        Tài khoản tự do
+                      </span>
                       <span>•</span>
                       <span className="font-extrabold text-amber-600 dark:text-amber-400 shrink-0">
                         GUEST
@@ -337,7 +347,10 @@ function MemberWorkspaceInner() {
                         <Icon size={16} className="shrink-0" />
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom" className="text-xs font-semibold py-1 px-2.5 shadow-md">
+                    <TooltipContent
+                      side="bottom"
+                      className="text-xs font-semibold py-1 px-2.5 shadow-md"
+                    >
                       <span>{sec.label}</span>
                     </TooltipContent>
                   </Tooltip>
@@ -363,7 +376,10 @@ function MemberWorkspaceInner() {
                     Chào mừng {user?.full_name || 'bạn'}!
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                    Tài khoản của bạn đã được đăng ký thành công trên hệ thống Axiom nhưng <strong>chưa thuộc về bất kỳ doanh nghiệp hoặc phòng ban nào</strong>. Toàn bộ các cuộc họp, dự án Jira và tài liệu nội bộ sẽ được mở khóa sau khi bạn gia nhập tổ chức.
+                    Tài khoản của bạn đã được đăng ký thành công trên hệ thống Axiom nhưng{' '}
+                    <strong>chưa thuộc về bất kỳ doanh nghiệp hoặc phòng ban nào</strong>. Toàn bộ
+                    các cuộc họp, dự án Jira và tài liệu nội bộ sẽ được mở khóa sau khi bạn gia nhập
+                    tổ chức.
                   </p>
                 </div>
               </div>
@@ -379,7 +395,10 @@ function MemberWorkspaceInner() {
                       Bạn có 1 lời mời tham gia từ Axiom Enterprise!
                     </div>
                     <div className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                      Bộ Phận Nhân Sự & Tuyển Dụng • Mã lời mời: <span className="font-mono font-bold bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border border-emerald-300">AXM888</span>
+                      Bộ Phận Nhân Sự & Tuyển Dụng • Mã lời mời:{' '}
+                      <span className="font-mono font-bold bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border border-emerald-300">
+                        AXM888
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -410,7 +429,8 @@ function MemberWorkspaceInner() {
                       Cổng Tuyển Dụng, Nộp CV & Phòng Họp Trực Tuyến
                     </div>
                     <div className="text-[11px] text-blue-700 dark:text-blue-300">
-                      Xem các vị trí đang tuyển của Axiom Enterprise, nộp CV, tạo phòng họp hoặc vào họp qua link.
+                      Xem các vị trí đang tuyển của Axiom Enterprise, nộp CV, tạo phòng họp hoặc vào
+                      họp qua link.
                     </div>
                   </div>
                 </div>
@@ -432,7 +452,8 @@ function MemberWorkspaceInner() {
                       <span>Nhập Mã Lời Mời Khác</span>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3 leading-relaxed">
-                      Nếu Quản trị viên gửi cho bạn một mã thư mời hoặc token riêng, hãy nhập vào đây để gia nhập.
+                      Nếu Quản trị viên gửi cho bạn một mã thư mời hoặc token riêng, hãy nhập vào
+                      đây để gia nhập.
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -462,7 +483,8 @@ function MemberWorkspaceInner() {
                       <span>Tự Thành Lập Doanh Nghiệp Mới</span>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3 leading-relaxed">
-                      Bạn muốn làm Chủ sở hữu (Owner)? Đăng ký một tổ chức mới của riêng bạn để quản lý nhân sự, phòng họp và Jira riêng biệt.
+                      Bạn muốn làm Chủ sở hữu (Owner)? Đăng ký một tổ chức mới của riêng bạn để quản
+                      lý nhân sự, phòng họp và Jira riêng biệt.
                     </p>
                   </div>
                   <Link
@@ -476,7 +498,10 @@ function MemberWorkspaceInner() {
 
               <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 flex items-center gap-2">
                 <Shield className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                <span>Chính sách phân quyền RBAC: Dữ liệu phòng họp và sprint nội bộ được mã hóa và chỉ cấp quyền truy cập sau khi gia nhập thành công.</span>
+                <span>
+                  Chính sách phân quyền RBAC: Dữ liệu phòng họp và sprint nội bộ được mã hóa và chỉ
+                  cấp quyền truy cập sau khi gia nhập thành công.
+                </span>
               </div>
             </div>
           </div>

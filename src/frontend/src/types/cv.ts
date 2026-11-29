@@ -345,24 +345,24 @@ export function getTemplateSampleData(
   const defaultTitle = isSales
     ? 'Giám Đốc Phát Triển Kinh Doanh (Head of BD)'
     : isFinance
-    ? 'Chuyên Viên Phân Tích Đầu Tư & Tài Chính Cấp Cao'
-    : isDesigner
-    ? 'Senior UI/UX & Product Designer'
-    : isBA
-    ? 'Lead Business Analyst & Product Owner'
-    : isExec
-    ? 'Head of Engineering / Technical Director'
-    : 'Senior Fullstack Software Engineer';
+      ? 'Chuyên Viên Phân Tích Đầu Tư & Tài Chính Cấp Cao'
+      : isDesigner
+        ? 'Senior UI/UX & Product Designer'
+        : isBA
+          ? 'Lead Business Analyst & Product Owner'
+          : isExec
+            ? 'Head of Engineering / Technical Director'
+            : 'Senior Fullstack Software Engineer';
 
   const defaultSummary = isSales
     ? 'Chuyên gia tăng trưởng doanh thu B2B với 6+ năm kinh nghiệm mở rộng thị trường SaaS doanh nghiệp, đạt 180% KPI trung bình liên tiếp 3 năm. Kỹ năng dẫn dắt đội ngũ 15 chuyên viên kinh doanh và đàm phán hợp đồng chiến lược quy mô 10+ tỷ VNĐ.'
     : isFinance
-    ? 'Chuyên gia phân tích tài chính với 5+ năm kinh nghiệm định giá tài sản, thẩm định dòng tiền dự án và quản trị rủi ro tại các tổ chức ngân hàng hàng đầu. Thành thạo mô hình hóa tài chính DCF/LBO, báo cáo kiểm toán IFRS.'
-    : isDesigner
-    ? 'Nhà thiết kế sản phẩm số với 5+ năm kinh nghiệm kiến tạo trải nghiệm người dùng trực quan cho ứng dụng FinTech và SaaS. Thành thạo Figma Design System, Wireframing, User Journey Mapping và kiểm thử khả dụng sản phẩm.'
-    : isBA
-    ? 'Chuyên gia phân tích nghiệp vụ phần mềm với 5+ năm kinh nghiệm cầu nối giữa khối nghiệp vụ và kỹ thuật. Thành thạo mô hình hóa BPMN, quản trị Backlog Scrum/Agile và đặc tả tài liệu kỹ thuật BRD/SRS/User Stories chuẩn mực.'
-    : 'Kỹ sư phần mềm cao cấp với hơn 5 năm kinh nghiệm thiết kế và mở rộng hệ thống microservices phân tán chịu tải cao (100k+ CCU). Thành thạo TypeScript, Next.js, Python FastAPI, PostgreSQL và Docker/Kubernetes. Đam mê tối ưu hiệu năng và ứng dụng AI thực tiễn.';
+      ? 'Chuyên gia phân tích tài chính với 5+ năm kinh nghiệm định giá tài sản, thẩm định dòng tiền dự án và quản trị rủi ro tại các tổ chức ngân hàng hàng đầu. Thành thạo mô hình hóa tài chính DCF/LBO, báo cáo kiểm toán IFRS.'
+      : isDesigner
+        ? 'Nhà thiết kế sản phẩm số với 5+ năm kinh nghiệm kiến tạo trải nghiệm người dùng trực quan cho ứng dụng FinTech và SaaS. Thành thạo Figma Design System, Wireframing, User Journey Mapping và kiểm thử khả dụng sản phẩm.'
+        : isBA
+          ? 'Chuyên gia phân tích nghiệp vụ phần mềm với 5+ năm kinh nghiệm cầu nối giữa khối nghiệp vụ và kỹ thuật. Thành thạo mô hình hóa BPMN, quản trị Backlog Scrum/Agile và đặc tả tài liệu kỹ thuật BRD/SRS/User Stories chuẩn mực.'
+          : 'Kỹ sư phần mềm cao cấp với hơn 5 năm kinh nghiệm thiết kế và mở rộng hệ thống microservices phân tán chịu tải cao (100k+ CCU). Thành thạo TypeScript, Next.js, Python FastAPI, PostgreSQL và Docker/Kubernetes. Đam mê tối ưu hiệu năng và ứng dụng AI thực tiễn.';
 
   return {
     templateId,
@@ -387,12 +387,12 @@ export function getTemplateSampleData(
         position: isSales
           ? 'Trưởng Phòng Phát Triển Thị Trường (Senior BD)'
           : isFinance
-          ? 'Chuyên Viên Phân Tích Thẩm Định Cấp Cao'
-          : isDesigner
-          ? 'Lead Product Designer'
-          : isBA
-          ? 'Senior Business Analyst'
-          : 'Lead Fullstack Software Engineer',
+            ? 'Chuyên Viên Phân Tích Thẩm Định Cấp Cao'
+            : isDesigner
+              ? 'Lead Product Designer'
+              : isBA
+                ? 'Senior Business Analyst'
+                : 'Lead Fullstack Software Engineer',
         location: 'Hà Nội, Việt Nam',
         startDate: '2023',
         endDate: 'Hiện tại',
@@ -400,8 +400,8 @@ export function getTemplateSampleData(
         description: isSales
           ? '• Lãnh đạo đội ngũ kinh doanh mở rộng thị phần sản phẩm AI B2B tại khu vực miền Bắc, mang về hơn 18 tỷ VNĐ doanh thu năm 2024.\n• Thiết lập quy trình tiếp cận khách hàng trọng điểm (Key Accounts) và ký kết thành công 24 hợp đồng doanh nghiệp lớn.\n• Tối ưu tỷ lệ chốt sales từ 14% lên 28% qua việc tinh chỉnh giải pháp demo kỹ thuật.'
           : isFinance
-          ? '• Thực hiện định giá danh mục đầu tư trị giá 450 tỷ VNĐ bằng mô hình DCF và phương pháp định giá so sánh P/E, P/B.\n• Xây dựng báo cáo thẩm định rủi ro tài chính phục vụ phê duyệt cấp tín dụng cho 30+ dự án công nghệ lớn.\n• Tối ưu quy trình báo cáo dòng tiền nội bộ giúp giảm 40% thời gian tổng hợp số liệu kế toán hàng quý.'
-          : '• Chỉ đạo kiến trúc hệ thống họp trực tuyến bảo mật On-Premise kết hợp AI Whisper STT và Next.js.\n• Tối ưu thời gian phản hồi API xuống dưới 45ms, nâng khả năng chịu tải đồng thời lên hơn 250%.\n• Xây dựng và chuẩn hóa quy trình CI/CD Docker Compose tự động, giảm thời gian triển khai từ 4 giờ xuống còn 15 phút.',
+            ? '• Thực hiện định giá danh mục đầu tư trị giá 450 tỷ VNĐ bằng mô hình DCF và phương pháp định giá so sánh P/E, P/B.\n• Xây dựng báo cáo thẩm định rủi ro tài chính phục vụ phê duyệt cấp tín dụng cho 30+ dự án công nghệ lớn.\n• Tối ưu quy trình báo cáo dòng tiền nội bộ giúp giảm 40% thời gian tổng hợp số liệu kế toán hàng quý.'
+            : '• Chỉ đạo kiến trúc hệ thống họp trực tuyến bảo mật On-Premise kết hợp AI Whisper STT và Next.js.\n• Tối ưu thời gian phản hồi API xuống dưới 45ms, nâng khả năng chịu tải đồng thời lên hơn 250%.\n• Xây dựng và chuẩn hóa quy trình CI/CD Docker Compose tự động, giảm thời gian triển khai từ 4 giờ xuống còn 15 phút.',
       },
       {
         id: 'exp_2',
@@ -409,12 +409,12 @@ export function getTemplateSampleData(
         position: isSales
           ? 'Chuyên Viên Bán Hàng Giải Pháp SaaS'
           : isFinance
-          ? 'Chuyên Viên Tài Chính Dự Án'
-          : isDesigner
-          ? 'UI/UX Designer'
-          : isBA
-          ? 'Associate Business Analyst'
-          : 'Senior Frontend & Backend Engineer',
+            ? 'Chuyên Viên Tài Chính Dự Án'
+            : isDesigner
+              ? 'UI/UX Designer'
+              : isBA
+                ? 'Associate Business Analyst'
+                : 'Senior Frontend & Backend Engineer',
         location: 'TP. Hồ Chí Minh',
         startDate: '2021',
         endDate: '2023',
@@ -432,7 +432,8 @@ export function getTemplateSampleData(
         location: 'Hà Nội',
         startDate: '2016',
         endDate: '2021',
-        description: 'Tốt nghiệp loại Giỏi. Đạt giải Ba cuộc thi Olympic Tin học sinh viên toàn quốc.',
+        description:
+          'Tốt nghiệp loại Giỏi. Đạt giải Ba cuộc thi Olympic Tin học sinh viên toàn quốc.',
       },
     ],
     skills: [
@@ -491,7 +492,8 @@ export function getTemplateSampleData(
         title: 'Nhân Viên Xuất Sắc Của Năm (Employee of the Year)',
         issuer: 'Axiom Tech Corporation',
         date: '2024',
-        description: 'Đóng góp xuất sắc trong việc triển khai thành công cụm hệ thống họp trực tuyến bảo mật cao.',
+        description:
+          'Đóng góp xuất sắc trong việc triển khai thành công cụm hệ thống họp trực tuyến bảo mật cao.',
       },
     ],
     customBlocks: [],
@@ -512,4 +514,3 @@ export function applyCandidateSeedToCV(cvData: CVData, seed: CVIdentitySeed): CV
     title: seed.fullName ? `Bản CV - ${seed.fullName}` : cvData.title,
   };
 }
-

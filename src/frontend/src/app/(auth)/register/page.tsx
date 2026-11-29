@@ -49,8 +49,8 @@ export default function RegisterPage() {
               Không Mở Đăng Ký Tài Khoản Tự Do
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-neutral-400 leading-relaxed max-w-md mx-auto">
-              Axiom là nền tảng quản trị và hội nghị bảo mật nội bộ khép kín. 
-              Doanh nghiệp không sử dụng cơ chế tự đăng ký tài khoản tự do trên trang web.
+              Axiom là nền tảng quản trị và hội nghị bảo mật nội bộ khép kín. Doanh nghiệp không sử
+              dụng cơ chế tự đăng ký tài khoản tự do trên trang web.
             </p>
           </div>
 
@@ -60,9 +60,15 @@ export default function RegisterPage() {
               <span>Quy trình cấp tài khoản làm việc:</span>
             </div>
             <ul className="space-y-1.5 text-slate-600 dark:text-neutral-300 list-disc list-inside text-[12px] leading-relaxed">
-              <li>Ứng viên nộp hồ sơ trực tiếp tại Cổng Tuyển Dụng Việc Làm (Mặt sau trang chủ).</li>
+              <li>
+                Ứng viên nộp hồ sơ trực tiếp tại Cổng Tuyển Dụng Việc Làm (Mặt sau trang chủ).
+              </li>
               <li>Hoàn thành bài kiểm tra năng lực và tham gia phỏng vấn trực tuyến.</li>
-              <li>Khi được Ban Giám Đốc phê duyệt, hệ thống sẽ <strong>tự động khởi tạo tài khoản nhân viên</strong> và gửi thông tin đăng nhập cùng liên kết một chạm vào Gmail của bạn.</li>
+              <li>
+                Khi được Ban Giám Đốc phê duyệt, hệ thống sẽ{' '}
+                <strong>tự động khởi tạo tài khoản nhân viên</strong> và gửi thông tin đăng nhập
+                cùng liên kết một chạm vào Gmail của bạn.
+              </li>
             </ul>
           </div>
 

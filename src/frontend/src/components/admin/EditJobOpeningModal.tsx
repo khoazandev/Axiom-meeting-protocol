@@ -48,13 +48,17 @@ export function EditJobOpeningModal({
   }
 
   const [title, setTitle] = useState(opening.title || '');
-  const [departmentId, setDepartmentId] = useState(opening.department_id || departments[0]?.id || '');
+  const [departmentId, setDepartmentId] = useState(
+    opening.department_id || departments[0]?.id || ''
+  );
   const [status, setStatus] = useState<'ACTIVE' | 'PAUSED' | 'CLOSED' | 'DRAFT'>(
     (opening.status as 'ACTIVE' | 'PAUSED' | 'CLOSED' | 'DRAFT') || 'ACTIVE'
   );
   const [level, setLevel] = useState(opening.level || initialMeta.level || 'Senior');
   const [workType, setWorkType] = useState(opening.work_type || initialMeta.work_type || 'Hybrid');
-  const [salaryRange, setSalaryRange] = useState(opening.salary_range || initialMeta.salary_range || '');
+  const [salaryRange, setSalaryRange] = useState(
+    opening.salary_range || initialMeta.salary_range || ''
+  );
   const [location, setLocation] = useState(opening.location || initialMeta.location || '');
   const [description, setDescription] = useState(opening.description || '');
   const [requirements, setRequirements] = useState(opening.requirements || '');
@@ -330,10 +334,30 @@ export function EditJobOpeningModal({
                     value={status}
                     onChange={(val) => setStatus(val as any)}
                     options={[
-                      { value: 'ACTIVE', label: 'Đang tuyển (Công khai)', triggerLabel: 'Đang tuyển', badge: 'ACTIVE' },
-                      { value: 'PAUSED', label: 'Tạm dừng nhận hồ sơ', triggerLabel: 'Tạm dừng', badge: 'PAUSED' },
-                      { value: 'CLOSED', label: 'Đã đóng tuyển dụng', triggerLabel: 'Đã đóng', badge: 'CLOSED' },
-                      { value: 'DRAFT', label: 'Bản nháp (Nội bộ)', triggerLabel: 'Bản nháp', badge: 'DRAFT' },
+                      {
+                        value: 'ACTIVE',
+                        label: 'Đang tuyển (Công khai)',
+                        triggerLabel: 'Đang tuyển',
+                        badge: 'ACTIVE',
+                      },
+                      {
+                        value: 'PAUSED',
+                        label: 'Tạm dừng nhận hồ sơ',
+                        triggerLabel: 'Tạm dừng',
+                        badge: 'PAUSED',
+                      },
+                      {
+                        value: 'CLOSED',
+                        label: 'Đã đóng tuyển dụng',
+                        triggerLabel: 'Đã đóng',
+                        badge: 'CLOSED',
+                      },
+                      {
+                        value: 'DRAFT',
+                        label: 'Bản nháp (Nội bộ)',
+                        triggerLabel: 'Bản nháp',
+                        badge: 'DRAFT',
+                      },
                     ]}
                     width="100%"
                     triggerClassName="w-full"
@@ -355,7 +379,10 @@ export function EditJobOpeningModal({
                       { value: 'Senior', label: 'Senior' },
                       { value: 'Lead / Tech Lead', label: 'Lead / Tech Lead' },
                       { value: 'Manager / Trưởng nhóm', label: 'Manager / Trưởng nhóm' },
-                      { value: 'Director / Giám đốc bộ phận', label: 'Director / Giám đốc bộ phận' },
+                      {
+                        value: 'Director / Giám đốc bộ phận',
+                        label: 'Director / Giám đốc bộ phận',
+                      },
                     ]}
                     width="100%"
                     triggerClassName="w-full"
@@ -370,9 +397,18 @@ export function EditJobOpeningModal({
                     value={workType}
                     onChange={(val) => setWorkType(val)}
                     options={[
-                      { value: 'Hybrid (3 ngày VP / 2 ngày Remote)', label: 'Hybrid (3 ngày VP / 2 ngày Remote)' },
-                      { value: 'On-site (Văn phòng toàn thời gian)', label: 'On-site (Văn phòng toàn thời gian)' },
-                      { value: 'Remote 100% (Làm việc từ xa)', label: 'Remote 100% (Làm việc từ xa)' },
+                      {
+                        value: 'Hybrid (3 ngày VP / 2 ngày Remote)',
+                        label: 'Hybrid (3 ngày VP / 2 ngày Remote)',
+                      },
+                      {
+                        value: 'On-site (Văn phòng toàn thời gian)',
+                        label: 'On-site (Văn phòng toàn thời gian)',
+                      },
+                      {
+                        value: 'Remote 100% (Làm việc từ xa)',
+                        label: 'Remote 100% (Làm việc từ xa)',
+                      },
                       { value: 'Toàn thời gian (Full-time)', label: 'Toàn thời gian (Full-time)' },
                       { value: 'Bán thời gian (Part-time)', label: 'Bán thời gian (Part-time)' },
                     ]}
@@ -491,7 +527,8 @@ export function EditJobOpeningModal({
                       Yêu cầu làm bài kiểm tra đầu vào (Assessment Test)
                     </span>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      Ứng viên bắt buộc phải hoàn thành bài test và đạt điểm sàn trước khi vào vòng phỏng vấn
+                      Ứng viên bắt buộc phải hoàn thành bài test và đạt điểm sàn trước khi vào vòng
+                      phỏng vấn
                     </p>
                   </div>
                   <input
@@ -576,7 +613,11 @@ export function EditJobOpeningModal({
               onClick={handleSubmit}
               className="px-5 py-2 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <MatIcon name={isSubmitting ? 'sync' : 'save'} size={16} className={isSubmitting ? 'animate-spin' : ''} />
+              <MatIcon
+                name={isSubmitting ? 'sync' : 'save'}
+                size={16}
+                className={isSubmitting ? 'animate-spin' : ''}
+              />
               <span>{isSubmitting ? 'Đang lưu cập nhật...' : 'Lưu Thay Đổi'}</span>
             </button>
           </div>

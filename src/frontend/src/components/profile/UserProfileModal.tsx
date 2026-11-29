@@ -86,7 +86,10 @@ export function UserProfileModal({ isOpen, onClose, onNotify }: UserProfileModal
 
   // Official Enterprise Role & Department - Managed exclusively by OWNER
   const resolvedRole = (user?.role || 'MEMBER').toUpperCase();
-  const isUnjoined = resolvedRole === 'GUEST' || resolvedRole === 'CANDIDATE' || (!user?.department_id && !user?.department_name);
+  const isUnjoined =
+    resolvedRole === 'GUEST' ||
+    resolvedRole === 'CANDIDATE' ||
+    (!user?.department_id && !user?.department_name);
 
   const officialDepartment =
     user?.department_name ||

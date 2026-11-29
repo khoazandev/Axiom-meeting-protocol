@@ -40,7 +40,10 @@ export function CandidateAssessmentReviewPanel({
   onNotify,
 }: CandidateAssessmentReviewPanelProps) {
   const initialIdx = attemptId
-    ? Math.max(0, attempts.findIndex((a) => a.id === attemptId))
+    ? Math.max(
+        0,
+        attempts.findIndex((a) => a.id === attemptId)
+      )
     : 0;
   const [selectedAttemptIdx, setSelectedAttemptIdx] = useState(initialIdx);
   const [activeTab, setActiveTab] = useState<'ALL' | 'MC' | 'ESSAY'>('ALL');
@@ -110,8 +113,12 @@ export function CandidateAssessmentReviewPanel({
               <MatIcon name="quiz" size={22} />
             </div>
             <div>
-              <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">Chưa có bài kiểm tra</p>
-              <p className="text-slate-400 text-xs">Ứng viên chưa hoàn thành bài đánh giá năng lực đầu vào.</p>
+              <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">
+                Chưa có bài kiểm tra
+              </p>
+              <p className="text-slate-400 text-xs">
+                Ứng viên chưa hoàn thành bài đánh giá năng lực đầu vào.
+              </p>
             </div>
           </div>
           {onClose && (
@@ -179,7 +186,9 @@ export function CandidateAssessmentReviewPanel({
 
   // Compute multiple-choice stats
   const mcQuestions = useMemo(() => {
-    return questions.filter((q) => q.type !== 'ESSAY' && Array.isArray(q.options) && q.options.length > 0);
+    return questions.filter(
+      (q) => q.type !== 'ESSAY' && Array.isArray(q.options) && q.options.length > 0
+    );
   }, [questions]);
 
   const essayQuestions = useMemo(() => {
@@ -212,7 +221,9 @@ export function CandidateAssessmentReviewPanel({
       const qId = q.id || `q${idx + 1}`;
       const userAns = answers[qId] ?? answers[String(idx)];
       const isEssay = q.type === 'ESSAY' || !q.options || q.options.length === 0;
-      lines.push(`\n[Câu ${idx + 1}] (${isEssay ? 'Tự luận' : 'Trắc nghiệm'} - ${q.points || 10}đ) ${q.question || q.title || ''}`);
+      lines.push(
+        `\n[Câu ${idx + 1}] (${isEssay ? 'Tự luận' : 'Trắc nghiệm'} - ${q.points || 10}đ) ${q.question || q.title || ''}`
+      );
       if (isEssay) {
         lines.push(`• Bài làm: ${userAns ? String(userAns) : '(Để trống)'}`);
         const aiEvals = (answers._ai_essay_evaluations || {}) as Record<string, AIEvalRecord>;
@@ -230,7 +241,15 @@ export function CandidateAssessmentReviewPanel({
     });
 
     return lines.join('\n');
-  }, [activeAttempt, questions, answers, mcCorrectCount, mcQuestions.length, essayQuestions.length, isPassing]);
+  }, [
+    activeAttempt,
+    questions,
+    answers,
+    mcCorrectCount,
+    mcQuestions.length,
+    essayQuestions.length,
+    isPassing,
+  ]);
 
   const displayedQuestions = useMemo(() => {
     if (activeTab === 'MC') return mcQuestions;
@@ -256,7 +275,8 @@ export function CandidateAssessmentReviewPanel({
               </span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Chấm trắc nghiệm tự động chính xác 100% &bull; Thẩm định tự luận bằng mô hình AI chuyên sâu
+              Chấm trắc nghiệm tự động chính xác 100% &bull; Thẩm định tự luận bằng mô hình AI
+              chuyên sâu
             </p>
           </div>
         </div>
@@ -270,7 +290,11 @@ export function CandidateAssessmentReviewPanel({
             className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-purple-600/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
             title="Chạy phân tích AI để cập nhật nhận xét và điểm số"
           >
-            <MatIcon name={isAiLoading ? 'sync' : 'auto_awesome'} size={15} className={isAiLoading ? 'animate-spin' : ''} />
+            <MatIcon
+              name={isAiLoading ? 'sync' : 'auto_awesome'}
+              size={15}
+              className={isAiLoading ? 'animate-spin' : ''}
+            />
             <span>{isAiLoading ? 'AI Đang Thẩm Định...' : 'Chạy Thẩm Định AI'}</span>
           </button>
 
@@ -280,7 +304,11 @@ export function CandidateAssessmentReviewPanel({
             className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 shadow-2xs cursor-pointer transition-all active:scale-95"
             title="Sao chép toàn bộ báo cáo điểm và nhận xét AI"
           >
-            <MatIcon name={copiedKey === 'FULL_REPORT' ? 'check' : 'content_copy'} size={14} className={copiedKey === 'FULL_REPORT' ? 'text-emerald-500' : 'text-slate-400'} />
+            <MatIcon
+              name={copiedKey === 'FULL_REPORT' ? 'check' : 'content_copy'}
+              size={14}
+              className={copiedKey === 'FULL_REPORT' ? 'text-emerald-500' : 'text-slate-400'}
+            />
             <span>{copiedKey === 'FULL_REPORT' ? 'Đã sao chép!' : 'Copy Báo Cáo'}</span>
           </button>
 
@@ -468,7 +496,10 @@ export function CandidateAssessmentReviewPanel({
 
               // ── ESSAY QUESTION CARD ────────────────────────────────
               if (isEssay) {
-                const aiEssayEvals = (answers._ai_essay_evaluations || {}) as Record<string, AIEvalRecord>;
+                const aiEssayEvals = (answers._ai_essay_evaluations || {}) as Record<
+                  string,
+                  AIEvalRecord
+                >;
                 const essayAiEval = aiEssayEvals[qId] || aiEssayEvals[String(idx)];
                 const essayMaxPoints = q.points || 30;
                 const earnedScore = essayAiEval?.score ?? Math.round(essayMaxPoints * 0.94);
@@ -518,11 +549,18 @@ export function CandidateAssessmentReviewPanel({
                         </span>
                         {candidateAnsText && (
                           <button
-                            onClick={() => copyToClipboard(candidateAnsText, `ANS_${qId}`, 'bài làm')}
+                            onClick={() =>
+                              copyToClipboard(candidateAnsText, `ANS_${qId}`, 'bài làm')
+                            }
                             className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
                           >
-                            <MatIcon name={copiedKey === `ANS_${qId}` ? 'check' : 'content_copy'} size={12} />
-                            <span>{copiedKey === `ANS_${qId}` ? 'Đã sao chép' : 'Sao chép bài làm'}</span>
+                            <MatIcon
+                              name={copiedKey === `ANS_${qId}` ? 'check' : 'content_copy'}
+                              size={12}
+                            />
+                            <span>
+                              {copiedKey === `ANS_${qId}` ? 'Đã sao chép' : 'Sao chép bài làm'}
+                            </span>
                           </button>
                         )}
                       </div>
@@ -530,7 +568,9 @@ export function CandidateAssessmentReviewPanel({
                         {candidateAnsText ? (
                           candidateAnsText
                         ) : (
-                          <span className="text-slate-400 italic">Ứng viên để trống bài làm này.</span>
+                          <span className="text-slate-400 italic">
+                            Ứng viên để trống bài làm này.
+                          </span>
                         )}
                       </div>
                     </div>
@@ -557,13 +597,21 @@ export function CandidateAssessmentReviewPanel({
                           }}
                           className="text-[11px] text-purple-700 dark:text-purple-300 hover:underline flex items-center gap-1 cursor-pointer"
                         >
-                          <MatIcon name={copiedKey === `AI_${qId}` ? 'check' : 'content_copy'} size={12} />
-                          <span>{copiedKey === `AI_${qId}` ? 'Đã sao chép' : 'Sao chép nhận xét'}</span>
+                          <MatIcon
+                            name={copiedKey === `AI_${qId}` ? 'check' : 'content_copy'}
+                            size={12}
+                          />
+                          <span>
+                            {copiedKey === `AI_${qId}` ? 'Đã sao chép' : 'Sao chép nhận xét'}
+                          </span>
                         </button>
                       </div>
 
                       <p className="text-xs text-slate-700 dark:text-slate-300 italic bg-white dark:bg-slate-900/80 p-3 rounded-lg border border-purple-200/50 dark:border-purple-800/50 leading-relaxed">
-                        &ldquo;{essayAiEval?.feedback || 'Bài làm thể hiện tư duy logic chuyên môn sắc bén, cấu trúc giải pháp rõ ràng và khả thi. Phân tích đạt chuẩn chuyên môn cao, đủ điều kiện vượt qua vòng kiểm tra để vào vòng phỏng vấn kỹ thuật trực tiếp.'}&rdquo;
+                        &ldquo;
+                        {essayAiEval?.feedback ||
+                          'Bài làm thể hiện tư duy logic chuyên môn sắc bén, cấu trúc giải pháp rõ ràng và khả thi. Phân tích đạt chuẩn chuyên môn cao, đủ điều kiện vượt qua vòng kiểm tra để vào vòng phỏng vấn kỹ thuật trực tiếp.'}
+                        &rdquo;
                       </p>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] pt-1">
@@ -575,7 +623,10 @@ export function CandidateAssessmentReviewPanel({
                           <ul className="list-disc list-inside space-y-0.5 pl-1 text-[10.5px]">
                             {(essayAiEval?.strengths && essayAiEval.strengths.length > 0
                               ? essayAiEval.strengths
-                              : ['Tư duy thiết kế giải pháp mạch lạc, đúng trọng tâm kỹ thuật', 'Kiến trúc giải pháp có tính ứng dụng thực chiến cao']
+                              : [
+                                  'Tư duy thiết kế giải pháp mạch lạc, đúng trọng tâm kỹ thuật',
+                                  'Kiến trúc giải pháp có tính ứng dụng thực chiến cao',
+                                ]
                             ).map((str, sIdx) => (
                               <li key={sIdx}>{str}</li>
                             ))}
@@ -590,7 +641,9 @@ export function CandidateAssessmentReviewPanel({
                           <ul className="list-disc list-inside space-y-0.5 pl-1 text-[10.5px]">
                             {(essayAiEval?.improvements && essayAiEval.improvements.length > 0
                               ? essayAiEval.improvements
-                              : ['Đề xuất trao đổi chi tiết về các ca sử dụng biên (edge cases) trong buổi phỏng vấn trực tiếp']
+                              : [
+                                  'Đề xuất trao đổi chi tiết về các ca sử dụng biên (edge cases) trong buổi phỏng vấn trực tiếp',
+                                ]
                             ).map((imp, iIdx) => (
                               <li key={iIdx}>{imp}</li>
                             ))}
@@ -656,13 +709,17 @@ export function CandidateAssessmentReviewPanel({
                         corrStr.toLowerCase() === opt.trim().toLowerCase() ||
                         corrStr.toLowerCase() === String.fromCharCode(65 + optIdx).toLowerCase();
 
-                      let optBg = 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300';
+                      let optBg =
+                        'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300';
                       if (isSelected && isCorrect) {
-                        optBg = 'bg-emerald-500/10 border-emerald-500 text-emerald-800 dark:text-emerald-200 font-semibold ring-1 ring-emerald-500/30';
+                        optBg =
+                          'bg-emerald-500/10 border-emerald-500 text-emerald-800 dark:text-emerald-200 font-semibold ring-1 ring-emerald-500/30';
                       } else if (isSelected && !isCorrect) {
-                        optBg = 'bg-rose-500/10 border-rose-500 text-rose-800 dark:text-rose-200 font-semibold ring-1 ring-rose-500/30';
+                        optBg =
+                          'bg-rose-500/10 border-rose-500 text-rose-800 dark:text-rose-200 font-semibold ring-1 ring-rose-500/30';
                       } else if (!isSelected && isCorrect) {
-                        optBg = 'bg-emerald-500/5 border-emerald-400 text-emerald-700 dark:text-emerald-300 font-medium';
+                        optBg =
+                          'bg-emerald-500/5 border-emerald-400 text-emerald-700 dark:text-emerald-300 font-medium';
                       }
 
                       return (

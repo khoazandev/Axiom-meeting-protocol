@@ -278,7 +278,9 @@ export function MemberSettingsTab({ onNotify }: MemberSettingsTabProps) {
                 </h4>
                 <p className="text-xs text-blue-600 dark:text-blue-400 font-semibold">
                   {user?.job_title ||
-                    (user?.department_name ? `Chuyên viên • ${user.department_name}` : 'Thành viên tự do')}
+                    (user?.department_name
+                      ? `Chuyên viên • ${user.department_name}`
+                      : 'Thành viên tự do')}
                 </p>
                 <p className="text-[11px] text-slate-400 font-mono">
                   {user?.email || 'Chưa cập nhật'}

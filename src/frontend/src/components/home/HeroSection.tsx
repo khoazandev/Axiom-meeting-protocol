@@ -36,9 +36,7 @@ export function HeroSection() {
   const { t } = useLanguageStore();
 
   return (
-    <section
-      className="relative pt-24 pb-0 overflow-visible bg-gradient-to-b from-[#f7f9fc] to-[#ffffff] dark:from-black dark:to-neutral-950 transition-colors"
-    >
+    <section className="relative pt-24 pb-0 overflow-visible bg-gradient-to-b from-[#f7f9fc] to-[#ffffff] dark:from-black dark:to-neutral-950 transition-colors">
       <div className="container mx-auto px-6 relative z-10 flex flex-col items-center max-w-5xl">
         {/* Language Selection on Landing Page (2 Flags: 🇻🇳 & 🇬🇧) */}
         <motion.div
@@ -94,14 +92,20 @@ export function HeroSection() {
             href="/docs"
             className="flex items-center gap-2 h-11 px-5 rounded-[12px] border border-[#e3e7f1] dark:border-neutral-800 text-[14px] font-medium text-[#18181a] dark:text-white bg-white dark:bg-neutral-900 hover:border-[#cbd3e6] dark:hover:border-neutral-700 transition-all shadow-2xs"
           >
-            <MaterialIcon name="description" className="w-4 h-4 text-[#757f9c] dark:text-neutral-400" />
+            <MaterialIcon
+              name="description"
+              className="w-4 h-4 text-[#757f9c] dark:text-neutral-400"
+            />
             {t.landing.docsBtn}
           </Link>
           <Link
             href="/member"
             className="flex items-center gap-2 h-11 px-6 rounded-[12px] bg-[#18181a] hover:bg-black dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-950 text-[14px] font-medium shadow-lg transition-all"
           >
-            <MaterialIcon name="graphic_eq" className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+            <MaterialIcon
+              name="graphic_eq"
+              className="w-4 h-4 text-emerald-400 dark:text-emerald-600"
+            />
             {t.landing.enterRoomBtn}
             <MaterialIcon name="arrow_forward" className="w-3.5 h-3.5 ml-1 opacity-80" />
           </Link>
@@ -190,7 +194,9 @@ export function HeroSection() {
             <div className="w-[240px] px-6 h-full flex items-center border-r border-gray-100 dark:border-neutral-800">
               <div className="flex items-center gap-2">
                 <AxiomIcon size={20} />
-                <span className="font-bold text-[15px] text-[#18181a] dark:text-white">Axiom DX-OS</span>
+                <span className="font-bold text-[15px] text-[#18181a] dark:text-white">
+                  Axiom DX-OS
+                </span>
               </div>
             </div>
             <div className="flex-1 px-6 flex items-center justify-between">
@@ -208,7 +214,9 @@ export function HeroSection() {
                     d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                   />
                 </svg>
-                <span className="text-[13px] text-[#b0b8cc] dark:text-neutral-400">{t.landing.searchMeetingMockup}</span>
+                <span className="text-[13px] text-[#b0b8cc] dark:text-neutral-400">
+                  {t.landing.searchMeetingMockup}
+                </span>
               </div>
               <div className="flex items-center gap-4 text-[#757f9c] dark:text-neutral-400">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -266,7 +274,9 @@ export function HeroSection() {
             {/* Content area */}
             <div className="flex-1 p-8 bg-[#fafbfc] dark:bg-neutral-950">
               <div className="flex gap-10 text-[14px] pb-5 border-b border-gray-100 dark:border-neutral-800">
-                <span className="text-[#757f9c] dark:text-neutral-400 font-medium cursor-pointer">{t.landing.allMeetingsMockup}</span>
+                <span className="text-[#757f9c] dark:text-neutral-400 font-medium cursor-pointer">
+                  {t.landing.allMeetingsMockup}
+                </span>
                 <span className="text-[#18181a] dark:text-white font-bold border-b-[3px] border-[#18181a] dark:border-white pb-5 -mb-[21px] cursor-pointer">
                   {t.landing.myMeetingsMockup}
                 </span>

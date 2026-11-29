@@ -18,7 +18,12 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { CandidateApplication, UserResume, RecruitmentStage, candidatePortalApi } from '@/lib/recruitment-api';
+import {
+  CandidateApplication,
+  UserResume,
+  RecruitmentStage,
+  candidatePortalApi,
+} from '@/lib/recruitment-api';
 import { CandidateResumeViewerModal } from '@/components/recruitment/CandidateResumeViewerModal';
 import { CompanyLogo } from '@/lib/companyLogos';
 import { useLanguageStore } from '@/lib/store/useLanguageStore';
@@ -35,9 +40,14 @@ export interface CandidateApplicationsPanelProps {
 }
 
 // Stage helper to calculate progress index (0 to 4)
-function getStageIndex(stage: RecruitmentStage): { currentStep: number; isApproved: boolean; isRejected: boolean } {
+function getStageIndex(stage: RecruitmentStage): {
+  currentStep: number;
+  isApproved: boolean;
+  isRejected: boolean;
+} {
   const isApproved = stage === 'APPROVED' || stage === 'ONBOARDING_INVITED' || stage === 'HIRED';
-  const isRejected = stage === 'REJECTED' || stage === 'WITHDRAWN' || stage === 'CANCELLED' || stage === 'EXPIRED';
+  const isRejected =
+    stage === 'REJECTED' || stage === 'WITHDRAWN' || stage === 'CANCELLED' || stage === 'EXPIRED';
 
   if (isApproved) return { currentStep: 4, isApproved: true, isRejected: false };
   if (isRejected) return { currentStep: 0, isApproved: false, isRejected: true };
@@ -129,7 +139,8 @@ export function CandidateApplicationsPanel({
               sectionOrder: ['personal', 'summary'],
             }),
         is_primary: true,
-        ats_score: app.ai_score ?? (app.assessment_score ? Math.round(app.assessment_score) : undefined),
+        ats_score:
+          app.ai_score ?? (app.assessment_score ? Math.round(app.assessment_score) : undefined),
         created_at: app.created_at,
         updated_at: app.updated_at,
       };
@@ -150,7 +161,8 @@ export function CandidateApplicationsPanel({
             <span>Tiến Trình Ứng Tuyển Của Bạn</span>
           </h2>
           <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-            Theo dõi từng bước duyệt hồ sơ, làm bài test năng lực AI, phỏng vấn hội đồng và thẩm định bổ nhiệm.
+            Theo dõi từng bước duyệt hồ sơ, làm bài test năng lực AI, phỏng vấn hội đồng và thẩm
+            định bổ nhiệm.
           </p>
         </div>
 
@@ -224,7 +236,8 @@ export function CandidateApplicationsPanel({
               Bạn chưa có hồ sơ ứng tuyển nào
             </h3>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 max-w-sm mx-auto">
-              Hãy khám phá các vị trí tuyển dụng đang mở và nộp hồ sơ bằng Canva CV hoặc tải lên file PDF.
+              Hãy khám phá các vị trí tuyển dụng đang mở và nộp hồ sơ bằng Canva CV hoặc tải lên
+              file PDF.
             </p>
           </div>
           {onGoToJobs && (
@@ -295,10 +308,18 @@ export function CandidateApplicationsPanel({
                 {/* 1. Header Information & Status Badge (Locked Width) */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <CompanyLogo orgName={app.organization_name} logoUrl={app.organization_logo_url} size={44} className="shrink-0" />
+                    <CompanyLogo
+                      orgName={app.organization_name}
+                      logoUrl={app.organization_logo_url}
+                      size={44}
+                      className="shrink-0"
+                    />
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-800 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 px-2.5 py-0.5 rounded-full truncate max-w-[200px]" title={app.organization_name}>
+                        <span
+                          className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-800 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 px-2.5 py-0.5 rounded-full truncate max-w-[200px]"
+                          title={app.organization_name}
+                        >
                           {app.organization_name}
                         </span>
                         <span className="text-xs text-neutral-300 dark:text-neutral-700">•</span>
@@ -306,7 +327,10 @@ export function CandidateApplicationsPanel({
                           {app.department_name || 'Bộ Phận Tuyển Dụng'}
                         </span>
                       </div>
-                      <h3 className="text-base font-black text-neutral-900 dark:text-white truncate" title={app.opening_title}>
+                      <h3
+                        className="text-base font-black text-neutral-900 dark:text-white truncate"
+                        title={app.opening_title}
+                      >
                         {app.opening_title}
                       </h3>
                     </div>
@@ -440,7 +464,10 @@ export function CandidateApplicationsPanel({
                 {isRejected && (
                   <div className="p-3.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2.5">
                     <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                    <span>Hồ sơ ứng tuyển đã dừng lại ở đợt tuyển dụng này. Axiom Enterprise trân trọng cảm ơn sự quan tâm của bạn.</span>
+                    <span>
+                      Hồ sơ ứng tuyển đã dừng lại ở đợt tuyển dụng này. Axiom Enterprise trân trọng
+                      cảm ơn sự quan tâm của bạn.
+                    </span>
                   </div>
                 )}
 
@@ -450,7 +477,10 @@ export function CandidateApplicationsPanel({
                     <span className="flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" />
                       <span>
-                        Nộp: {app.created_at ? new Date(app.created_at).toLocaleDateString('vi-VN') : '---'}
+                        Nộp:{' '}
+                        {app.created_at
+                          ? new Date(app.created_at).toLocaleDateString('vi-VN')
+                          : '---'}
                       </span>
                     </span>
                     {app.ai_score !== null && app.ai_score !== undefined && (
@@ -491,7 +521,9 @@ export function CandidateApplicationsPanel({
                         {app.stage === 'ASSESSMENT_PENDING' && onNavigateToAssessment && (
                           <button
                             type="button"
-                            onClick={() => onNavigateToAssessment(app.assessment_attempt_id || app.id)}
+                            onClick={() =>
+                              onNavigateToAssessment(app.assessment_attempt_id || app.id)
+                            }
                             className="shrink-0 w-36 h-9 rounded-xl bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-950 text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer truncate"
                             title={t.candidate.takeTestBtn}
                           >
@@ -610,7 +642,10 @@ export function CandidateApplicationsPanel({
                   {selectedScheduleApp.opening_title}
                 </h4>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                  {selectedScheduleApp.organization_name} {selectedScheduleApp.department_name ? `• ${selectedScheduleApp.department_name}` : ''}
+                  {selectedScheduleApp.organization_name}{' '}
+                  {selectedScheduleApp.department_name
+                    ? `• ${selectedScheduleApp.department_name}`
+                    : ''}
                 </p>
                 <div className="flex items-center gap-2 mt-1">
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
@@ -639,12 +674,14 @@ export function CandidateApplicationsPanel({
                   })
                 ) : (
                   <span className="text-slate-500 font-normal italic">
-                    Thời gian cụ thể đang được ban nhân sự đồng bộ. Vui lòng kiểm tra lại trước phiên họp.
+                    Thời gian cụ thể đang được ban nhân sự đồng bộ. Vui lòng kiểm tra lại trước
+                    phiên họp.
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                Ứng viên vui lòng vào phòng họp trước <strong>5 phút</strong>, chuẩn bị microphone, webcam và đường truyền mạng ổn định.
+                Ứng viên vui lòng vào phòng họp trước <strong>5 phút</strong>, chuẩn bị microphone,
+                webcam và đường truyền mạng ổn định.
               </p>
             </div>
 

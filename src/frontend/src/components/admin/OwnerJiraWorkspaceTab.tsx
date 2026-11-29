@@ -16,13 +16,7 @@ import {
   FileText,
   Download,
 } from 'lucide-react';
-import {
-  jiraApi,
-  JiraProject,
-  OrgMemberDetail,
-  Department,
-  IssueAttachment,
-} from '@/lib/api';
+import { jiraApi, JiraProject, OrgMemberDetail, Department, IssueAttachment } from '@/lib/api';
 import { generateInitialsAvatar } from '@/components/profile/UserProfileModal';
 import { getErrorMessage } from '@/lib/errors';
 
@@ -150,7 +144,11 @@ export function OwnerJiraWorkspaceTab({
       .catch(() => setTaskAttachments([]));
   }, [selectedTask?.id]);
 
-  const parseSubtasks = (taskId: string, desc?: string | null, serverSubs?: any[]): SubtaskItem[] => {
+  const parseSubtasks = (
+    taskId: string,
+    desc?: string | null,
+    serverSubs?: any[]
+  ): SubtaskItem[] => {
     if (Array.isArray(serverSubs) && serverSubs.length > 0) {
       return serverSubs.map((st) => ({
         id: st.id,
@@ -180,7 +178,8 @@ export function OwnerJiraWorkspaceTab({
     try {
       const orgProjects = await jiraApi.getProjects({ organization_id: orgId });
       const nonMeetingProjects = (orgProjects || []).filter((p) => !p.meeting_id);
-      const effectiveProjects = nonMeetingProjects.length > 0 ? nonMeetingProjects : orgProjects || [];
+      const effectiveProjects =
+        nonMeetingProjects.length > 0 ? nonMeetingProjects : orgProjects || [];
       setProjects(effectiveProjects);
 
       const issueLists = await Promise.all(
@@ -312,8 +311,7 @@ export function OwnerJiraWorkspaceTab({
 
     setIsCreatingTask(true);
     try {
-      const targetProj =
-        projects.find((p) => p.department_id === newTaskDeptId) || projects[0];
+      const targetProj = projects.find((p) => p.department_id === newTaskDeptId) || projects[0];
 
       const dueIso = newTaskDueDate
         ? new Date(`${newTaskDueDate}T17:30:00Z`).toISOString()
@@ -427,7 +425,8 @@ export function OwnerJiraWorkspaceTab({
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Chủ tịch (Owner) có toàn quyền tạo, phân công, chuyển giao và nghiệm thu nhiệm vụ cho mọi nhân sự trên toàn bộ {departments.length} phòng ban.
+            Chủ tịch (Owner) có toàn quyền tạo, phân công, chuyển giao và nghiệm thu nhiệm vụ cho
+            mọi nhân sự trên toàn bộ {departments.length} phòng ban.
           </p>
         </div>
 

@@ -15,11 +15,7 @@ export function ChatAssistantFooter() {
   const [isTyping, setIsTyping] = useState(false);
   const chatRef = useRef<HTMLDivElement>(null);
 
-  const SUGGESTIONS = [
-    t.landing.chatQuestion1,
-    t.landing.chatQuestion2,
-    t.landing.chatQuestion3,
-  ];
+  const SUGGESTIONS = [t.landing.chatQuestion1, t.landing.chatQuestion2, t.landing.chatQuestion3];
 
   useEffect(() => {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
@@ -75,7 +71,9 @@ export function ChatAssistantFooter() {
           </div>
           {/* Text Content */}
           <div className="flex-1 text-center md:text-left">
-            <h2 className="text-[44px] font-bold text-[#18181a] dark:text-white mb-2 tracking-tight">{t.landing.chatHello}</h2>
+            <h2 className="text-[44px] font-bold text-[#18181a] dark:text-white mb-2 tracking-tight">
+              {t.landing.chatHello}
+            </h2>
             <p className="text-[18px] text-[#757f9c] dark:text-neutral-400">
               {t.landing.chatGreeting}
             </p>
@@ -115,7 +113,9 @@ export function ChatAssistantFooter() {
                   key={s.l}
                   className={`px-6 py-5 text-center min-w-[80px] bg-[#f6f8fa] dark:bg-neutral-900 ${i > 0 ? 'border-l border-[#e3e7f1] dark:border-neutral-800' : ''}`}
                 >
-                  <div className="text-[22px] font-bold text-[#18181a] dark:text-white mb-1">{s.n}</div>
+                  <div className="text-[22px] font-bold text-[#18181a] dark:text-white mb-1">
+                    {s.n}
+                  </div>
                   <div className="text-[11px] text-[#757f9c] dark:text-neutral-400">{s.l}</div>
                 </div>
               ))}

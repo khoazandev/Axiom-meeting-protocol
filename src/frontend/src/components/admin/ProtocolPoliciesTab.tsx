@@ -26,7 +26,8 @@ const DEFAULT_POLICIES: GovernancePolicy[] = [
     name: 'Agenda Gatekeeper (Cổng Kiểm Duyệt Chương Trình)',
     category: 'GATE',
     icon: 'gavel',
-    description: 'Bắt buộc cuộc họp phải có chương trình nghị sự tối thiểu 10 ký tự rõ ràng trước khi cho phép bắt đầu.',
+    description:
+      'Bắt buộc cuộc họp phải có chương trình nghị sự tối thiểu 10 ký tự rõ ràng trước khi cho phép bắt đầu.',
     ruleDetail: 'Khóa nút "Bắt đầu cuộc họp" và cảnh báo Host nếu chưa nhập nội dung thảo luận.',
     enabled: true,
     impactLevel: 'CAO',
@@ -36,7 +37,8 @@ const DEFAULT_POLICIES: GovernancePolicy[] = [
     name: 'Auto AI MoM & Task Extraction (Trích Xuất Biên Bản Tự Động)',
     category: 'AI',
     icon: 'auto_awesome',
-    description: 'Sau khi phòng họp kết thúc, AI Ollama/Qwen tự động tổng hợp biên bản và trích xuất Action Items.',
+    description:
+      'Sau khi phòng họp kết thúc, AI Ollama/Qwen tự động tổng hợp biên bản và trích xuất Action Items.',
     ruleDetail: 'Tự động tạo thẻ nhiệm vụ và gửi thông báo hành động đến người được giao việc.',
     enabled: true,
     impactLevel: 'CAO',
@@ -46,7 +48,8 @@ const DEFAULT_POLICIES: GovernancePolicy[] = [
     name: 'Punctuality Enforcement (Kiểm Soát Giờ Giấc Đại Biểu)',
     category: 'COMPLIANCE',
     icon: 'schedule',
-    description: 'Ghi nhận và đánh dấu các đại biểu tham gia trễ quá 15 phút sau khi cuộc họp đã bắt đầu.',
+    description:
+      'Ghi nhận và đánh dấu các đại biểu tham gia trễ quá 15 phút sau khi cuộc họp đã bắt đầu.',
     ruleDetail: 'Hạ điểm chuyên cần và gửi thông báo cảnh báo chuyên cần tới Trưởng phòng ban.',
     enabled: true,
     impactLevel: 'TRUNG BÌNH',
@@ -56,7 +59,8 @@ const DEFAULT_POLICIES: GovernancePolicy[] = [
     name: 'Pre-Flight Hardware Check (Kiểm Tra Thiết Bị Đầu Vào)',
     category: 'GATE',
     icon: 'mic_external_on',
-    description: 'Bắt buộc thành viên kiểm tra micro, camera và chất lượng kết nối WebRTC trước khi bước vào phòng họp.',
+    description:
+      'Bắt buộc thành viên kiểm tra micro, camera và chất lượng kết nối WebRTC trước khi bước vào phòng họp.',
     ruleDetail: 'Ngăn ngừa lỗi gián đoạn âm thanh hoặc mất tín hiệu trong các cuộc họp trọng thể.',
     enabled: true,
     impactLevel: 'TRUNG BÌNH',
@@ -66,8 +70,10 @@ const DEFAULT_POLICIES: GovernancePolicy[] = [
     name: 'Tamper-Proof Audit Trail (Kiểm Toán Bất Biến SHA-256)',
     category: 'SECURITY',
     icon: 'verified_user',
-    description: 'Băm mã hóa SHA-256 toàn bộ biên bản cuộc họp và nhật ký hành động để ngăn chặn sửa đổi trái phép.',
-    ruleDetail: 'Đảm bảo tính pháp lý và độ tin cậy tuyệt đối cho các cuộc họp biểu quyết của Ban điều hành.',
+    description:
+      'Băm mã hóa SHA-256 toàn bộ biên bản cuộc họp và nhật ký hành động để ngăn chặn sửa đổi trái phép.',
+    ruleDetail:
+      'Đảm bảo tính pháp lý và độ tin cậy tuyệt đối cho các cuộc họp biểu quyết của Ban điều hành.',
     enabled: true,
     impactLevel: 'BẢO MẬT',
   },
@@ -76,7 +82,8 @@ const DEFAULT_POLICIES: GovernancePolicy[] = [
     name: 'Automated Incident Alert (Báo Cáo Vi Phạm Kỷ Luật Tự Động)',
     category: 'COMPLIANCE',
     icon: 'notifications_active',
-    description: 'Tự động phát hành báo cáo gửi tới Chủ tịch và Trưởng bộ phận khi có cuộc họp kéo dài quá 120 phút không nghỉ.',
+    description:
+      'Tự động phát hành báo cáo gửi tới Chủ tịch và Trưởng bộ phận khi có cuộc họp kéo dài quá 120 phút không nghỉ.',
     ruleDetail: 'Cảnh báo quá tải nhân lực và ngăn ngừa văn hóa họp tràn lan trong doanh nghiệp.',
     enabled: false,
     impactLevel: 'TRUNG BÌNH',
@@ -189,7 +196,8 @@ export function ProtocolPoliciesTab({ onNotify }: ProtocolPoliciesTabProps) {
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Kiểm soát chặt chẽ chuẩn mực họp doanh nghiệp: Bắt buộc Agenda Gate, tự động hóa MoM AI, chống họp tràn lan và bảo đảm an toàn dữ liệu chủ quyền.
+            Kiểm soát chặt chẽ chuẩn mực họp doanh nghiệp: Bắt buộc Agenda Gate, tự động hóa MoM AI,
+            chống họp tràn lan và bảo đảm an toàn dữ liệu chủ quyền.
           </p>
         </div>
 
@@ -200,7 +208,10 @@ export function ProtocolPoliciesTab({ onNotify }: ProtocolPoliciesTabProps) {
           className="shrink-0 w-44 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer active:scale-95"
           title="Lưu các thiết lập bật/tắt chính sách kiểm soát"
         >
-          <MatIcon name={isSaving ? 'refresh' : 'save'} className={`text-[16px] ${isSaving ? 'animate-spin' : ''}`} />
+          <MatIcon
+            name={isSaving ? 'refresh' : 'save'}
+            className={`text-[16px] ${isSaving ? 'animate-spin' : ''}`}
+          />
           <span className="truncate">{isSaving ? 'Đang lưu...' : 'Lưu Thay Đổi'}</span>
         </button>
       </div>
@@ -235,9 +246,7 @@ export function ProtocolPoliciesTab({ onNotify }: ProtocolPoliciesTabProps) {
             <MatIcon name="smart_toy" size={16} className="text-purple-500" />
           </div>
           <div className="text-2xl font-black text-purple-600 dark:text-purple-400 mt-1">48.5h</div>
-          <div className="text-[10px] font-bold text-slate-500 mt-0.5">
-            Tự động trích xuất MoM
-          </div>
+          <div className="text-[10px] font-bold text-slate-500 mt-0.5">Tự động trích xuất MoM</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
@@ -261,7 +270,8 @@ export function ProtocolPoliciesTab({ onNotify }: ProtocolPoliciesTabProps) {
               Thiết Lập Bật / Tắt Các Cổng Kiểm Soát
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Bấm vào công tắc để bật hoặc tắt các quy tắc kỷ luật cho toàn bộ tổ chức theo thời gian thực.
+              Bấm vào công tắc để bật hoặc tắt các quy tắc kỷ luật cho toàn bộ tổ chức theo thời
+              gian thực.
             </p>
           </div>
           <span className="text-[11px] font-bold text-slate-400">
@@ -322,7 +332,9 @@ export function ProtocolPoliciesTab({ onNotify }: ProtocolPoliciesTabProps) {
                       }`}
                       role="switch"
                       aria-checked={p.enabled}
-                      title={p.enabled ? 'Nhấp để tắt chính sách này' : 'Nhấp để bật chính sách này'}
+                      title={
+                        p.enabled ? 'Nhấp để tắt chính sách này' : 'Nhấp để bật chính sách này'
+                      }
                     >
                       <span
                         className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${

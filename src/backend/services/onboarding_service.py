@@ -78,7 +78,8 @@ class OnboardingService:
                 existing.token_hash = token_hash
                 existing.expires_at = datetime.datetime.now(timezone.utc) + datetime.timedelta(days=7)
                 self.db.commit()
-                register_url = f"{get_settings().FRONTEND_URL}/register?invite_token={raw_token}"
+                frontend_base = (get_settings().frontend_base_url or "http://localhost:3001").rstrip("/")
+                register_url = f"{frontend_base}/register?code={existing.invite_code}&token={raw_token}"
                 return IssuedInvitation(invitation=existing, raw_token=raw_token, register_url=register_url)
 
         existing_by_app = (
@@ -92,7 +93,8 @@ class OnboardingService:
             existing_by_app.token_hash = token_hash
             existing_by_app.expires_at = datetime.datetime.now(timezone.utc) + datetime.timedelta(days=7)
             self.db.commit()
-            register_url = f"{get_settings().FRONTEND_URL}/register?invite_token={raw_token}"
+            frontend_base = (get_settings().frontend_base_url or "http://localhost:3001").rstrip("/")
+            register_url = f"{frontend_base}/register?code={existing_by_app.invite_code}&token={raw_token}"
             return IssuedInvitation(invitation=existing_by_app, raw_token=raw_token, register_url=register_url)
 
         # 4. Validate candidate email

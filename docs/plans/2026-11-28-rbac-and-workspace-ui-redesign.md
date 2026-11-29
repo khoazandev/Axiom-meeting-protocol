@@ -40,19 +40,20 @@
 
 ## 3. Nhật ký Quyết định Thiết kế (Decision Log)
 
-| Mã | Quyết định | Các phương án đã cân nhắc | Lý do lựa chọn |
-|---|---|---|---|
-| **D1** | Thu hồi quyền tạo task mới & quyền gán task của `MEMBER` trên cả UI và API (`403 Forbidden`) | (A) Ẩn quyền tạo task chính, chỉ nhận việc & làm subtask; (B) Cho tự tạo task cá nhân | Đảm bảo luồng phân công công việc rõ ràng từ cấp Quản lý/Owner xuống Thành viên. |
-| **D2** | Tách `Timeline` thành một mục riêng trên Sidebar của Manager bên cạnh `Board` và `Schedule (Lịch tháng)` | (A) Sub-tab trong Board; (B) Gộp 3 sub-tab; (C) Tách mục riêng trên Sidebar | Giúp bảng 4 cột `Work - Assignee - Status - Timeline` có toàn bộ không gian màn hình, dễ quan sát và kéo thả. |
-| **D3** | Cơ chế kéo thả thanh Timeline hỗ trợ cả kéo trượt (Move: dời Start Date & Deadline) và kéo 2 cạnh đầu/cuối (Resize: tăng/giảm Deadline) | (A) Move + Resize lưu API thật; (B) Chỉ kéo ngang dời Deadline; (C) Kéo dọc thứ tự dòng | Cung cấp trải nghiệm điều phối lịch trình trực quan giống Jira Timeline chuẩn doanh nghiệp. |
-| **D4** | Thêm tab `"Bảng Nhiệm Vụ (Mini Jira)"` riêng trên Sidebar của Owner (`/admin`) | (A) Nút giao việc trong DepartmentsTab; (B) Tab Mini Jira riêng trên Sidebar của Owner | Cho phép Owner quản lý, lọc và giao nhiệm vụ xuyên suốt toàn bộ 5 phòng ban tại một không gian tập trung. |
-| **D5** | Sử dụng kiến trúc đồng nhất trên bảng `issues` + Custom HTML5 Pointer Events Drag Timeline 60fps | (A) Bảng `issues` đồng nhất + Custom Pointer Drag; (B) Bảng DB riêng; (C) Thư viện Gantt bên thứ 3 | Tránh lệch dữ liệu giữa Board và Timeline, không phụ thuộc thư viện nặng, tuân thủ tuyệt đối Zero-CLS. |
+| Mã     | Quyết định                                                                                                                              | Các phương án đã cân nhắc                                                                          | Lý do lựa chọn                                                                                                |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **D1** | Thu hồi quyền tạo task mới & quyền gán task của `MEMBER` trên cả UI và API (`403 Forbidden`)                                            | (A) Ẩn quyền tạo task chính, chỉ nhận việc & làm subtask; (B) Cho tự tạo task cá nhân              | Đảm bảo luồng phân công công việc rõ ràng từ cấp Quản lý/Owner xuống Thành viên.                              |
+| **D2** | Tách `Timeline` thành một mục riêng trên Sidebar của Manager bên cạnh `Board` và `Schedule (Lịch tháng)`                                | (A) Sub-tab trong Board; (B) Gộp 3 sub-tab; (C) Tách mục riêng trên Sidebar                        | Giúp bảng 4 cột `Work - Assignee - Status - Timeline` có toàn bộ không gian màn hình, dễ quan sát và kéo thả. |
+| **D3** | Cơ chế kéo thả thanh Timeline hỗ trợ cả kéo trượt (Move: dời Start Date & Deadline) và kéo 2 cạnh đầu/cuối (Resize: tăng/giảm Deadline) | (A) Move + Resize lưu API thật; (B) Chỉ kéo ngang dời Deadline; (C) Kéo dọc thứ tự dòng            | Cung cấp trải nghiệm điều phối lịch trình trực quan giống Jira Timeline chuẩn doanh nghiệp.                   |
+| **D4** | Thêm tab `"Bảng Nhiệm Vụ (Mini Jira)"` riêng trên Sidebar của Owner (`/admin`)                                                          | (A) Nút giao việc trong DepartmentsTab; (B) Tab Mini Jira riêng trên Sidebar của Owner             | Cho phép Owner quản lý, lọc và giao nhiệm vụ xuyên suốt toàn bộ 5 phòng ban tại một không gian tập trung.     |
+| **D5** | Sử dụng kiến trúc đồng nhất trên bảng `issues` + Custom HTML5 Pointer Events Drag Timeline 60fps                                        | (A) Bảng `issues` đồng nhất + Custom Pointer Drag; (B) Bảng DB riêng; (C) Thư viện Gantt bên thứ 3 | Tránh lệch dữ liệu giữa Board và Timeline, không phụ thuộc thư viện nặng, tuân thủ tuyệt đối Zero-CLS.        |
 
 ---
 
 ## 4. Thiết kế Chi tiết (Final Design Specification)
 
 ### 4.1. Kiến trúc Phân quyền Backend API & Dữ liệu
+
 1. **Khóa quyền luân chuyển nhân sự phòng ban (`src/backend/api/v1/organizations.py` & `src/backend/api/v1/departments.py`):**
    - Tại `PATCH /api/v1/organizations/{org_id}/members/{user_id}/department` và `POST /api/v1/organizations/{org_id}/departments/{dept_id}/members`:
    - Kiểm tra vai trò của `current_user` trong `OrganizationMember`. Chỉ cho phép `OWNER` hoặc `ADMIN`. Nếu là `MANAGER` hoặc `MEMBER` → trả về `403 Forbidden`.
@@ -70,6 +71,7 @@
    - Bổ sung `start_date: Optional[datetime] = None` vào `IssueCreate`, `IssueUpdate` và `IssueResponse` (ánh xạ đọc/ghi với `issue.created_at` để bảo toàn tương thích ngược với PostgreSQL schema hiện hành).
 
 ### 4.2. Thiết kế Giao diện Frontend
+
 1. **Member (`src/frontend/src/components/member/MemberJiraWorkspaceTab.tsx`):**
    - Ẩn hoàn toàn nút `"Thêm Task"` và modal tạo task mới.
    - Hiển thị thông tin Người phụ trách ở chế độ Read-only trong modal chi tiết task.

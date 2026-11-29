@@ -26,7 +26,10 @@ export function AdminHeader({ onOpenInviteModal, onExportReport }: AdminHeaderPr
             </div>
 
             <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
-              <MaterialIcon name="verified" className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <MaterialIcon
+                name="verified"
+                className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
+              />
               <span>100% On-Premise Sovereign</span>
             </div>
 
@@ -38,7 +41,10 @@ export function AdminHeader({ onOpenInviteModal, onExportReport }: AdminHeaderPr
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
               <span>Trung Tâm Chỉ Huy & Quản Trị Số</span>
-              <MaterialIcon name="auto_awesome" className="w-5 h-5 text-blue-500 dark:text-blue-400" />
+              <MaterialIcon
+                name="auto_awesome"
+                className="w-5 h-5 text-blue-500 dark:text-blue-400"
+              />
             </h1>
             <p className="text-[13px] text-slate-500 dark:text-slate-400 font-medium max-w-2xl mt-0.5">
               Điều hành kỷ luật cuộc họp, cơ cấu phòng ban, giám sát điều hành thời gian thực và
@@ -54,7 +60,10 @@ export function AdminHeader({ onOpenInviteModal, onExportReport }: AdminHeaderPr
             onClick={onExportReport}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[12.5px] font-semibold transition-all hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer shadow-2xs"
           >
-            <MaterialIcon name="description" className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+            <MaterialIcon
+              name="description"
+              className="w-4 h-4 text-slate-500 dark:text-slate-400"
+            />
             <span>Xuất Báo Cáo DX-OS</span>
           </button>
 

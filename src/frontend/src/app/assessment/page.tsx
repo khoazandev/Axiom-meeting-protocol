@@ -61,7 +61,9 @@ function PublicAssessmentContent() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(
-    token ? null : 'Thiếu mã truy cập bài đánh giá (token). Vui lòng kiểm tra lại liên kết trong email của bạn.'
+    token
+      ? null
+      : 'Thiếu mã truy cập bài đánh giá (token). Vui lòng kiểm tra lại liên kết trong email của bạn.'
   );
 
   // Pre-Exam Start Gate & Fullscreen Monitor States
@@ -74,7 +76,10 @@ function PublicAssessmentContent() {
 
   // Anti-Cheat Security States
   const [violationsCount, setViolationsCount] = useState<number>(0);
-  const [activeWarningModal, setActiveWarningModal] = useState<{ level: number; message: string } | null>(null);
+  const [activeWarningModal, setActiveWarningModal] = useState<{
+    level: number;
+    message: string;
+  } | null>(null);
   const [isViolationTerminated, setIsViolationTerminated] = useState(false);
   const [confirmSubmitModal, setConfirmSubmitModal] = useState(false);
 
@@ -93,7 +98,7 @@ function PublicAssessmentContent() {
     return assessment.questions.map((q: any, idx: number) => ({
       id: String(q.id || `q_${idx + 1}`),
       text: q.text || q.question || `Câu hỏi ${idx + 1}`,
-      type: q.type === 'ESSAY' || q.type === 'TEXT' ? 'TEXT' : (q.type || 'MULTIPLE_CHOICE'),
+      type: q.type === 'ESSAY' || q.type === 'TEXT' ? 'TEXT' : q.type || 'MULTIPLE_CHOICE',
       options: Array.isArray(q.options) ? q.options : [],
       required: q.required !== false,
       points: q.points ?? 10,
@@ -185,8 +190,8 @@ function PublicAssessmentContent() {
 
         const isAlreadySubmitted = Boolean(
           (data.status === 'SUBMITTED' && data.submitted_at) ||
-          (data as any).is_submitted ||
-          data.status === 'FAILED'
+            (data as any).is_submitted ||
+            data.status === 'FAILED'
         );
         if (isAlreadySubmitted) {
           setSubmitted(true);
@@ -201,7 +206,10 @@ function PublicAssessmentContent() {
         // Initialize previous answers
         if (data.answers_json) {
           try {
-            const parsed = typeof data.answers_json === 'string' ? JSON.parse(data.answers_json) : data.answers_json;
+            const parsed =
+              typeof data.answers_json === 'string'
+                ? JSON.parse(data.answers_json)
+                : data.answers_json;
             const initAnswers: Record<string, string> = {};
             const sourceAnswers = parsed.answers || parsed;
             if (typeof sourceAnswers === 'object' && sourceAnswers !== null) {
@@ -295,12 +303,16 @@ function PublicAssessmentContent() {
 
         const result = await publicCareersApi.submitAssessment(token, payload);
 
-        setAssessment((prev) => (prev ? {
-          ...prev,
-          score: result.score,
-          status: 'SUBMITTED',
-          submitted_at: new Date().toISOString(),
-        } : null));
+        setAssessment((prev) =>
+          prev
+            ? {
+                ...prev,
+                score: result.score,
+                status: 'SUBMITTED',
+                submitted_at: new Date().toISOString(),
+              }
+            : null
+        );
         setSubmitted(true);
         submittedRef.current = true;
 
@@ -539,7 +551,8 @@ function PublicAssessmentContent() {
               Hồ Sơ Ứng Tuyển Bị Đánh Rớt Ngay Lập Tức
             </h2>
             <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-w-md mx-auto">
-              Hệ thống giám sát thi cử đã ghi nhận <strong>3 lần vi phạm quy chế bảo mật</strong> (chuyển tab, thoát toàn màn hình hoặc thao tác ngoài ứng dụng).
+              Hệ thống giám sát thi cử đã ghi nhận <strong>3 lần vi phạm quy chế bảo mật</strong>{' '}
+              (chuyển tab, thoát toàn màn hình hoặc thao tác ngoài ứng dụng).
             </p>
           </div>
 
@@ -594,7 +607,8 @@ function PublicAssessmentContent() {
               {assessment.title || 'Bài Đánh Giá Năng Lực Ứng Viên'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto leading-relaxed">
-              Vui lòng đọc kỹ các quy chuẩn phòng thi bảo mật dưới đây trước khi chuyển sang chế độ toàn màn hình để bắt đầu bài làm.
+              Vui lòng đọc kỹ các quy chuẩn phòng thi bảo mật dưới đây trước khi chuyển sang chế độ
+              toàn màn hình để bắt đầu bài làm.
             </p>
           </div>
 
@@ -623,25 +637,33 @@ function PublicAssessmentContent() {
           {/* Exam Metrics Quick Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4">
             <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-center space-y-1 shadow-2xs">
-              <span className="text-xs text-slate-400 block font-semibold uppercase tracking-wider">Số lượng câu hỏi</span>
+              <span className="text-xs text-slate-400 block font-semibold uppercase tracking-wider">
+                Số lượng câu hỏi
+              </span>
               <span className="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400 font-mono">
                 {questions.length} câu
               </span>
             </div>
             <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-center space-y-1 shadow-2xs">
-              <span className="text-xs text-slate-400 block font-semibold uppercase tracking-wider">Thời gian làm bài</span>
+              <span className="text-xs text-slate-400 block font-semibold uppercase tracking-wider">
+                Thời gian làm bài
+              </span>
               <span className="text-xl sm:text-2xl font-black text-slate-800 dark:text-slate-100 font-mono">
                 {examDurationMinutes} phút
               </span>
             </div>
             <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-center space-y-1 shadow-2xs">
-              <span className="text-xs text-slate-400 block font-semibold uppercase tracking-wider">Điểm chuẩn đạt</span>
+              <span className="text-xs text-slate-400 block font-semibold uppercase tracking-wider">
+                Điểm chuẩn đạt
+              </span>
               <span className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
                 ≥ {passingScore} đ
               </span>
             </div>
             <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-center space-y-1 shadow-2xs">
-              <span className="text-xs text-slate-400 block font-semibold uppercase tracking-wider">Giám sát khảo thí</span>
+              <span className="text-xs text-slate-400 block font-semibold uppercase tracking-wider">
+                Giám sát khảo thí
+              </span>
               <span className="text-xs font-black text-purple-600 dark:text-purple-400 flex items-center justify-center gap-1 mt-1">
                 <Lock size={13} /> Toàn màn hình AI
               </span>
@@ -657,19 +679,33 @@ function PublicAssessmentContent() {
             <ul className="space-y-3 text-slate-700 dark:text-slate-300 leading-relaxed pl-1">
               <li className="flex items-start gap-2.5">
                 <span className="font-black text-amber-600 shrink-0">1.</span>
-                <span><strong>Chế độ toàn màn hình bắt buộc:</strong> Trình duyệt sẽ tự động kích hoạt chế độ toàn màn hình (Fullscreen) ngay khi bạn bấm nút bắt đầu. Bạn cần duy trì chế độ này xuyên suốt quá trình làm bài.</span>
+                <span>
+                  <strong>Chế độ toàn màn hình bắt buộc:</strong> Trình duyệt sẽ tự động kích hoạt
+                  chế độ toàn màn hình (Fullscreen) ngay khi bạn bấm nút bắt đầu. Bạn cần duy trì
+                  chế độ này xuyên suốt quá trình làm bài.
+                </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="font-black text-amber-600 shrink-0">2.</span>
-                <span><strong>Không chuyển ứng dụng hoặc đổi tab:</strong> Hệ thống tự động phát hiện mọi thao tác thu nhỏ trình duyệt, chuyển tab hoặc rời màn hình làm bài.</span>
+                <span>
+                  <strong>Không chuyển ứng dụng hoặc đổi tab:</strong> Hệ thống tự động phát hiện
+                  mọi thao tác thu nhỏ trình duyệt, chuyển tab hoặc rời màn hình làm bài.
+                </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="font-black text-amber-600 shrink-0">3.</span>
-                <span><strong>Quy chuẩn 3 lần vi phạm:</strong> Bạn có tối đa 2 lần cảnh báo nếu thao tác nhầm. Lần vi phạm thứ 3 sẽ <strong>ngay lập tức đình chỉ bài thi</strong>, gán <strong>0 điểm</strong> và <strong>tự động đánh rớt hồ sơ</strong>.</span>
+                <span>
+                  <strong>Quy chuẩn 3 lần vi phạm:</strong> Bạn có tối đa 2 lần cảnh báo nếu thao
+                  tác nhầm. Lần vi phạm thứ 3 sẽ <strong>ngay lập tức đình chỉ bài thi</strong>, gán{' '}
+                  <strong>0 điểm</strong> và <strong>tự động đánh rớt hồ sơ</strong>.
+                </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="font-black text-amber-600 shrink-0">4.</span>
-                <span><strong>Tự động thu bài:</strong> Khi hết thời gian đếm ngược, hệ thống sẽ tự động nộp bài và chuyển kết quả tới Hội đồng Tuyển dụng thẩm định.</span>
+                <span>
+                  <strong>Tự động thu bài:</strong> Khi hết thời gian đếm ngược, hệ thống sẽ tự động
+                  nộp bài và chuyển kết quả tới Hội đồng Tuyển dụng thẩm định.
+                </span>
               </li>
             </ul>
           </div>
@@ -719,15 +755,19 @@ function PublicAssessmentContent() {
                       Chúc Mừng! Bạn Đã Vượt Qua Bài Đánh Giá Năng Lực
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                      Kết quả của bạn đã đủ điều kiện để tiến vào vòng phỏng vấn chuyên môn tiếp theo.
+                      Kết quả của bạn đã đủ điều kiện để tiến vào vòng phỏng vấn chuyên môn tiếp
+                      theo.
                     </p>
                   </div>
                 </div>
 
                 <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center shrink-0 min-w-[170px] shadow-2xs">
-                  <span className="text-xs text-slate-500 block font-semibold uppercase tracking-wider">Điểm số đạt được</span>
+                  <span className="text-xs text-slate-500 block font-semibold uppercase tracking-wider">
+                    Điểm số đạt được
+                  </span>
                   <div className="text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono my-0.5">
-                    {assessment.score ?? 0} <span className="text-sm text-slate-400 font-normal">/ 100</span>
+                    {assessment.score ?? 0}{' '}
+                    <span className="text-sm text-slate-400 font-normal">/ 100</span>
                   </div>
                   <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold block">
                     Điểm sàn yêu cầu: ≥{passingScore} điểm
@@ -745,10 +785,18 @@ function PublicAssessmentContent() {
                     Vui lòng chờ thông báo lịch phỏng vấn chi tiết qua Email!
                   </strong>
                   <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-300 leading-relaxed">
-                    Hội đồng Tuyển dụng đã ghi nhận kết quả bài thi đạt chuẩn của bạn. Lịch hẹn phỏng vấn trực tuyến cùng Trưởng bộ phận chuyên môn sẽ được gửi trực tiếp đến hộp thư: <strong className="text-blue-950 dark:text-blue-100 font-bold underline">{assessment.candidate_email || 'email ứng viên'}</strong>.
+                    Hội đồng Tuyển dụng đã ghi nhận kết quả bài thi đạt chuẩn của bạn. Lịch hẹn
+                    phỏng vấn trực tuyến cùng Trưởng bộ phận chuyên môn sẽ được gửi trực tiếp đến
+                    hộp thư:{' '}
+                    <strong className="text-blue-950 dark:text-blue-100 font-bold underline">
+                      {assessment.candidate_email || 'email ứng viên'}
+                    </strong>
+                    .
                   </p>
                   <p className="text-xs text-blue-700 dark:text-blue-300 font-medium pt-1">
-                    💡 Khi nhận được thư mời, bạn có thể bấm trực tiếp vào liên kết để tham gia phòng họp phỏng vấn dưới dạng <strong>Khách (Guest)</strong> với đúng tên đã điền trong hồ sơ ứng tuyển.
+                    💡 Khi nhận được thư mời, bạn có thể bấm trực tiếp vào liên kết để tham gia
+                    phòng họp phỏng vấn dưới dạng <strong>Khách (Guest)</strong> với đúng tên đã
+                    điền trong hồ sơ ứng tuyển.
                   </p>
                 </div>
               </div>
@@ -771,7 +819,9 @@ function PublicAssessmentContent() {
                   title="Xem lại chi tiết bài thi"
                 >
                   <FileQuestion size={16} className="shrink-0" />
-                  <span className="truncate">{reviewMode ? 'Ẩn Xem Lại Câu Hỏi' : 'Xem Lại Đáp Án & Điểm Chi Tiết'}</span>
+                  <span className="truncate">
+                    {reviewMode ? 'Ẩn Xem Lại Câu Hỏi' : 'Xem Lại Đáp Án & Điểm Chi Tiết'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -791,7 +841,12 @@ function PublicAssessmentContent() {
                   Kết Quả Bài Đánh Giá Năng Lực
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto leading-relaxed">
-                  Rất tiếc, điểm số hiện tại của bạn là <strong className="font-mono text-base">{assessment.score ?? 0} / 100 điểm</strong> (yêu cầu chuẩn: ≥{passingScore} điểm). Hồ sơ ứng tuyển của bạn đã dừng lại ở vòng đánh giá này. Axiom Enterprise xin trân trọng cảm ơn bạn đã quan tâm ứng tuyển.
+                  Rất tiếc, điểm số hiện tại của bạn là{' '}
+                  <strong className="font-mono text-base">
+                    {assessment.score ?? 0} / 100 điểm
+                  </strong>{' '}
+                  (yêu cầu chuẩn: ≥{passingScore} điểm). Hồ sơ ứng tuyển của bạn đã dừng lại ở vòng
+                  đánh giá này. Axiom Enterprise xin trân trọng cảm ơn bạn đã quan tâm ứng tuyển.
                 </p>
               </div>
 
@@ -811,7 +866,9 @@ function PublicAssessmentContent() {
                   title="Xem chi tiết bài thi"
                 >
                   <FileQuestion size={16} className="shrink-0" />
-                  <span className="truncate">{reviewMode ? 'Ẩn Đáp Án' : 'Xem Chi Tiết Bài Thi'}</span>
+                  <span className="truncate">
+                    {reviewMode ? 'Ẩn Đáp Án' : 'Xem Chi Tiết Bài Thi'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -867,7 +924,12 @@ function PublicAssessmentContent() {
                           {q.text}
                         </h4>
                         <span className="text-xs text-slate-400 font-mono">
-                          {q.type === 'MULTIPLE_CHOICE' ? 'Trắc nghiệm' : q.type === 'CODE' ? 'Mã nguồn' : 'Tự luận'} • {q.points || 10} điểm
+                          {q.type === 'MULTIPLE_CHOICE'
+                            ? 'Trắc nghiệm'
+                            : q.type === 'CODE'
+                              ? 'Mã nguồn'
+                              : 'Tự luận'}{' '}
+                          • {q.points || 10} điểm
                         </span>
                       </div>
                     </div>
@@ -880,7 +942,9 @@ function PublicAssessmentContent() {
                             : 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 text-rose-700 dark:text-rose-300'
                         }`}
                       >
-                        {isQuestionCorrect ? `Đúng (+${q.points || 10}đ)` : `Sai (0/${q.points || 10}đ)`}
+                        {isQuestionCorrect
+                          ? `Đúng (+${q.points || 10}đ)`
+                          : `Sai (0/${q.points || 10}đ)`}
                       </span>
                     )}
                   </div>
@@ -896,25 +960,37 @@ function PublicAssessmentContent() {
                           currentVal === cleanOptText ||
                           currentVal === optionLetter ||
                           currentVal === String(optIdx);
-                        const isThisCorrectOption = checkAnswerCorrectness(opt, q.correct_option, q.options);
+                        const isThisCorrectOption = checkAnswerCorrectness(
+                          opt,
+                          q.correct_option,
+                          q.options
+                        );
 
-                        let cls = 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-500';
+                        let cls =
+                          'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-500';
                         let tag: string | null = null;
                         if (isCandidatePick && isQuestionCorrect) {
-                          cls = 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-900 dark:text-emerald-100 ring-2 ring-emerald-500/30 font-bold';
+                          cls =
+                            'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-900 dark:text-emerald-100 ring-2 ring-emerald-500/30 font-bold';
                           tag = '✓ Bạn chọn (Đúng)';
                         } else if (isCandidatePick && !isQuestionCorrect) {
-                          cls = 'bg-rose-50 dark:bg-rose-950/60 border-rose-500 text-rose-900 dark:text-rose-100 ring-2 ring-rose-500/30 font-bold';
+                          cls =
+                            'bg-rose-50 dark:bg-rose-950/60 border-rose-500 text-rose-900 dark:text-rose-100 ring-2 ring-rose-500/30 font-bold';
                           tag = '✗ Bạn chọn (Sai)';
                         } else if (isThisCorrectOption) {
-                          cls = 'bg-emerald-50/40 border-2 border-dashed border-emerald-500 text-emerald-800 dark:text-emerald-200 font-bold';
+                          cls =
+                            'bg-emerald-50/40 border-2 border-dashed border-emerald-500 text-emerald-800 dark:text-emerald-200 font-bold';
                           tag = '★ Đáp án đúng';
                         }
 
                         return (
-                          <div key={optIdx} className={`p-3 rounded-xl border text-xs flex items-center justify-between ${cls}`}>
+                          <div
+                            key={optIdx}
+                            className={`p-3 rounded-xl border text-xs flex items-center justify-between ${cls}`}
+                          >
                             <span className="truncate pr-2">
-                              <strong className="mr-1.5">{optionLetter}.</strong> {cleanOptText || opt}
+                              <strong className="mr-1.5">{optionLetter}.</strong>{' '}
+                              {cleanOptText || opt}
                             </span>
                             {tag && <span className="text-[10px] shrink-0 font-bold">{tag}</span>}
                           </div>
@@ -926,7 +1002,9 @@ function PublicAssessmentContent() {
                   {/* Essay / Code review */}
                   {(q.type === 'TEXT' || q.type === 'CODE') && (
                     <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
-                      <span className="text-[11px] font-bold text-slate-400 block mb-1">Câu trả lời của bạn:</span>
+                      <span className="text-[11px] font-bold text-slate-400 block mb-1">
+                        Câu trả lời của bạn:
+                      </span>
                       <p className="whitespace-pre-wrap text-slate-800 dark:text-slate-200">
                         {currentVal || '(Chưa điền câu trả lời)'}
                       </p>
@@ -958,7 +1036,8 @@ function PublicAssessmentContent() {
               Bạn Không Thể Làm Bài Khi Chưa Bật Toàn Màn Hình!
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md mx-auto">
-              Quy chế phòng thi bảo mật Axiom yêu cầu bạn phải duy trì chế độ toàn màn hình liên tục. Toàn bộ nội dung bài thi đã được tạm ẩn để đảm bảo tính minh bạch.
+              Quy chế phòng thi bảo mật Axiom yêu cầu bạn phải duy trì chế độ toàn màn hình liên
+              tục. Toàn bộ nội dung bài thi đã được tạm ẩn để đảm bảo tính minh bạch.
             </p>
           </div>
 
@@ -969,7 +1048,9 @@ function PublicAssessmentContent() {
                 <ShieldAlert size={16} className="text-amber-400" />
                 Số lần ghi nhận vi phạm quy chế:
               </span>
-              <span className={`font-mono font-black text-sm ${violationsCount === 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              <span
+                className={`font-mono font-black text-sm ${violationsCount === 0 ? 'text-emerald-400' : 'text-rose-400'}`}
+              >
                 {violationsCount} / 3 Lần
               </span>
             </div>
@@ -993,7 +1074,9 @@ function PublicAssessmentContent() {
             </div>
 
             <p className="text-[11px] text-amber-300/90 leading-relaxed">
-              ⚠️ <strong>Cảnh báo nghiêm khắc:</strong> Lần vi phạm thứ 3 sẽ tự động <strong>đình chỉ bài thi</strong>, ghi nhận <strong>0 điểm</strong> và <strong>đánh rớt hồ sơ</strong> ngay lập tức.
+              ⚠️ <strong>Cảnh báo nghiêm khắc:</strong> Lần vi phạm thứ 3 sẽ tự động{' '}
+              <strong>đình chỉ bài thi</strong>, ghi nhận <strong>0 điểm</strong> và{' '}
+              <strong>đánh rớt hồ sơ</strong> ngay lập tức.
             </p>
           </div>
 
@@ -1122,7 +1205,8 @@ function PublicAssessmentContent() {
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-2.5 flex-wrap">
                       <span className="px-3.5 py-1.5 rounded-full bg-blue-600 text-white font-mono font-black text-xs shadow-sm">
-                        CÂU HỎI {String(currentQuestionIndex + 1).padStart(2, '0')} / {String(questions.length).padStart(2, '0')}
+                        CÂU HỎI {String(currentQuestionIndex + 1).padStart(2, '0')} /{' '}
+                        {String(questions.length).padStart(2, '0')}
                       </span>
                       <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                         {q.type === 'MULTIPLE_CHOICE'
@@ -1157,7 +1241,12 @@ function PublicAssessmentContent() {
                   {/* Question Prompt Title */}
                   <div className="space-y-2">
                     <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-relaxed tracking-tight">
-                      {q.text} {isRequired && <span className="text-rose-500" title="Bắt buộc">*</span>}
+                      {q.text}{' '}
+                      {isRequired && (
+                        <span className="text-rose-500" title="Bắt buộc">
+                          *
+                        </span>
+                      )}
                     </h2>
                     {q.description && (
                       <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -1213,7 +1302,9 @@ function PublicAssessmentContent() {
                                       : 'border-slate-300 dark:border-slate-600 group-hover:border-slate-400'
                                   }`}
                                 >
-                                  {isCandidatePick && <div className="w-2 h-2 rounded-full bg-white" />}
+                                  {isCandidatePick && (
+                                    <div className="w-2 h-2 rounded-full bg-white" />
+                                  )}
                                 </div>
                               </button>
                             );
@@ -1243,7 +1334,9 @@ function PublicAssessmentContent() {
                       />
                       <div className="flex items-center justify-between text-xs text-slate-400">
                         <span>💡 Diễn đạt mạch lạc, tập trung vào trọng tâm câu hỏi</span>
-                        <span>Số ký tự: <strong>{currentVal.length}</strong></span>
+                        <span>
+                          Số ký tự: <strong>{currentVal.length}</strong>
+                        </span>
                       </div>
                     </div>
                   )}
@@ -1260,7 +1353,9 @@ function PublicAssessmentContent() {
                       />
                       <div className="flex items-center justify-between text-xs text-slate-400">
                         <span>⚡ Editor hỗ trợ viết code tiêu chuẩn</span>
-                        <span>Số dòng: <strong>{currentVal ? currentVal.split('\n').length : 0}</strong></span>
+                        <span>
+                          Số dòng: <strong>{currentVal ? currentVal.split('\n').length : 0}</strong>
+                        </span>
                       </div>
                     </div>
                   )}
@@ -1297,7 +1392,11 @@ function PublicAssessmentContent() {
                       {currentQuestionIndex < questions.length - 1 ? (
                         <button
                           type="button"
-                          onClick={() => setCurrentQuestionIndex((prev) => Math.min(questions.length - 1, prev + 1))}
+                          onClick={() =>
+                            setCurrentQuestionIndex((prev) =>
+                              Math.min(questions.length - 1, prev + 1)
+                            )
+                          }
                           className="w-[160px] h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 cursor-pointer transition-all flex items-center justify-center gap-1.5 shrink-0 truncate"
                           title="Câu tiếp theo"
                         >
@@ -1313,7 +1412,9 @@ function PublicAssessmentContent() {
                           title="Hoàn tất & nộp bài"
                         >
                           <Send size={14} className="shrink-0" />
-                          <span className="truncate">{submitting ? 'Đang Nộp...' : 'Hoàn Tất & Nộp Bài'}</span>
+                          <span className="truncate">
+                            {submitting ? 'Đang Nộp...' : 'Hoàn Tất & Nộp Bài'}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -1358,11 +1459,14 @@ function PublicAssessmentContent() {
                 const isCurrent = idx === currentQuestionIndex;
                 const isAnswered = Boolean(answers[q.id]?.trim());
 
-                let btnStyle = 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700';
+                let btnStyle =
+                  'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700';
                 if (isCurrent) {
-                  btnStyle = 'bg-blue-600 text-white font-black ring-4 ring-blue-500/25 shadow-md scale-105';
+                  btnStyle =
+                    'bg-blue-600 text-white font-black ring-4 ring-blue-500/25 shadow-md scale-105';
                 } else if (isAnswered) {
-                  btnStyle = 'bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border-2 border-blue-300 dark:border-blue-700 font-bold';
+                  btnStyle =
+                    'bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border-2 border-blue-300 dark:border-blue-700 font-bold';
                 }
 
                 return (
@@ -1420,8 +1524,12 @@ function PublicAssessmentContent() {
               {/* 3-Strike Visual Meter */}
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-600 dark:text-slate-400 font-semibold">Cảnh báo vi phạm (3 lần):</span>
-                  <span className={`font-mono font-black ${violationsCount === 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                  <span className="text-slate-600 dark:text-slate-400 font-semibold">
+                    Cảnh báo vi phạm (3 lần):
+                  </span>
+                  <span
+                    className={`font-mono font-black ${violationsCount === 0 ? 'text-emerald-600' : 'text-rose-600'}`}
+                  >
                     {violationsCount} / 3 Lần
                   </span>
                 </div>
@@ -1446,7 +1554,8 @@ function PublicAssessmentContent() {
             </div>
 
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              ⚠️ Rời khỏi màn hình hoặc đổi tab lần thứ 3 sẽ tự động đình chỉ bài thi và đánh rớt ứng viên.
+              ⚠️ Rời khỏi màn hình hoặc đổi tab lần thứ 3 sẽ tự động đình chỉ bài thi và đánh rớt
+              ứng viên.
             </p>
           </div>
 
@@ -1455,7 +1564,8 @@ function PublicAssessmentContent() {
             <div className="space-y-1">
               <h3 className="font-black text-sm">Sẵn Sàng Nộp Bài?</h3>
               <p className="text-xs text-blue-100 leading-relaxed">
-                Đã hoàn thành {answeredCount}/{questions.length} câu. Bạn có thể kiểm tra lại trước khi gửi.
+                Đã hoàn thành {answeredCount}/{questions.length} câu. Bạn có thể kiểm tra lại trước
+                khi gửi.
               </p>
             </div>
 
@@ -1493,7 +1603,8 @@ function PublicAssessmentContent() {
             </div>
 
             <div className="p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-200">
-              ⚠️ Lần vi phạm thứ 3 sẽ tự động khóa bài thi với <strong>0 điểm</strong> và <strong>hồ sơ sẽ bị đánh rớt</strong> ngay lập tức.
+              ⚠️ Lần vi phạm thứ 3 sẽ tự động khóa bài thi với <strong>0 điểm</strong> và{' '}
+              <strong>hồ sơ sẽ bị đánh rớt</strong> ngay lập tức.
             </div>
 
             <div className="pt-2 flex justify-center">
@@ -1530,7 +1641,8 @@ function PublicAssessmentContent() {
 
             {answeredCount < questions.length && (
               <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
-                Bạn vẫn còn <strong>{questions.length - answeredCount} câu hỏi</strong> chưa hoàn thành. Sau khi nộp, bạn sẽ không thể chỉnh sửa lại.
+                Bạn vẫn còn <strong>{questions.length - answeredCount} câu hỏi</strong> chưa hoàn
+                thành. Sau khi nộp, bạn sẽ không thể chỉnh sửa lại.
               </div>
             )}
 

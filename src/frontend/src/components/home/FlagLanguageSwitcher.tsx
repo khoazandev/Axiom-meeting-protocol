@@ -49,7 +49,11 @@ export function FlagLanguageSwitcher() {
       >
         {/* Crisp Union Jack UK Flag SVG (Tỷ lệ 3:2 cân đối hoàn hảo) */}
         <span className="w-[21px] h-[14px] rounded-[3px] overflow-hidden shadow-2xs border border-blue-900/20 shrink-0 inline-flex items-center justify-center bg-[#012169]">
-          <svg viewBox="0 0 60 40" className="w-full h-full overflow-hidden" preserveAspectRatio="xMidYMid meet">
+          <svg
+            viewBox="0 0 60 40"
+            className="w-full h-full overflow-hidden"
+            preserveAspectRatio="xMidYMid meet"
+          >
             {/* Blue Field */}
             <rect width="60" height="40" fill="#012169" />
             {/* White Diagonals */}

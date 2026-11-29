@@ -108,7 +108,10 @@ export default function DocToc() {
         {/* Section 1: In-page navigation */}
         <div>
           <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500 dark:text-neutral-400 uppercase tracking-wider mb-3">
-            <MaterialIcon name="bookmark" className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500" />
+            <MaterialIcon
+              name="bookmark"
+              className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500"
+            />
             <span>Mục lục trang này</span>
           </div>
 
@@ -139,7 +142,9 @@ export default function DocToc() {
               })}
             </nav>
           ) : (
-            <p className="text-[13px] text-slate-500 dark:text-neutral-500 italic pl-2">Đang tải mục lục...</p>
+            <p className="text-[13px] text-slate-500 dark:text-neutral-500 italic pl-2">
+              Đang tải mục lục...
+            </p>
           )}
         </div>
 
@@ -148,7 +153,10 @@ export default function DocToc() {
         {/* Section 2: Quick Resource Links */}
         <div>
           <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500 dark:text-neutral-400 uppercase tracking-wider mb-3">
-            <MaterialIcon name="bolt" className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500" />
+            <MaterialIcon
+              name="bolt"
+              className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500"
+            />
             <span>Tài nguyên nhanh</span>
           </div>
           <div className="flex flex-col gap-2">
@@ -157,7 +165,10 @@ export default function DocToc() {
               className="flex items-center justify-between px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200/80 dark:border-neutral-800 text-[12px] font-medium text-slate-700 dark:text-neutral-300 hover:text-[#2563EB] dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-xs transition-all group"
             >
               <span className="flex items-center gap-2">
-                <MaterialIcon name="graphic_eq" className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400" />
+                <MaterialIcon
+                  name="graphic_eq"
+                  className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400"
+                />
                 <span>Trải nghiệm phòng họp</span>
               </span>
               <MaterialIcon
@@ -171,7 +182,10 @@ export default function DocToc() {
               className="flex items-center justify-between px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200/80 dark:border-neutral-800 text-[12px] font-medium text-slate-700 dark:text-neutral-300 hover:text-[#2563EB] dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-xs transition-all group"
             >
               <span className="flex items-center gap-2">
-                <MaterialIcon name="terminal" className="w-3.5 h-3.5 text-slate-600 dark:text-neutral-400" />
+                <MaterialIcon
+                  name="terminal"
+                  className="w-3.5 h-3.5 text-slate-600 dark:text-neutral-400"
+                />
                 <span>Hướng dẫn Docker</span>
               </span>
               <MaterialIcon
@@ -187,7 +201,10 @@ export default function DocToc() {
               className="flex items-center justify-between px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200/80 dark:border-neutral-800 text-[12px] font-medium text-slate-700 dark:text-neutral-300 hover:text-[#2563EB] dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-xs transition-all group"
             >
               <span className="flex items-center gap-2">
-                <MaterialIcon name="code" className="w-3.5 h-3.5 text-slate-600 dark:text-neutral-400" />
+                <MaterialIcon
+                  name="code"
+                  className="w-3.5 h-3.5 text-slate-600 dark:text-neutral-400"
+                />
                 <span>GitHub Repository</span>
               </span>
               <MaterialIcon

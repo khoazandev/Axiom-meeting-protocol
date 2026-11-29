@@ -176,7 +176,9 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
   const [dragOverColId, setDragOverColId] = useState<string | null>(null);
 
   // Review submission state in Drawer
-  const [reviewDecision, setReviewDecision] = useState<'HIRE' | 'NO_HIRE' | 'NEEDS_MORE_EVIDENCE'>('HIRE');
+  const [reviewDecision, setReviewDecision] = useState<'HIRE' | 'NO_HIRE' | 'NEEDS_MORE_EVIDENCE'>(
+    'HIRE'
+  );
   const [reviewReason, setReviewReason] = useState('');
   const [aiDiffReason, setAiDiffReason] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
@@ -243,13 +245,13 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
     // Optimistic update
     setApplications((prev) =>
       prev.map((a) =>
-        a.id === appId
-          ? { ...a, stage: 'ASSESSMENT_PENDING' as RecruitmentStage }
-          : a
+        a.id === appId ? { ...a, stage: 'ASSESSMENT_PENDING' as RecruitmentStage } : a
       )
     );
     if (selectedApp?.id === appId) {
-      setSelectedApp((prev) => (prev ? { ...prev, stage: 'ASSESSMENT_PENDING' as RecruitmentStage } : null));
+      setSelectedApp((prev) =>
+        prev ? { ...prev, stage: 'ASSESSMENT_PENDING' as RecruitmentStage } : null
+      );
     }
     try {
       await recruitmentApi.approveCV(organizationId, appId, {
@@ -283,9 +285,7 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
     const nextStage: RecruitmentStage = targetCol.stages[0];
 
     // Optimistic UI update
-    setApplications((prev) =>
-      prev.map((a) => (a.id === appId ? { ...a, stage: nextStage } : a))
-    );
+    setApplications((prev) => prev.map((a) => (a.id === appId ? { ...a, stage: nextStage } : a)));
     if (selectedApp?.id === appId) {
       setSelectedApp((prev) => (prev ? { ...prev, stage: nextStage } : null));
     }
@@ -332,11 +332,7 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
     setActionLoading(true);
     // Optimistic update
     setApplications((prev) =>
-      prev.map((a) =>
-        a.id === targetId
-          ? { ...a, stage: 'REJECTED' as RecruitmentStage }
-          : a
-      )
+      prev.map((a) => (a.id === targetId ? { ...a, stage: 'REJECTED' as RecruitmentStage } : a))
     );
     if (selectedApp?.id === targetId) {
       setSelectedApp((prev) => (prev ? { ...prev, stage: 'REJECTED' as RecruitmentStage } : null));
@@ -380,17 +376,12 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
       return;
     }
 
-    const nextStage: RecruitmentStage = reviewDecision === 'HIRE' ? 'OWNER_APPROVAL_PENDING' : 'REJECTED';
+    const nextStage: RecruitmentStage =
+      reviewDecision === 'HIRE' ? 'OWNER_APPROVAL_PENDING' : 'REJECTED';
     const appId = selectedApp.id;
 
     // Optimistic update
-    setApplications((prev) =>
-      prev.map((a) =>
-        a.id === appId
-          ? { ...a, stage: nextStage }
-          : a
-      )
-    );
+    setApplications((prev) => prev.map((a) => (a.id === appId ? { ...a, stage: nextStage } : a)));
     setSelectedApp((prev) => (prev ? { ...prev, stage: nextStage } : null));
 
     setSubmittingReview(true);
@@ -432,9 +423,7 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
   ) => {
     try {
       await recruitmentApi.updateOpening(organizationId, openingId, { status });
-      setOpenings((prev) =>
-        prev.map((o) => (o.id === openingId ? { ...o, status } : o))
-      );
+      setOpenings((prev) => prev.map((o) => (o.id === openingId ? { ...o, status } : o)));
       onNotify?.('Đã cập nhật trạng thái tuyển dụng!');
     } catch (err: unknown) {
       const e = err as { message?: string };
@@ -449,10 +438,16 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
       if (selectedStageFilter !== 'ALL' && app.stage !== selectedStageFilter) return false;
       if (resumeSearchQuery.trim()) {
         const q = resumeSearchQuery.toLowerCase();
-        const candName = app.candidate?.full_name?.toLowerCase() || (app as any).candidate_name?.toLowerCase() || '';
-        const candEmail = app.candidate?.email?.toLowerCase() || (app as any).candidate_email?.toLowerCase() || '';
-        const candPhone = app.candidate?.phone?.toLowerCase() || (app as any).candidate_phone?.toLowerCase() || '';
-        const jobTitle = app.opening?.title?.toLowerCase() || (app as any).opening_title?.toLowerCase() || '';
+        const candName =
+          app.candidate?.full_name?.toLowerCase() ||
+          (app as any).candidate_name?.toLowerCase() ||
+          '';
+        const candEmail =
+          app.candidate?.email?.toLowerCase() || (app as any).candidate_email?.toLowerCase() || '';
+        const candPhone =
+          app.candidate?.phone?.toLowerCase() || (app as any).candidate_phone?.toLowerCase() || '';
+        const jobTitle =
+          app.opening?.title?.toLowerCase() || (app as any).opening_title?.toLowerCase() || '';
         if (
           !candName.includes(q) &&
           !candEmail.includes(q) &&
@@ -565,7 +560,9 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
               </span>
             </div>
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
-              <span className="text-xs font-semibold text-blue-600 block">Tổng Hồ Sơ Ứng Tuyển</span>
+              <span className="text-xs font-semibold text-blue-600 block">
+                Tổng Hồ Sơ Ứng Tuyển
+              </span>
               <span className="text-2xl font-black text-blue-600 mt-1 block">
                 {applications.length}
               </span>
@@ -603,7 +600,9 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                   <MatIcon name="work_outline" size={28} />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">Chưa có vị trí tuyển dụng nào</h4>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Chưa có vị trí tuyển dụng nào
+                  </h4>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
                     Thiết lập vị trí đầu tiên để bắt đầu tiếp nhận hồ sơ và bài kiểm tra năng lực.
                   </p>
@@ -623,7 +622,12 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                   const dept = departments.find((d) => d.id === op.department_id);
 
                   // Fallback metadata parsing
-                  let parsedMeta: { level?: string; work_type?: string; salary_range?: string; location?: string } | null = null;
+                  let parsedMeta: {
+                    level?: string;
+                    work_type?: string;
+                    salary_range?: string;
+                    location?: string;
+                  } | null = null;
                   if (op.competency_rubric_json) {
                     try {
                       parsedMeta = JSON.parse(op.competency_rubric_json);
@@ -662,7 +666,11 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                                 )
                               }
                               options={[
-                                { value: 'ACTIVE', label: 'Đang tuyển', triggerLabel: 'Đang tuyển' },
+                                {
+                                  value: 'ACTIVE',
+                                  label: 'Đang tuyển',
+                                  triggerLabel: 'Đang tuyển',
+                                },
                                 { value: 'PAUSED', label: 'Tạm dừng', triggerLabel: 'Tạm dừng' },
                                 { value: 'CLOSED', label: 'Đã đóng', triggerLabel: 'Đã đóng' },
                                 { value: 'DRAFT', label: 'Bản nháp', triggerLabel: 'Bản nháp' },
@@ -684,7 +692,11 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                           </h4>
                           {opLoc && (
                             <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                              <MatIcon name="location_on" size={13} className="text-slate-400 shrink-0" />
+                              <MatIcon
+                                name="location_on"
+                                size={13}
+                                className="text-slate-400 shrink-0"
+                              />
                               <span className="truncate">{opLoc}</span>
                             </p>
                           )}
@@ -718,7 +730,9 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                         {/* Description with More/Less Toggle */}
                         {op.description && (
                           <div className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                            <p className={expandedOpeningIds[`desc_${op.id}`] ? '' : 'line-clamp-2'}>
+                            <p
+                              className={expandedOpeningIds[`desc_${op.id}`] ? '' : 'line-clamp-2'}
+                            >
                               {op.description}
                             </p>
                             {op.description.length > 90 && (
@@ -733,8 +747,17 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                                 }}
                                 className="text-[10.5px] font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 mt-0.5 cursor-pointer inline-flex items-center gap-0.5"
                               >
-                                <span>{expandedOpeningIds[`desc_${op.id}`] ? 'Thu gọn' : '... Xem thêm'}</span>
-                                <MatIcon name={expandedOpeningIds[`desc_${op.id}`] ? 'expand_less' : 'expand_more'} size={13} />
+                                <span>
+                                  {expandedOpeningIds[`desc_${op.id}`] ? 'Thu gọn' : '... Xem thêm'}
+                                </span>
+                                <MatIcon
+                                  name={
+                                    expandedOpeningIds[`desc_${op.id}`]
+                                      ? 'expand_less'
+                                      : 'expand_more'
+                                  }
+                                  size={13}
+                                />
                               </button>
                             )}
                           </div>
@@ -881,8 +904,12 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
           {filteredApps.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400 space-y-2">
               <MatIcon name="folder_open" size={32} className="mx-auto text-slate-400" />
-              <p className="text-sm font-bold text-slate-700 dark:text-slate-300">Không tìm thấy hồ sơ ứng viên</p>
-              <p className="text-xs text-slate-500">Thử thay đổi từ khóa tìm kiếm hoặc bỏ chọn các bộ lọc phía trên.</p>
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                Không tìm thấy hồ sơ ứng viên
+              </p>
+              <p className="text-xs text-slate-500">
+                Thử thay đổi từ khóa tìm kiếm hoặc bỏ chọn các bộ lọc phía trên.
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -894,7 +921,8 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                 const cand = app.candidate;
                 const op = app.opening;
                 const rawCandName = cand?.full_name || (app as any).candidate_name || 'Ứng viên';
-                const candName = rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
+                const candName =
+                  rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
                 const opTitle = op?.title || (app as any).opening_title || 'Vị trí tuyển dụng';
                 const candEmail = cand?.email || (app as any).candidate_email || '';
                 const candPhone = cand?.phone || (app as any).candidate_phone || '';
@@ -919,7 +947,10 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                             {candName.charAt(0) || 'U'}
                           </div>
                           <div className="min-w-0">
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={candName}>
+                            <h4
+                              className="text-sm font-bold text-slate-900 dark:text-white truncate"
+                              title={candName}
+                            >
                               {candName}
                             </h4>
                             <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -929,7 +960,9 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                         </div>
 
                         {/* Stage Badge */}
-                        <span className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${stageMeta.badge}`}>
+                        <span
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${stageMeta.badge}`}
+                        >
                           {stageMeta.label}
                         </span>
                       </div>
@@ -943,11 +976,15 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                             className="text-blue-600 dark:text-blue-400 shrink-0"
                           />
                           <div className="min-w-0">
-                            <span className="text-xs font-bold text-slate-900 dark:text-white block truncate" title={opTitle}>
+                            <span
+                              className="text-xs font-bold text-slate-900 dark:text-white block truncate"
+                              title={opTitle}
+                            >
                               {opTitle}
                             </span>
                             <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
-                              {dept?.name || 'Bộ Phận Chuyên Môn'} {op?.salary_range ? `• ${op.salary_range}` : ''}
+                              {dept?.name || 'Bộ Phận Chuyên Môn'}{' '}
+                              {op?.salary_range ? `• ${op.salary_range}` : ''}
                             </span>
                           </div>
                         </div>
@@ -980,7 +1017,11 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                                 {candName}
                               </span>
                               <span className="text-[9px] px-1.5 py-0.2 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-semibold shrink-0">
-                                {hasCanvaCv ? 'Axiom Studio CV' : candCvUrl ? 'CV Ngoài' : 'Chưa có CV'}
+                                {hasCanvaCv
+                                  ? 'Axiom Studio CV'
+                                  : candCvUrl
+                                    ? 'CV Ngoài'
+                                    : 'Chưa có CV'}
                               </span>
                             </div>
                             <p className="text-[11px] font-medium text-blue-600 dark:text-blue-400 truncate mt-0.5">
@@ -997,13 +1038,19 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                         {/* Contact metadata chips */}
                         <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
                           {candEmail && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 truncate max-w-[140px]" title={candEmail}>
+                            <span
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 truncate max-w-[140px]"
+                              title={candEmail}
+                            >
                               <MatIcon name="mail" size={11} className="shrink-0 text-slate-400" />
                               <span className="truncate">{candEmail}</span>
                             </span>
                           )}
                           {candPhone && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 truncate" title={candPhone}>
+                            <span
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 truncate"
+                              title={candPhone}
+                            >
                               <MatIcon name="call" size={11} className="shrink-0 text-slate-400" />
                               <span>{candPhone}</span>
                             </span>
@@ -1034,7 +1081,9 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                           {lastAttempt ? (
                             <div className="flex items-center justify-between gap-1">
                               <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                                {lastAttempt.score != null ? `${lastAttempt.score}/100` : 'Chờ chấm'}
+                                {lastAttempt.score != null
+                                  ? `${lastAttempt.score}/100`
+                                  : 'Chờ chấm'}
                               </span>
                               <button
                                 type="button"
@@ -1054,13 +1103,19 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                         {/* Interview Session */}
                         <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
                           <span className="text-[11px] text-slate-400 font-semibold flex items-center gap-1">
-                            <MatIcon name="video_camera_front" size={13} className="text-amber-600" />
+                            <MatIcon
+                              name="video_camera_front"
+                              size={13}
+                              className="text-amber-600"
+                            />
                             <span>Phỏng Vấn Trực Tuyến</span>
                           </span>
                           {lastInterview ? (
                             <div className="flex items-center justify-between gap-1">
                               <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                                {lastInterview.status === 'COMPLETED' ? 'Đã phỏng vấn' : 'Đã lên lịch'}
+                                {lastInterview.status === 'COMPLETED'
+                                  ? 'Đã phỏng vấn'
+                                  : 'Đã lên lịch'}
                               </span>
                               {lastInterview.status === 'COMPLETED' && (
                                 <button
@@ -1084,7 +1139,11 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                       {/* AI Evaluation Snippet if present */}
                       {aiEval?.summary && (
                         <div className="p-2.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-800/40 text-[11px] text-slate-700 dark:text-slate-300 flex items-start gap-2">
-                          <MatIcon name="psychology" size={15} className="text-blue-600 shrink-0 mt-0.5" />
+                          <MatIcon
+                            name="psychology"
+                            size={15}
+                            className="text-blue-600 shrink-0 mt-0.5"
+                          />
                           <p className="line-clamp-2 leading-relaxed">{aiEval.summary}</p>
                         </div>
                       )}
@@ -1111,7 +1170,11 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                         )}
 
                         {/* Open Drawer for evaluation */}
-                        {['ASSESSMENT_SUBMITTED', 'INTERVIEW_COMPLETED', 'HR_REVIEW_PENDING'].includes(app.stage) && (
+                        {[
+                          'ASSESSMENT_SUBMITTED',
+                          'INTERVIEW_COMPLETED',
+                          'HR_REVIEW_PENDING',
+                        ].includes(app.stage) && (
                           <button
                             type="button"
                             onClick={() => {
@@ -1147,7 +1210,9 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                         )}
 
                         {/* Reject button (always available until hired or rejected) */}
-                        {!['REJECTED', 'APPROVED', 'HIRED', 'ONBOARDING_INVITED'].includes(app.stage) && (
+                        {!['REJECTED', 'APPROVED', 'HIRED', 'ONBOARDING_INVITED'].includes(
+                          app.stage
+                        ) && (
                           <button
                             type="button"
                             onClick={() => {
@@ -1231,7 +1296,9 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                   }`}
                 >
                   {/* Column Header */}
-                  <div className={`p-2.5 rounded-xl border flex items-center justify-between ${col.color}`}>
+                  <div
+                    className={`p-2.5 rounded-xl border flex items-center justify-between ${col.color}`}
+                  >
                     <div className="flex items-center gap-1.5 font-bold text-xs truncate">
                       <MatIcon name={col.icon} size={15} />
                       <span className="truncate">{col.title}</span>
@@ -1249,9 +1316,12 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                       </div>
                     ) : (
                       colApps.map((app) => {
-                        const rawCandName = app.candidate?.full_name || (app as any).candidate_name || 'Ứng viên';
-                        const candName = rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
-                        const opTitle = app.opening?.title || (app as any).opening_title || 'Vị trí tuyển dụng';
+                        const rawCandName =
+                          app.candidate?.full_name || (app as any).candidate_name || 'Ứng viên';
+                        const candName =
+                          rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
+                        const opTitle =
+                          app.opening?.title || (app as any).opening_title || 'Vị trí tuyển dụng';
                         const lastAttempt = app.assessment_attempts?.[0];
                         const lastInterview = app.interview_sessions?.[0];
                         const isDragging = draggedAppId === app.id;
@@ -1281,8 +1351,15 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                           >
                             <div className="flex items-start justify-between gap-1.5">
                               <div className="flex items-center gap-1 min-w-0">
-                                <MatIcon name="drag_indicator" size={14} className="text-slate-400 group-hover:text-blue-500 shrink-0" />
-                                <span className="text-xs font-bold text-slate-900 dark:text-white truncate" title={candName}>
+                                <MatIcon
+                                  name="drag_indicator"
+                                  size={14}
+                                  className="text-slate-400 group-hover:text-blue-500 shrink-0"
+                                />
+                                <span
+                                  className="text-xs font-bold text-slate-900 dark:text-white truncate"
+                                  title={candName}
+                                >
                                   {candName}
                                 </span>
                               </div>
@@ -1293,7 +1370,10 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                               )}
                             </div>
 
-                            <p className="text-[11px] text-blue-600 dark:text-blue-400 truncate" title={opTitle}>
+                            <p
+                              className="text-[11px] text-blue-600 dark:text-blue-400 truncate"
+                              title={opTitle}
+                            >
                               {opTitle}
                             </p>
 
@@ -1307,8 +1387,14 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                               )}
                               {lastInterview && (
                                 <span className="flex items-center gap-0.5">
-                                  <MatIcon name="video_camera_front" size={11} className="text-amber-600" />
-                                  <span>{lastInterview.status === 'COMPLETED' ? 'Đã PV' : 'Lịch PV'}</span>
+                                  <MatIcon
+                                    name="video_camera_front"
+                                    size={11}
+                                    className="text-amber-600"
+                                  />
+                                  <span>
+                                    {lastInterview.status === 'COMPLETED' ? 'Đã PV' : 'Lịch PV'}
+                                  </span>
                                 </span>
                               )}
                             </div>
@@ -1370,7 +1456,8 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
             }
           }}
           onSubmitHRReview={async (decision, reason, aiDiff) => {
-            const nextStage: RecruitmentStage = decision === 'HIRE' ? 'OWNER_APPROVAL_PENDING' : 'REJECTED';
+            const nextStage: RecruitmentStage =
+              decision === 'HIRE' ? 'OWNER_APPROVAL_PENDING' : 'REJECTED';
             const appId = selectedApp.id;
             setSelectedApp((prev) => (prev ? { ...prev, stage: nextStage } : null));
             setSubmittingReview(true);
@@ -1466,19 +1553,15 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
         </div>
       )}
 
-
-
       {/* Assessment Review Panel Modal */}
       {reviewAssessmentAttemptId && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-hidden">
           <div className="w-full max-w-4xl max-h-[92vh] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
             <CandidateAssessmentReviewPanel
               attemptId={reviewAssessmentAttemptId}
-              attempts={
-                applications
-                  .flatMap((a) => a.assessment_attempts || [])
-                  .filter((att) => att.id === reviewAssessmentAttemptId)
-              }
+              attempts={applications
+                .flatMap((a) => a.assessment_attempts || [])
+                .filter((att) => att.id === reviewAssessmentAttemptId)}
               onClose={() => setReviewAssessmentAttemptId(null)}
               onScoreSubmitted={() => {
                 fetchData();
@@ -1514,8 +1597,14 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
           isOpen={Boolean(viewingOpeningDetail)}
           onClose={() => setViewingOpeningDetail(null)}
           opening={viewingOpeningDetail}
-          departmentName={departments.find((d) => d.id === viewingOpeningDetail.department_id)?.name}
-          deptIconName={getDepartmentIcon(departments.find((d) => d.id === viewingOpeningDetail.department_id) || { name: viewingOpeningDetail.title })}
+          departmentName={
+            departments.find((d) => d.id === viewingOpeningDetail.department_id)?.name
+          }
+          deptIconName={getDepartmentIcon(
+            departments.find((d) => d.id === viewingOpeningDetail.department_id) || {
+              name: viewingOpeningDetail.title,
+            }
+          )}
           companyInfo={{
             name: activeOrganization?.name || 'Axiom Enterprise',
             tagline: activeOrganization?.tagline || 'Digital Enterprise Protocol',

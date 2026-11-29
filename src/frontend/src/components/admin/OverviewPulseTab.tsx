@@ -61,7 +61,10 @@ export function OverviewPulseTab({
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `analytics_${orgId}_${new Date().toISOString().slice(0, 10)}.ndjson`);
+      link.setAttribute(
+        'download',
+        `analytics_${orgId}_${new Date().toISOString().slice(0, 10)}.ndjson`
+      );
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

@@ -32,6 +32,7 @@
 ### 4.2 Sidebar Layout
 
 - **Top Section: Topics Accordion**
+
   - List of Topics.
   - **Collapsed View:**
     - Title of the topic.

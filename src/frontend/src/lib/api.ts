@@ -1495,7 +1495,13 @@ export const notificationApi = {
 };
 
 export const analyticsApi = {
-  getSummary(orgId: string): Promise<{ organization_id: string; total_meetings: number; total_tasks: number; total_audit_events: number; total_members: number }> {
+  getSummary(orgId: string): Promise<{
+    organization_id: string;
+    total_meetings: number;
+    total_tasks: number;
+    total_audit_events: number;
+    total_members: number;
+  }> {
     return apiFetch(`/api/v1/analytics/summary?org_id=${orgId}`);
   },
   async exportNdjson(orgId: string): Promise<string> {
@@ -1507,4 +1513,3 @@ export const analyticsApi = {
     return res.text();
   },
 };
-

@@ -757,165 +757,165 @@ export function MemberJiraWorkspaceTab({ onNotify }: MemberJiraWorkspaceTabProps
 
                   {/* Column Cards List */}
                   <div className="flex-1 overflow-y-auto pr-1 space-y-2.5 scrollbar-thin">
-                  {colTasks.length === 0 ? (
-                    <div
-                      className={`h-32 border-2 border-dashed rounded-xl flex items-center justify-center text-xs italic transition-all ${
-                        isColTargeted
-                          ? 'border-blue-500 text-blue-500 bg-blue-50/50 dark:bg-blue-950/40 scale-102'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-400'
-                      }`}
-                    >
-                      Kéo thả task vào đây
-                    </div>
-                  ) : (
-                    <AnimatePresence mode="popLayout">
-                      {colTasks.map((task) => {
-                        const isDone = task.status === 'DONE';
-                        const isBeingDragged = draggedTaskId === task.id;
-                        const completedSubtasks = task.subtasks.filter(
-                          (st) => st.isCompleted
-                        ).length;
-                        const totalSubtasks = task.subtasks.length;
-                        const progressPct =
-                          totalSubtasks > 0
-                            ? Math.round((completedSubtasks / totalSubtasks) * 100)
-                            : isDone
-                              ? 100
-                              : 0;
+                    {colTasks.length === 0 ? (
+                      <div
+                        className={`h-32 border-2 border-dashed rounded-xl flex items-center justify-center text-xs italic transition-all ${
+                          isColTargeted
+                            ? 'border-blue-500 text-blue-500 bg-blue-50/50 dark:bg-blue-950/40 scale-102'
+                            : 'border-slate-200 dark:border-slate-800 text-slate-400'
+                        }`}
+                      >
+                        Kéo thả task vào đây
+                      </div>
+                    ) : (
+                      <AnimatePresence mode="popLayout">
+                        {colTasks.map((task) => {
+                          const isDone = task.status === 'DONE';
+                          const isBeingDragged = draggedTaskId === task.id;
+                          const completedSubtasks = task.subtasks.filter(
+                            (st) => st.isCompleted
+                          ).length;
+                          const totalSubtasks = task.subtasks.length;
+                          const progressPct =
+                            totalSubtasks > 0
+                              ? Math.round((completedSubtasks / totalSubtasks) * 100)
+                              : isDone
+                                ? 100
+                                : 0;
 
-                        return (
-                          <motion.div
-                            layout
-                            layoutId={task.id}
-                            key={task.id}
-                            initial={{ opacity: 0, scale: 0.96 }}
-                            animate={{
-                              opacity: isBeingDragged ? 0.35 : 1,
-                              scale: isBeingDragged ? 0.96 : 1,
-                            }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-                            whileHover={
-                              !isDone
-                                ? {
-                                    y: -2,
-                                    boxShadow:
-                                      '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-                                  }
-                                : {}
-                            }
-                            whileTap={!isDone ? { scale: 0.98 } : {}}
-                            draggable={!isDone}
-                            onDragStart={(e) => handleDragStart(e as any, task.id)}
-                            onDragEnd={() => {
-                              setDraggedTaskId(null);
-                              setDraggedOverCol(null);
-                            }}
-                            onClick={() => setSelectedTask(task)}
-                            className={`bg-white dark:bg-slate-900 rounded-xl border p-3.5 shadow-2xs space-y-2.5 select-none transition-colors ${
-                              isDone
-                                ? 'border-emerald-200/80 dark:border-emerald-900/40 opacity-90 cursor-pointer'
-                                : isBeingDragged
-                                  ? 'border-blue-500 border-dashed ring-2 ring-blue-400/40 cursor-grabbing'
-                                  : 'border-slate-200/80 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 cursor-grab active:cursor-grabbing'
-                            }`}
-                          >
-                            {/* Task Top: Key & Priority */}
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[10.5px] font-mono font-black text-slate-500 dark:text-slate-400">
-                                {task.key}
-                              </span>
-                              <span
-                                className={`text-[9.5px] font-bold px-2 py-0.5 rounded border uppercase ${getPriorityBadge(
-                                  task.priority
-                                )}`}
-                              >
-                                {task.priority}
-                              </span>
-                            </div>
-
-                            {/* Task Title (Strike-through on DONE) */}
-                            <h4
-                              className={`text-xs font-bold line-clamp-2 leading-relaxed ${
+                          return (
+                            <motion.div
+                              layout
+                              layoutId={task.id}
+                              key={task.id}
+                              initial={{ opacity: 0, scale: 0.96 }}
+                              animate={{
+                                opacity: isBeingDragged ? 0.35 : 1,
+                                scale: isBeingDragged ? 0.96 : 1,
+                              }}
+                              exit={{ opacity: 0, scale: 0.95 }}
+                              transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+                              whileHover={
+                                !isDone
+                                  ? {
+                                      y: -2,
+                                      boxShadow:
+                                        '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                                    }
+                                  : {}
+                              }
+                              whileTap={!isDone ? { scale: 0.98 } : {}}
+                              draggable={!isDone}
+                              onDragStart={(e) => handleDragStart(e as any, task.id)}
+                              onDragEnd={() => {
+                                setDraggedTaskId(null);
+                                setDraggedOverCol(null);
+                              }}
+                              onClick={() => setSelectedTask(task)}
+                              className={`bg-white dark:bg-slate-900 rounded-xl border p-3.5 shadow-2xs space-y-2.5 select-none transition-colors ${
                                 isDone
-                                  ? 'line-through text-slate-400 dark:text-slate-500'
-                                  : 'text-slate-900 dark:text-slate-100'
+                                  ? 'border-emerald-200/80 dark:border-emerald-900/40 opacity-90 cursor-pointer'
+                                  : isBeingDragged
+                                    ? 'border-blue-500 border-dashed ring-2 ring-blue-400/40 cursor-grabbing'
+                                    : 'border-slate-200/80 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 cursor-grab active:cursor-grabbing'
                               }`}
                             >
-                              {task.title}
-                            </h4>
+                              {/* Task Top: Key & Priority */}
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10.5px] font-mono font-black text-slate-500 dark:text-slate-400">
+                                  {task.key}
+                                </span>
+                                <span
+                                  className={`text-[9.5px] font-bold px-2 py-0.5 rounded border uppercase ${getPriorityBadge(
+                                    task.priority
+                                  )}`}
+                                >
+                                  {task.priority}
+                                </span>
+                              </div>
 
-                            {/* Subtasks Progress Bar */}
-                            {totalSubtasks > 0 && (
-                              <div className="space-y-1">
-                                <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
-                                  <span className="flex items-center gap-1">
-                                    <CheckSquare size={11} className="text-blue-500" />
-                                    <span>Tiến độ subtask</span>
-                                  </span>
+                              {/* Task Title (Strike-through on DONE) */}
+                              <h4
+                                className={`text-xs font-bold line-clamp-2 leading-relaxed ${
+                                  isDone
+                                    ? 'line-through text-slate-400 dark:text-slate-500'
+                                    : 'text-slate-900 dark:text-slate-100'
+                                }`}
+                              >
+                                {task.title}
+                              </h4>
+
+                              {/* Subtasks Progress Bar */}
+                              {totalSubtasks > 0 && (
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
+                                    <span className="flex items-center gap-1">
+                                      <CheckSquare size={11} className="text-blue-500" />
+                                      <span>Tiến độ subtask</span>
+                                    </span>
+                                    <span>
+                                      {completedSubtasks}/{totalSubtasks} ({progressPct}%)
+                                    </span>
+                                  </div>
+                                  <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div
+                                      className={`h-full transition-all duration-300 ${
+                                        progressPct === 100 ? 'bg-emerald-500' : 'bg-blue-600'
+                                      }`}
+                                      style={{ width: `${progressPct}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Due Date Indicator */}
+                              {task.dueDate && (
+                                <div className="flex items-center gap-1.5 text-[10.5px] text-slate-500 dark:text-slate-400 font-mono">
+                                  <Calendar size={11} className="text-amber-500 shrink-0" />
                                   <span>
-                                    {completedSubtasks}/{totalSubtasks} ({progressPct}%)
+                                    Hạn chót: {new Date(task.dueDate).toLocaleDateString('vi-VN')}
                                   </span>
                                 </div>
-                                <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                  <div
-                                    className={`h-full transition-all duration-300 ${
-                                      progressPct === 100 ? 'bg-emerald-500' : 'bg-blue-600'
-                                    }`}
-                                    style={{ width: `${progressPct}%` }}
+                              )}
+
+                              {/* Footer: Assignee Avatar & DONE Status Indicator */}
+                              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
+                                <div className="flex items-center gap-1.5 truncate">
+                                  <img
+                                    src={task.assigneeAvatar}
+                                    alt={task.assigneeName}
+                                    className="w-5 h-5 rounded-full object-cover shrink-0"
                                   />
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Due Date Indicator */}
-                            {task.dueDate && (
-                              <div className="flex items-center gap-1.5 text-[10.5px] text-slate-500 dark:text-slate-400 font-mono">
-                                <Calendar size={11} className="text-amber-500 shrink-0" />
-                                <span>
-                                  Hạn chót: {new Date(task.dueDate).toLocaleDateString('vi-VN')}
-                                </span>
-                              </div>
-                            )}
-
-                            {/* Footer: Assignee Avatar & DONE Status Indicator */}
-                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
-                              <div className="flex items-center gap-1.5 truncate">
-                                <img
-                                  src={task.assigneeAvatar}
-                                  alt={task.assigneeName}
-                                  className="w-5 h-5 rounded-full object-cover shrink-0"
-                                />
-                                <span className="text-slate-700 dark:text-slate-300 font-semibold truncate max-w-[110px]">
-                                  {task.assigneeName}
-                                </span>
-                                {task.assigneeId === user?.id && (
-                                  <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400">
-                                    Tôi
+                                  <span className="text-slate-700 dark:text-slate-300 font-semibold truncate max-w-[110px]">
+                                    {task.assigneeName}
                                   </span>
-                                )}
-                              </div>
+                                  {task.assigneeId === user?.id && (
+                                    <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400">
+                                      Tôi
+                                    </span>
+                                  )}
+                                </div>
 
-                              {isDone ? (
-                                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
-                                  <CheckCircle2 size={12} />
-                                  <span>DONE</span>
-                                </span>
-                              ) : task.status === 'IN_PREVIEW' ? (
-                                <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                                  Chờ duyệt
-                                </span>
-                              ) : null}
-                            </div>
-                          </motion.div>
-                        );
-                      })}
-                    </AnimatePresence>
-                  )}
+                                {isDone ? (
+                                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
+                                    <CheckCircle2 size={12} />
+                                    <span>DONE</span>
+                                  </span>
+                                ) : task.status === 'IN_PREVIEW' ? (
+                                  <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                    Chờ duyệt
+                                  </span>
+                                ) : null}
+                              </div>
+                            </motion.div>
+                          );
+                        })}
+                      </AnimatePresence>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
           </div>
         </div>
       )}

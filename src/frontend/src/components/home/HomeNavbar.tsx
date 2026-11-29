@@ -98,7 +98,6 @@ export function HomeNavbar() {
             <SwingingLightPullCord />
           </div>
 
-
           <Link
             href="/login"
             className="flex h-8 items-center justify-center px-4 rounded-full bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-neutral-200 text-xs font-bold text-white dark:text-neutral-950 transition-all shadow-sm active:scale-95"

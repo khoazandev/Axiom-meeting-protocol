@@ -42,7 +42,8 @@ export const DEPARTMENT_ROLE_PRESETS: Record<string, RolePreset[]> = {
         {
           id: 'q_tech_1',
           type: 'MULTIPLE_CHOICE',
-          question: 'Trong kiến trúc Next.js App Router, Server Components có đặc điểm nào sau đây?',
+          question:
+            'Trong kiến trúc Next.js App Router, Server Components có đặc điểm nào sau đây?',
           options: [
             'A. Luôn thực thi trên client và hydrate tự động',
             'B. Render trên server và không chuyển code JavaScript của component xuống client bundle',
@@ -55,7 +56,8 @@ export const DEPARTMENT_ROLE_PRESETS: Record<string, RolePreset[]> = {
         {
           id: 'q_tech_2',
           type: 'MULTIPLE_CHOICE',
-          question: 'Trong FastAPI, để xử lý các tác vụ ngắt I/O mà không chặn event loop, ta nên sử dụng cú pháp nào?',
+          question:
+            'Trong FastAPI, để xử lý các tác vụ ngắt I/O mà không chặn event loop, ta nên sử dụng cú pháp nào?',
           options: [
             'A. Khai báo hàm với từ khóa `async def` và gọi `await` các coroutine',
             'B. Sử dụng `time.sleep()` trực tiếp trong request handler',
@@ -68,8 +70,10 @@ export const DEPARTMENT_ROLE_PRESETS: Record<string, RolePreset[]> = {
         {
           id: 'q_tech_3',
           type: 'ESSAY',
-          question: 'Hãy mô tả chiến lược thiết kế API và cơ chế đồng bộ dữ liệu thời gian thực giữa hàng nghìn người dùng đồng thời trong một cuộc họp trực tuyến.',
-          rubric: 'Đánh giá: 1. Sử dụng WebSockets/SSE; 2. Cơ chế Redis Pub/Sub; 3. Xử lý race conditions và mất kết nối; 4. Tính chịu lỗi và phân tải.',
+          question:
+            'Hãy mô tả chiến lược thiết kế API và cơ chế đồng bộ dữ liệu thời gian thực giữa hàng nghìn người dùng đồng thời trong một cuộc họp trực tuyến.',
+          rubric:
+            'Đánh giá: 1. Sử dụng WebSockets/SSE; 2. Cơ chế Redis Pub/Sub; 3. Xử lý race conditions và mất kết nối; 4. Tính chịu lỗi và phân tải.',
           points: 60,
         },
       ],
@@ -90,7 +94,8 @@ export const DEPARTMENT_ROLE_PRESETS: Record<string, RolePreset[]> = {
         {
           id: 'q_ai_1',
           type: 'MULTIPLE_CHOICE',
-          question: 'Phương pháp nào sau đây giúp giảm độ trễ khi sinh token của mô hình LLM trong môi trường suy luận (inference)?',
+          question:
+            'Phương pháp nào sau đây giúp giảm độ trễ khi sinh token của mô hình LLM trong môi trường suy luận (inference)?',
           options: [
             'A. Tăng số lượng epoch khi fine-tune',
             'B. Sử dụng PagedAttention kết hợp KV Cache quantization',
@@ -103,8 +108,10 @@ export const DEPARTMENT_ROLE_PRESETS: Record<string, RolePreset[]> = {
         {
           id: 'q_ai_2',
           type: 'ESSAY',
-          question: 'Trình bày giải pháp trích xuất tự động các cam kết hành động (action items) và người phụ trách từ bản ghi âm cuộc họp có nhiều người nói xen kẽ.',
-          rubric: 'Đánh giá: 1. Speaker Diarization; 2. ASR chất lượng cao; 3. Prompting / Function calling; 4. Kiểm chứng tính chính xác.',
+          question:
+            'Trình bày giải pháp trích xuất tự động các cam kết hành động (action items) và người phụ trách từ bản ghi âm cuộc họp có nhiều người nói xen kẽ.',
+          rubric:
+            'Đánh giá: 1. Speaker Diarization; 2. ASR chất lượng cao; 3. Prompting / Function calling; 4. Kiểm chứng tính chính xác.',
           points: 75,
         },
       ],
@@ -218,8 +225,7 @@ export const DEPARTMENT_ROLE_PRESETS: Record<string, RolePreset[]> = {
         'Quản lý hồ sơ nhân viên, vận hành chế độ lương thưởng phúc lợi (C&B), tổ chức các hoạt động gắn kết nội bộ và đào tạo hội nhập cho nhân viên mới.',
       requirements:
         '- Am hiểu luật lao động và các chế độ bảo hiểm xã hội hiện hành.\n- Kỹ năng tổ chức sự kiện và kết nối con người tốt.\n- Tỉ mỉ, chu đáo và bảo mật thông tin nhân sự.',
-      benefits:
-        '- Chế độ đãi ngộ tốt, du lịch hàng năm cùng công ty.',
+      benefits: '- Chế độ đãi ngộ tốt, du lịch hàng năm cùng công ty.',
     },
     {
       id: 'hr-accountant',
@@ -272,16 +278,37 @@ export const DEPARTMENT_ROLE_PRESETS: Record<string, RolePreset[]> = {
  */
 export function getRolePresetsForDepartment(deptName: string = ''): RolePreset[] {
   const norm = deptName.toLowerCase();
-  if (norm.includes('kỹ thuật') || norm.includes('công nghệ') || norm.includes('tech') || norm.includes('phần mềm')) {
+  if (
+    norm.includes('kỹ thuật') ||
+    norm.includes('công nghệ') ||
+    norm.includes('tech') ||
+    norm.includes('phần mềm')
+  ) {
     return DEPARTMENT_ROLE_PRESETS.tech;
   }
-  if (norm.includes('kinh doanh') || norm.includes('tiếp thị') || norm.includes('sales') || norm.includes('marketing') || norm.includes('thị trường')) {
+  if (
+    norm.includes('kinh doanh') ||
+    norm.includes('tiếp thị') ||
+    norm.includes('sales') ||
+    norm.includes('marketing') ||
+    norm.includes('thị trường')
+  ) {
     return DEPARTMENT_ROLE_PRESETS.biz;
   }
-  if (norm.includes('nhân sự') || norm.includes('tài chính') || norm.includes('hr') || norm.includes('kế toán')) {
+  if (
+    norm.includes('nhân sự') ||
+    norm.includes('tài chính') ||
+    norm.includes('hr') ||
+    norm.includes('kế toán')
+  ) {
     return DEPARTMENT_ROLE_PRESETS.hr;
   }
-  if (norm.includes('điều hành') || norm.includes('giám đốc') || norm.includes('hội đồng') || norm.includes('quản trị')) {
+  if (
+    norm.includes('điều hành') ||
+    norm.includes('giám đốc') ||
+    norm.includes('hội đồng') ||
+    norm.includes('quản trị')
+  ) {
     return DEPARTMENT_ROLE_PRESETS.exec;
   }
   // Default combined suggestions

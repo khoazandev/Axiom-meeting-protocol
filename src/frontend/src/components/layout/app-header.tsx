@@ -82,7 +82,9 @@ export function AppHeader() {
     };
 
     try {
-      eventSource = new EventSource(`/api/v1/notifications/stream?token=${encodeURIComponent(token)}`);
+      eventSource = new EventSource(
+        `/api/v1/notifications/stream?token=${encodeURIComponent(token)}`
+      );
       eventSource.addEventListener('notification', (e) => {
         handleIncomingEvent((e as MessageEvent).data);
       });
@@ -110,7 +112,9 @@ export function AppHeader() {
       try {
         await notificationApi.markAsRead(notif.id);
         setUnreadCount((c) => Math.max(0, c - 1));
-        setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n)));
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
+        );
       } catch {}
     }
     if (notif.link) {
@@ -206,7 +210,10 @@ export function AppHeader() {
                         {notif.content}
                       </div>
                       <div className="text-[9px] text-muted-foreground/70 mt-1">
-                        {new Date(notif.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(notif.created_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
                       </div>
                     </div>
                   ))

@@ -182,8 +182,7 @@ export function ManagerTimelineTab({ onNotify }: ManagerTimelineTabProps) {
             i.assignee_id === user?.id
               ? user?.full_name || 'Quản lý'
               : member?.full_name || i.assignee_name || 'Chưa phân công';
-          const assigneeAvatar =
-            member?.avatar_url || generateInitialsAvatar(assigneeName);
+          const assigneeAvatar = member?.avatar_url || generateInitialsAvatar(assigneeName);
 
           const startStr = (i.start_date || i.created_at || toDateStr(new Date())).slice(0, 10);
           let dueStr = i.due_date ? i.due_date.slice(0, 10) : addDaysStr(startStr, 5);
@@ -195,7 +194,7 @@ export function ManagerTimelineTab({ onNotify }: ManagerTimelineTabProps) {
             title: i.summary,
             description: i.description || '',
             status: st,
-            priority: ((i.priority || 'MEDIUM').toUpperCase() as TimelinePriorityKey),
+            priority: (i.priority || 'MEDIUM').toUpperCase() as TimelinePriorityKey,
             assigneeId: i.assignee_id || null,
             assigneeName,
             assigneeAvatar,
@@ -214,7 +213,13 @@ export function ManagerTimelineTab({ onNotify }: ManagerTimelineTabProps) {
 
   // Timeline days array
   const days = useMemo(() => {
-    const list: { date: Date; dateStr: string; dayNum: string; weekDay: string; isToday: boolean }[] = [];
+    const list: {
+      date: Date;
+      dateStr: string;
+      dayNum: string;
+      weekDay: string;
+      isToday: boolean;
+    }[] = [];
     const todayStr = toDateStr(new Date());
     const wdNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
     const cur = new Date(timelineStartDate);
@@ -502,7 +507,8 @@ export function ManagerTimelineTab({ onNotify }: ManagerTimelineTabProps) {
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Cấu trúc 4 cột (Work • Assignee • Status • Timeline). Kéo thanh thời gian sang trái/phải để dời lịch hoặc kéo 2 mép đầu/cuối để thay đổi Deadline.
+            Cấu trúc 4 cột (Work • Assignee • Status • Timeline). Kéo thanh thời gian sang trái/phải
+            để dời lịch hoặc kéo 2 mép đầu/cuối để thay đổi Deadline.
           </p>
         </div>
 

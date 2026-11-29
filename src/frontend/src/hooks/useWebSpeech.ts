@@ -185,7 +185,12 @@ export function useWebSpeech(
       if (isDisposed) return;
       isRunningRef.current = false;
       setIsListening(false);
-      console.warn('[WebSpeech-Diag] Recognition ended, enabled:', enabledRef.current, 'lastErr:', lastErrorRef.current);
+      console.warn(
+        '[WebSpeech-Diag] Recognition ended, enabled:',
+        enabledRef.current,
+        'lastErr:',
+        lastErrorRef.current
+      );
       // Auto-restart if user still has mic enabled (continuous loop)
       if (enabledRef.current) {
         const err = lastErrorRef.current;
@@ -243,7 +248,11 @@ export function useWebSpeech(
           window.clearTimeout(silenceTimerRef.current);
         }
         silenceTimerRef.current = window.setTimeout(() => {
-          if (!isDisposed && latestInterimRef.current && latestInterimRef.current === cleanInterim) {
+          if (
+            !isDisposed &&
+            latestInterimRef.current &&
+            latestInterimRef.current === cleanInterim
+          ) {
             commitFinal(latestInterimRef.current);
           }
         }, 1800);

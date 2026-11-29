@@ -104,8 +104,7 @@ export default function ManagerWorkspacePage() {
     ];
   }, []);
 
-  const currentSection =
-    navSections.find((s) => s.id === activeTab) || navSections[0];
+  const currentSection = navSections.find((s) => s.id === activeTab) || navSections[0];
   const CurrentIcon = currentSection.icon;
 
   const currentAvatar =
@@ -288,7 +287,10 @@ export default function ManagerWorkspacePage() {
                         <Icon size={16} className="shrink-0" />
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom" className="text-xs font-semibold py-1 px-2.5 shadow-md">
+                    <TooltipContent
+                      side="bottom"
+                      className="text-xs font-semibold py-1 px-2.5 shadow-md"
+                    >
                       <span>{sec.label}</span>
                     </TooltipContent>
                   </Tooltip>
@@ -320,10 +322,7 @@ export default function ManagerWorkspacePage() {
           )}
 
           {activeTab === 'recruitment' && (
-            <ManagerRecruitmentTab
-              organizationId={orgId}
-              onNotify={showToast}
-            />
+            <ManagerRecruitmentTab organizationId={orgId} onNotify={showToast} />
           )}
         </div>
       </main>

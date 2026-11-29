@@ -111,7 +111,8 @@ export function PublicTrackerModal({
   };
 
   const isRejected = data?.stage === 'REJECTED';
-  const isHired = data?.stage === 'HIRED' || data?.stage === 'ONBOARDING_INVITED' || data?.stage === 'APPROVED';
+  const isHired =
+    data?.stage === 'HIRED' || data?.stage === 'ONBOARDING_INVITED' || data?.stage === 'APPROVED';
   const currentStep = data ? getStageStepIndex(data.stage) : 0;
 
   return (
@@ -157,7 +158,10 @@ export function PublicTrackerModal({
         </div>
 
         {/* Search Bar Form */}
-        <form onSubmit={onSubmit} className="p-6 border-b border-slate-100 dark:border-neutral-800 bg-slate-50/30 dark:bg-neutral-900/30 space-y-3">
+        <form
+          onSubmit={onSubmit}
+          className="p-6 border-b border-slate-100 dark:border-neutral-800 bg-slate-50/30 dark:bg-neutral-900/30 space-y-3"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 block">
@@ -259,7 +263,9 @@ export function PublicTrackerModal({
                     Ngày nộp hồ sơ
                   </span>
                   <span className="text-xs font-semibold text-slate-700 dark:text-neutral-300">
-                    {data.applied_at ? new Date(data.applied_at).toLocaleDateString('vi-VN') : 'Mới nộp'}
+                    {data.applied_at
+                      ? new Date(data.applied_at).toLocaleDateString('vi-VN')
+                      : 'Mới nộp'}
                   </span>
                 </div>
               </div>
@@ -283,16 +289,19 @@ export function PublicTrackerModal({
                           isPassed
                             ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
                             : isCurrent
-                            ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-400 dark:border-blue-700 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20 font-bold'
-                            : isRejected && currentStep === idx
-                            ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400'
-                            : 'bg-slate-50/50 dark:bg-neutral-800/40 border-slate-200 dark:border-neutral-800 text-slate-400 dark:text-neutral-500'
+                              ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-400 dark:border-blue-700 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20 font-bold'
+                              : isRejected && currentStep === idx
+                                ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400'
+                                : 'bg-slate-50/50 dark:bg-neutral-800/40 border-slate-200 dark:border-neutral-800 text-slate-400 dark:text-neutral-500'
                         }`}
                       >
                         <div className="text-[10px] font-bold uppercase tracking-wider mb-1">
                           Bước {idx + 1}
                         </div>
-                        <div className="text-xs font-medium truncate" title={step.label.split('. ')[1]}>
+                        <div
+                          className="text-xs font-medium truncate"
+                          title={step.label.split('. ')[1]}
+                        >
                           {step.label.split('. ')[1]}
                         </div>
                       </div>
@@ -302,13 +311,15 @@ export function PublicTrackerModal({
               </div>
 
               {/* Status Explanation Card */}
-              <div className={`p-4 rounded-xl border ${
-                isRejected
-                  ? 'bg-rose-50/80 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/60'
-                  : isHired
-                  ? 'bg-emerald-50/80 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60'
-                  : 'bg-blue-50/80 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800/60'
-              }`}>
+              <div
+                className={`p-4 rounded-xl border ${
+                  isRejected
+                    ? 'bg-rose-50/80 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/60'
+                    : isHired
+                      ? 'bg-emerald-50/80 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60'
+                      : 'bg-blue-50/80 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800/60'
+                }`}
+              >
                 <div className="flex items-start gap-3">
                   {isRejected ? (
                     <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
@@ -336,7 +347,10 @@ export function PublicTrackerModal({
                       Bài Kiểm Tra Đánh Giá Năng Lực
                     </span>
                     <span className="text-[11px] text-slate-500 dark:text-neutral-400">
-                      Trạng thái: {data.assessment_status === 'SUBMITTED' ? 'Đã hoàn thành' : 'Đang chờ thực hiện'}
+                      Trạng thái:{' '}
+                      {data.assessment_status === 'SUBMITTED'
+                        ? 'Đã hoàn thành'
+                        : 'Đang chờ thực hiện'}
                     </span>
                   </div>
                   {data.assessment_score !== null && data.assessment_score !== undefined ? (
@@ -360,7 +374,8 @@ export function PublicTrackerModal({
                     </span>
                   </div>
                   <p className="text-[11px] text-purple-700/80 dark:text-purple-300/80">
-                    Vui lòng chuẩn bị camera và microphone trước giờ phỏng vấn. Bạn có thể truy cập qua liên kết phòng họp gửi trong email.
+                    Vui lòng chuẩn bị camera và microphone trước giờ phỏng vấn. Bạn có thể truy cập
+                    qua liên kết phòng họp gửi trong email.
                   </p>
                 </div>
               )}

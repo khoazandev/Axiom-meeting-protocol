@@ -298,7 +298,8 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Tổng quan lịch trình họp toàn bộ các tuần trong tháng. Nhấp vào phiên họp trên từng ô ngày để xem Agenda hoặc tham gia phòng họp.
+            Tổng quan lịch trình họp toàn bộ các tuần trong tháng. Nhấp vào phiên họp trên từng ô
+            ngày để xem Agenda hoặc tham gia phòng họp.
           </p>
         </div>
 

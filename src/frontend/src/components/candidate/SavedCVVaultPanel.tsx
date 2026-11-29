@@ -124,12 +124,16 @@ export function SavedCVVaultPanel({
 
   // Stats calculation
   const highestAtsScore = useMemo(() => {
-    const scores = savedResumes.map((r) => r.ats_score).filter((s): s is number => typeof s === 'number');
+    const scores = savedResumes
+      .map((r) => r.ats_score)
+      .filter((s): s is number => typeof s === 'number');
     return scores.length > 0 ? Math.max(...scores) : 0;
   }, [savedResumes]);
 
   const primaryCV = useMemo(() => {
-    return savedResumes.find((r) => r.is_primary) || (savedResumes.length > 0 ? savedResumes[0] : null);
+    return (
+      savedResumes.find((r) => r.is_primary) || (savedResumes.length > 0 ? savedResumes[0] : null)
+    );
   }, [savedResumes]);
 
   return (
@@ -151,7 +155,8 @@ export function SavedCVVaultPanel({
               Tổng CV Đã Lưu
             </div>
             <div className="text-xl font-black text-neutral-900 dark:text-white mt-0.5">
-              {savedResumes.length} <span className="text-xs font-medium text-neutral-400">bản</span>
+              {savedResumes.length}{' '}
+              <span className="text-xs font-medium text-neutral-400">bản</span>
             </div>
           </div>
 
@@ -168,7 +173,10 @@ export function SavedCVVaultPanel({
             <div className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider">
               CV Chính Hoạt Động
             </div>
-            <div className="text-xs font-bold text-indigo-800 dark:text-indigo-200 mt-1 truncate max-w-[130px]" title={primaryCV?.title || 'Chưa thiết lập'}>
+            <div
+              className="text-xs font-bold text-indigo-800 dark:text-indigo-200 mt-1 truncate max-w-[130px]"
+              title={primaryCV?.title || 'Chưa thiết lập'}
+            >
               {primaryCV?.title || 'Chưa thiết lập'}
             </div>
           </div>
@@ -224,11 +232,7 @@ export function SavedCVVaultPanel({
                   : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
               }`}
             >
-              {tpl === 'ALL'
-                ? 'Tất cả mẫu'
-                : tpl === 'pdf'
-                ? 'File PDF'
-                : tpl.toUpperCase()}
+              {tpl === 'ALL' ? 'Tất cả mẫu' : tpl === 'pdf' ? 'File PDF' : tpl.toUpperCase()}
             </button>
           ))}
         </div>
@@ -297,21 +301,17 @@ export function SavedCVVaultPanel({
               parsedData?.personalInfo?.title ||
               (parsedData as any)?.title ||
               'Chuyên viên chuyên môn';
-            const candEmail =
-              parsedData?.personalInfo?.email ||
-              (parsedData as any)?.email ||
-              '';
-            const candPhone =
-              parsedData?.personalInfo?.phone ||
-              (parsedData as any)?.phone ||
-              '';
+            const candEmail = parsedData?.personalInfo?.email || (parsedData as any)?.email || '';
+            const candPhone = parsedData?.personalInfo?.phone || (parsedData as any)?.phone || '';
             const candSummary =
               parsedData?.summary ||
               (parsedData?.personalInfo as any)?.summary ||
               (parsedData as any)?.extractedText ||
               '';
             const candSkills: string[] = Array.isArray(parsedData?.skills)
-              ? parsedData.skills.map((s: any) => typeof s === 'string' ? s : s?.name || '').filter(Boolean)
+              ? parsedData.skills
+                  .map((s: any) => (typeof s === 'string' ? s : s?.name || ''))
+                  .filter(Boolean)
               : [];
 
             return (
@@ -345,13 +345,19 @@ export function SavedCVVaultPanel({
                     /* Real CV Document Top Section Preview */
                     <div className="w-full h-full bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 shadow-xs flex flex-col overflow-hidden text-left transform group-hover:scale-[1.02] transition-transform duration-200">
                       {/* Top Accent Stripe based on template */}
-                      <div className={`h-2.5 w-full shrink-0 ${
-                        resume.template_id === 'harvard' ? 'bg-amber-800' :
-                        resume.template_id === 'aesthetic' ? 'bg-purple-600' :
-                        resume.template_id === 'banking' ? 'bg-emerald-700' :
-                        resume.template_id === 'minimalist' ? 'bg-neutral-800 dark:bg-neutral-200' :
-                        'bg-blue-600'
-                      }`} />
+                      <div
+                        className={`h-2.5 w-full shrink-0 ${
+                          resume.template_id === 'harvard'
+                            ? 'bg-amber-800'
+                            : resume.template_id === 'aesthetic'
+                              ? 'bg-purple-600'
+                              : resume.template_id === 'banking'
+                                ? 'bg-emerald-700'
+                                : resume.template_id === 'minimalist'
+                                  ? 'bg-neutral-800 dark:bg-neutral-200'
+                                  : 'bg-blue-600'
+                        }`}
+                      />
 
                       <div className="p-4 flex-1 flex flex-col justify-between space-y-2.5 overflow-hidden">
                         <div>
@@ -362,7 +368,10 @@ export function SavedCVVaultPanel({
                                 {(candFullName.charAt(0) || 'U').toUpperCase()}
                               </div>
                               <div className="min-w-0">
-                                <h5 className="font-extrabold text-xs text-neutral-900 dark:text-white truncate" title={candFullName}>
+                                <h5
+                                  className="font-extrabold text-xs text-neutral-900 dark:text-white truncate"
+                                  title={candFullName}
+                                >
                                   {candFullName}
                                 </h5>
                                 <p className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 truncate">
@@ -446,8 +455,8 @@ export function SavedCVVaultPanel({
                             resume.ats_score >= 80
                               ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300'
                               : resume.ats_score >= 65
-                              ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-300'
-                              : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300'
+                                ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-300'
+                                : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300'
                           }`}
                           title={`Điểm ATS thẩm định: ${resume.ats_score}/100`}
                         >
@@ -467,7 +476,9 @@ export function SavedCVVaultPanel({
                     </h4>
                     <p className="text-[10px] text-neutral-400 mt-1 flex items-center gap-1.5">
                       <Calendar className="w-3 h-3" />
-                      <span>Cập nhật: {new Date(resume.updated_at).toLocaleDateString('vi-VN')}</span>
+                      <span>
+                        Cập nhật: {new Date(resume.updated_at).toLocaleDateString('vi-VN')}
+                      </span>
                     </p>
                   </div>
 
@@ -552,216 +563,227 @@ export function SavedCVVaultPanel({
 
       {/* ── MODAL: VISUAL CV PREVIEWER ("Xem trực quan từ bên ngoài") ── */}
       {/* ── MODAL: VISUAL CV PREVIEWER ("Xem trực quan từ bên ngoài") ── */}
-      {viewingResume && (() => {
-        const viewingParsed = parseCVData(viewingResume.cv_data_json);
-        const isViewingPdf = Boolean(
-          viewingResume.template_id === 'pdf' ||
-          viewingResume.template_id === 'pdf-upload' ||
-          viewingResume.template_id?.startsWith('pdf') ||
-          (viewingResume as any).file_type === 'application/pdf' ||
-          Boolean((viewingParsed as any)?.pdf_data_url || (viewingParsed as any)?.source === 'PDF_UPLOAD')
-        );
-        const viewingPdfUrl =
-          (viewingParsed as any)?.pdf_data_url ||
-          (viewingParsed as any)?.dataUrl ||
-          (viewingResume as any).file_url;
-        const hasValidViewingPersonalInfo = Boolean(
-          !isViewingPdf &&
-          viewingParsed &&
-          viewingParsed.personalInfo &&
-          typeof viewingParsed.personalInfo === 'object'
-        );
+      {viewingResume &&
+        (() => {
+          const viewingParsed = parseCVData(viewingResume.cv_data_json);
+          const isViewingPdf = Boolean(
+            viewingResume.template_id === 'pdf' ||
+              viewingResume.template_id === 'pdf-upload' ||
+              viewingResume.template_id?.startsWith('pdf') ||
+              (viewingResume as any).file_type === 'application/pdf' ||
+              Boolean(
+                (viewingParsed as any)?.pdf_data_url ||
+                  (viewingParsed as any)?.source === 'PDF_UPLOAD'
+              )
+          );
+          const viewingPdfUrl =
+            (viewingParsed as any)?.pdf_data_url ||
+            (viewingParsed as any)?.dataUrl ||
+            (viewingResume as any).file_url;
+          const hasValidViewingPersonalInfo = Boolean(
+            !isViewingPdf &&
+              viewingParsed &&
+              viewingParsed.personalInfo &&
+              typeof viewingParsed.personalInfo === 'object'
+          );
 
-        return (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-hidden animate-in fade-in duration-200">
-            <div className="relative w-full max-w-5xl h-[92vh] max-h-[92vh] bg-white dark:bg-neutral-900 rounded-3xl border border-neutral-200 dark:border-neutral-800 shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-              {/* Modal Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-neutral-200/90 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/50 shrink-0">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-2xl bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-xs border border-blue-200/50 dark:border-blue-800/50 font-bold">
-                    <Eye className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm sm:text-base font-black text-neutral-900 dark:text-white truncate max-w-xs sm:max-w-md" title={viewingResume.title}>
-                        {viewingResume.title}
-                      </h3>
-                      {viewingResume.is_primary && (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300">
-                          CV Chính
+          return (
+            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-hidden animate-in fade-in duration-200">
+              <div className="relative w-full max-w-5xl h-[92vh] max-h-[92vh] bg-white dark:bg-neutral-900 rounded-3xl border border-neutral-200 dark:border-neutral-800 shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+                {/* Modal Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-neutral-200/90 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/50 shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-2xl bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-xs border border-blue-200/50 dark:border-blue-800/50 font-bold">
+                      <Eye className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3
+                          className="text-sm sm:text-base font-black text-neutral-900 dark:text-white truncate max-w-xs sm:max-w-md"
+                          title={viewingResume.title}
+                        >
+                          {viewingResume.title}
+                        </h3>
+                        {viewingResume.is_primary && (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300">
+                            CV Chính
+                          </span>
+                        )}
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 uppercase shrink-0">
+                          {isViewingPdf ? 'File PDF' : `Mẫu ${viewingResume.template_id}`}
                         </span>
-                      )}
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 uppercase shrink-0">
-                        {isViewingPdf ? 'File PDF' : `Mẫu ${viewingResume.template_id}`}
-                      </span>
+                      </div>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
+                        Cập nhật: {new Date(viewingResume.updated_at).toLocaleDateString('vi-VN')}
+                        {viewingResume.ats_score ? ` • Điểm ATS: ${viewingResume.ats_score}%` : ''}
+                      </p>
                     </div>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
-                      Cập nhật: {new Date(viewingResume.updated_at).toLocaleDateString('vi-VN')}
-                      {viewingResume.ats_score ? ` • Điểm ATS: ${viewingResume.ats_score}%` : ''}
-                    </p>
                   </div>
-                </div>
 
-                {/* Actions on Preview Modal */}
-                <div className="flex items-center gap-2 flex-wrap shrink-0">
-                  {/* Zoom controls for template */}
-                  {!isViewingPdf && hasValidViewingPersonalInfo && viewingParsed && (
-                    <div className="hidden sm:flex items-center gap-1.5 bg-white dark:bg-neutral-800 px-2 py-1 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs shadow-2xs">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewZoom((prev) => Math.max(0.4, Number((prev - 0.1).toFixed(2))))}
-                        className="w-6 h-6 rounded-lg bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-700 dark:hover:bg-neutral-600 flex items-center justify-center text-neutral-700 dark:text-neutral-200 cursor-pointer"
-                        title="Thu nhỏ"
-                      >
-                        <ZoomOut className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="font-mono text-[11px] font-bold text-neutral-700 dark:text-neutral-200 w-11 text-center select-none">
-                        {Math.round(previewZoom * 100)}%
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewZoom((prev) => Math.min(1.4, Number((prev + 0.1).toFixed(2))))}
-                        className="w-6 h-6 rounded-lg bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-700 dark:hover:bg-neutral-600 flex items-center justify-center text-neutral-700 dark:text-neutral-200 cursor-pointer"
-                        title="Phóng to"
-                      >
-                        <ZoomIn className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewZoom(0.85)}
-                        className="px-2 py-0.5 rounded-lg text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 cursor-pointer"
-                        title="Khôi phục kích thước chuẩn"
-                      >
-                        <RotateCcw className="w-3 h-3 inline mr-0.5" />
-                        Chuẩn
-                      </button>
-                    </div>
-                  )}
+                  {/* Actions on Preview Modal */}
+                  <div className="flex items-center gap-2 flex-wrap shrink-0">
+                    {/* Zoom controls for template */}
+                    {!isViewingPdf && hasValidViewingPersonalInfo && viewingParsed && (
+                      <div className="hidden sm:flex items-center gap-1.5 bg-white dark:bg-neutral-800 px-2 py-1 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs shadow-2xs">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewZoom((prev) => Math.max(0.4, Number((prev - 0.1).toFixed(2))))
+                          }
+                          className="w-6 h-6 rounded-lg bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-700 dark:hover:bg-neutral-600 flex items-center justify-center text-neutral-700 dark:text-neutral-200 cursor-pointer"
+                          title="Thu nhỏ"
+                        >
+                          <ZoomOut className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="font-mono text-[11px] font-bold text-neutral-700 dark:text-neutral-200 w-11 text-center select-none">
+                          {Math.round(previewZoom * 100)}%
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewZoom((prev) => Math.min(1.4, Number((prev + 0.1).toFixed(2))))
+                          }
+                          className="w-6 h-6 rounded-lg bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-700 dark:hover:bg-neutral-600 flex items-center justify-center text-neutral-700 dark:text-neutral-200 cursor-pointer"
+                          title="Phóng to"
+                        >
+                          <ZoomIn className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewZoom(0.85)}
+                          className="px-2 py-0.5 rounded-lg text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 cursor-pointer"
+                          title="Khôi phục kích thước chuẩn"
+                        >
+                          <RotateCcw className="w-3 h-3 inline mr-0.5" />
+                          Chuẩn
+                        </button>
+                      </div>
+                    )}
 
-                  {!isViewingPdf && (
+                    {!isViewingPdf && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const r = viewingResume;
+                          setViewingResume(null);
+                          onEditInStudio(r);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Chỉnh Sửa trong Studio</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => {
                         const r = viewingResume;
                         setViewingResume(null);
-                        onEditInStudio(r);
+                        onApplyWithResume(r);
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Chỉnh Sửa trong Studio</span>
+                      <Briefcase className="w-3.5 h-3.5" />
+                      <span>Ứng Tuyển</span>
                     </button>
-                  )}
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const r = viewingResume;
-                      setViewingResume(null);
-                      onApplyWithResume(r);
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
-                  >
-                    <Briefcase className="w-3.5 h-3.5" />
-                    <span>Ứng Tuyển</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setViewingResume(null)}
-                    aria-label="Đóng"
-                    className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-200 flex items-center justify-center cursor-pointer transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Modal Body: Anti-overflow Scaled CV Artboard */}
-              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 flex flex-col items-center justify-start bg-neutral-100/70 dark:bg-neutral-950/80">
-                {isViewingPdf ? (
-                  <div className="w-full h-full flex flex-col items-center gap-3">
-                    {viewingPdfUrl && (
-                      <div className="w-full flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs shadow-2xs shrink-0">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center shrink-0">
-                            <FileText className="w-3.5 h-3.5" />
-                          </div>
-                          <span className="font-bold text-neutral-900 dark:text-white truncate max-w-sm">
-                            {viewingResume.title}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <a
-                            href={viewingPdfUrl}
-                            download={`${viewingResume.title}.pdf`}
-                            className="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Tải PDF</span>
-                          </a>
-                          <a
-                            href={viewingPdfUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            <span>Mở Tab Mới</span>
-                          </a>
-                        </div>
-                      </div>
-                    )}
-                    {viewingPdfUrl ? (
-                      <iframe
-                        src={viewingPdfUrl}
-                        className="w-full h-full min-h-[72vh] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white shadow-xl"
-                        title={viewingResume.title}
-                      />
-                    ) : (
-                      <div className="py-16 text-center text-xs text-neutral-400">
-                        Không tìm thấy tệp PDF để hiển thị.
-                      </div>
-                    )}
-                  </div>
-                ) : hasValidViewingPersonalInfo && viewingParsed ? (
-                  <div className="w-full flex flex-col items-center justify-start pb-10">
-                    <div
-                      style={{
-                        width: `${794 * previewZoom}px`,
-                        height: `${1123 * previewZoom}px`,
-                        maxWidth: '100%',
-                      }}
-                      className="relative overflow-hidden shadow-2xl rounded-sm ring-1 ring-neutral-300 bg-white"
+                    <button
+                      type="button"
+                      onClick={() => setViewingResume(null)}
+                      aria-label="Đóng"
+                      className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-200 flex items-center justify-center cursor-pointer transition-colors"
                     >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Modal Body: Anti-overflow Scaled CV Artboard */}
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 flex flex-col items-center justify-start bg-neutral-100/70 dark:bg-neutral-950/80">
+                  {isViewingPdf ? (
+                    <div className="w-full h-full flex flex-col items-center gap-3">
+                      {viewingPdfUrl && (
+                        <div className="w-full flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs shadow-2xs shrink-0">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center shrink-0">
+                              <FileText className="w-3.5 h-3.5" />
+                            </div>
+                            <span className="font-bold text-neutral-900 dark:text-white truncate max-w-sm">
+                              {viewingResume.title}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <a
+                              href={viewingPdfUrl}
+                              download={`${viewingResume.title}.pdf`}
+                              className="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Tải PDF</span>
+                            </a>
+                            <a
+                              href={viewingPdfUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>Mở Tab Mới</span>
+                            </a>
+                          </div>
+                        </div>
+                      )}
+                      {viewingPdfUrl ? (
+                        <iframe
+                          src={viewingPdfUrl}
+                          className="w-full h-full min-h-[72vh] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white shadow-xl"
+                          title={viewingResume.title}
+                        />
+                      ) : (
+                        <div className="py-16 text-center text-xs text-neutral-400">
+                          Không tìm thấy tệp PDF để hiển thị.
+                        </div>
+                      )}
+                    </div>
+                  ) : hasValidViewingPersonalInfo && viewingParsed ? (
+                    <div className="w-full flex flex-col items-center justify-start pb-10">
                       <div
                         style={{
-                          width: '794px',
-                          height: '1123px',
-                          transform: `scale(${previewZoom})`,
-                          transformOrigin: 'top left',
+                          width: `${794 * previewZoom}px`,
+                          height: `${1123 * previewZoom}px`,
+                          maxWidth: '100%',
                         }}
+                        className="relative overflow-hidden shadow-2xl rounded-sm ring-1 ring-neutral-300 bg-white"
                       >
-                        <CVTemplateRenderer
-                          data={viewingParsed}
-                          onUpdate={() => {}}
-                          selectedElementId={null}
-                          onSelectElement={() => {}}
-                        />
+                        <div
+                          style={{
+                            width: '794px',
+                            height: '1123px',
+                            transform: `scale(${previewZoom})`,
+                            transformOrigin: 'top left',
+                          }}
+                        >
+                          <CVTemplateRenderer
+                            data={viewingParsed}
+                            onUpdate={() => {}}
+                            selectedElementId={null}
+                            onSelectElement={() => {}}
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ) : (
-                  <div className="py-20 text-xs text-neutral-400 flex flex-col items-center gap-2">
-                    <FileText className="w-10 h-10 text-neutral-300 dark:text-neutral-700" />
-                    <span>Không thể phân tích dữ liệu CV hoặc định dạng không được hỗ trợ.</span>
-                  </div>
-                )}
+                  ) : (
+                    <div className="py-20 text-xs text-neutral-400 flex flex-col items-center gap-2">
+                      <FileText className="w-10 h-10 text-neutral-300 dark:text-neutral-700" />
+                      <span>Không thể phân tích dữ liệu CV hoặc định dạng không được hỗ trợ.</span>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        );
-      })()}
+          );
+        })()}
 
       {/* ── MODAL: UPLOAD FILE PDF TRỰC TIẾP ── */}
       {isPdfModalOpen && (
@@ -777,7 +799,8 @@ export function SavedCVVaultPanel({
                     Tải Lên Bản CV Định Dạng PDF
                   </h3>
                   <p className="text-[11px] text-neutral-500">
-                    File PDF sẽ được lưu an toàn vào Kho CV Cá Nhân để xem trước và nộp đơn trực tiếp.
+                    File PDF sẽ được lưu an toàn vào Kho CV Cá Nhân để xem trước và nộp đơn trực
+                    tiếp.
                   </p>
                 </div>
               </div>

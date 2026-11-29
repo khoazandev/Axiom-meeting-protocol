@@ -44,7 +44,10 @@ export function parseRawQuestionsText(raw: string): QuestionItem[] {
   if (!text) return [];
 
   // 1. Try parsing JSON format
-  if ((text.startsWith('[') && text.endsWith(']')) || (text.startsWith('{') && text.endsWith('}'))) {
+  if (
+    (text.startsWith('[') && text.endsWith(']')) ||
+    (text.startsWith('{') && text.endsWith('}'))
+  ) {
     try {
       const parsed = JSON.parse(text);
       const list = Array.isArray(parsed) ? parsed : parsed.questions || parsed.data || [];
@@ -54,14 +57,20 @@ export function parseRawQuestionsText(raw: string): QuestionItem[] {
             item.type === 'ESSAY' ||
             (!item.options && !item.choices) ||
             Boolean(item.rubric && !item.options);
-          const rawOpts = Array.isArray(item.options) ? item.options : Array.isArray(item.choices) ? item.choices : [];
+          const rawOpts = Array.isArray(item.options)
+            ? item.options
+            : Array.isArray(item.choices)
+              ? item.choices
+              : [];
           return {
             id: String(item.id || `parsed_q_${Date.now()}_${idx}`),
             type: isEssay ? 'ESSAY' : 'MULTIPLE_CHOICE',
             question: String(item.question || item.title || item.text || `Câu hỏi ${idx + 1}`),
             options: isEssay ? undefined : rawOpts.map((o: any) => String(o)),
             correct_option: item.correct_option ?? item.answer ?? item.key ?? 0,
-            rubric: isEssay ? String(item.rubric || item.criteria || item.sample_answer || '') : undefined,
+            rubric: isEssay
+              ? String(item.rubric || item.criteria || item.sample_answer || '')
+              : undefined,
             points: Number(item.points) || (isEssay ? 30 : 20),
           };
         });
@@ -82,7 +91,8 @@ export function parseRawQuestionsText(raw: string): QuestionItem[] {
     cleaned.push(s);
   }
 
-  const qPattern = /^(?:câu\s*hỏi|câu|bài\s*tập\s*tự\s*luận|bài\s*tập|bài|question|q)\s*\d+[\s:.-]*|^\d+[\s:.)-]\s*/i;
+  const qPattern =
+    /^(?:câu\s*hỏi|câu|bài\s*tập\s*tự\s*luận|bài\s*tập|bài|question|q)\s*\d+[\s:.-]*|^\d+[\s:.)-]\s*/i;
   const blocks: string[][] = [];
   let curBlock: string[] = [];
 
@@ -105,15 +115,20 @@ export function parseRawQuestionsText(raw: string): QuestionItem[] {
     const rawBlocks = text.split(/\n\s*\n/);
     blocks.length = 0;
     for (const b of rawBlocks) {
-      const blines = b.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const blines = b
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
       if (blines.length > 0) blocks.push(blines);
     }
   }
 
   const optPattern = /^(?:\*|\+)?([A-Ea-e])[\s:.)\/-]\s*(.*)$/;
   const ansPattern = /^(?:đáp\s*án\s*đúng|đáp\s*án|key|answer|đ\/a|correct)[\s:.-]*([A-Ea-e0-9])/i;
-  const rubricPattern = /^(?:tiêu\s*chí|barem|rubric|đáp\s*án\s*và\s*code|đáp\s*án\s*mẫu|giải\s*thích|gợi\s*ý)[\s:.-]*(.*)$/i;
-  const pointsPattern = /^(?:điểm\s*số|điểm|points?|pts?|score)[\s:=-]*(\d+(?:\.\d+)?)|(?:\[|\()(\d+(?:\.\d+)?)\s*(?:điểm|pts?|points?)(?:\]|\))/i;
+  const rubricPattern =
+    /^(?:tiêu\s*chí|barem|rubric|đáp\s*án\s*và\s*code|đáp\s*án\s*mẫu|giải\s*thích|gợi\s*ý)[\s:.-]*(.*)$/i;
+  const pointsPattern =
+    /^(?:điểm\s*số|điểm|points?|pts?|score)[\s:=-]*(\d+(?:\.\d+)?)|(?:\[|\()(\d+(?:\.\d+)?)\s*(?:điểm|pts?|points?)(?:\]|\))/i;
 
   const result: QuestionItem[] = [];
 
@@ -126,7 +141,9 @@ export function parseRawQuestionsText(raw: string): QuestionItem[] {
 
     let explicitPoints: number | undefined = undefined;
     let cleanHeader = strippedHeader;
-    const headerPtsMatch = headerLine.match(/(?:\[|\()(\d+(?:\.\d+)?)\s*(?:điểm|pts?|points?)(?:\]|\))/i);
+    const headerPtsMatch = headerLine.match(
+      /(?:\[|\()(\d+(?:\.\d+)?)\s*(?:điểm|pts?|points?)(?:\]|\))/i
+    );
     if (headerPtsMatch) {
       explicitPoints = parseFloat(headerPtsMatch[1]);
       cleanHeader = cleanHeader
@@ -206,9 +223,12 @@ export function parseRawQuestionsText(raw: string): QuestionItem[] {
 
     const finalQText = qLines.join(' ').trim() || `Câu hỏi số ${bIdx + 1}`;
     const isEssay = options.length < 2;
-    const rubricText = rubricParts.join('\n').trim() || (isEssay ? 'Đánh giá cấu trúc code, thuật toán xử lý và độ chính xác kỹ thuật.' : '');
+    const rubricText =
+      rubricParts.join('\n').trim() ||
+      (isEssay ? 'Đánh giá cấu trúc code, thuật toán xử lý và độ chính xác kỹ thuật.' : '');
     const defaultPts = isEssay ? 30 : 20;
-    const finalPoints = explicitPoints !== undefined && !isNaN(explicitPoints) ? explicitPoints : defaultPts;
+    const finalPoints =
+      explicitPoints !== undefined && !isNaN(explicitPoints) ? explicitPoints : defaultPts;
 
     result.push({
       id: `parsed_q_${Date.now()}_${bIdx}`,
@@ -236,7 +256,10 @@ export function CreateProfessionalJobModal({
 }: CreateProfessionalJobModalProps) {
   const { activeOrganization } = useAuthStore();
   const orgName = companyInfo?.name || activeOrganization?.name || 'Axiom Enterprise';
-  const orgTagline = companyInfo?.tagline || activeOrganization?.tagline || 'Digital Enterprise Protocol & Sovereign OS';
+  const orgTagline =
+    companyInfo?.tagline ||
+    activeOrganization?.tagline ||
+    'Digital Enterprise Protocol & Sovereign OS';
   const orgLogo = companyInfo?.logo_url || activeOrganization?.logo_url || '';
 
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
@@ -262,7 +285,6 @@ export function CreateProfessionalJobModal({
     '- Bảo hiểm sức khỏe quốc tế PVI.\n- Thưởng KPI quý và lương tháng 13.\n- Cấp máy tính MacBook Pro M3 Max và trợ cấp chứng chỉ công nghệ.'
   );
   const [initialStatus, setInitialStatus] = useState<'ACTIVE' | 'DRAFT'>('ACTIVE');
-
 
   // Synchronize or fallback fetch available departments
   useEffect(() => {
@@ -311,7 +333,9 @@ export function CreateProfessionalJobModal({
 
   // ── Step 2: Assessment Test Setup ──
   const [requiresTest, setRequiresTest] = useState(true);
-  const [testTitle, setTestTitle] = useState('Bài Kiểm Tra Đánh Giá Năng Lực Chuyên Môn & Xử Lý Tình Huống');
+  const [testTitle, setTestTitle] = useState(
+    'Bài Kiểm Tra Đánh Giá Năng Lực Chuyên Môn & Xử Lý Tình Huống'
+  );
   const [testDuration, setTestDuration] = useState<number>(45);
   const [passingScore, setPassingScore] = useState<number>(70);
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
@@ -350,8 +374,14 @@ export function CreateProfessionalJobModal({
       const eligible = list.filter((m) => ['MANAGER', 'ADMIN', 'OWNER'].includes(m.role));
       const pool = eligible.length > 0 ? eligible : list;
       return [...pool].sort((a, b) => {
-        const isAHr = (a.department_name || '').toLowerCase().includes('nhân sự') || (a.job_title || '').toLowerCase().includes('hr') || (a.full_name || '').includes('Hương');
-        const isBHr = (b.department_name || '').toLowerCase().includes('nhân sự') || (b.job_title || '').toLowerCase().includes('hr') || (b.full_name || '').includes('Hương');
+        const isAHr =
+          (a.department_name || '').toLowerCase().includes('nhân sự') ||
+          (a.job_title || '').toLowerCase().includes('hr') ||
+          (a.full_name || '').includes('Hương');
+        const isBHr =
+          (b.department_name || '').toLowerCase().includes('nhân sự') ||
+          (b.job_title || '').toLowerCase().includes('hr') ||
+          (b.full_name || '').includes('Hương');
         if (isAHr && !isBHr) return -1;
         if (!isAHr && isBHr) return 1;
         if (a.role === 'MANAGER' && b.role !== 'MANAGER') return -1;
@@ -381,7 +411,9 @@ export function CreateProfessionalJobModal({
       if (!assignedManagerId || !exists) {
         // 1. Prefer manager from the selected department if available
         const deptManager = availableManagers.find(
-          (m) => m.department_id === departmentId && (m.role === 'MANAGER' || m.role === 'ADMIN' || m.role === 'OWNER')
+          (m) =>
+            m.department_id === departmentId &&
+            (m.role === 'MANAGER' || m.role === 'ADMIN' || m.role === 'OWNER')
         );
         // 2. Otherwise prefer HR Manager or manager with role MANAGER
         const hrManager = availableManagers.find(
@@ -392,7 +424,15 @@ export function CreateProfessionalJobModal({
               (m.full_name || '').includes('Hương'))
         );
         const generalManager = availableManagers.find((m) => m.role === 'MANAGER');
-        setAssignedManagerId(deptManager ? deptManager.id : hrManager ? hrManager.id : generalManager ? generalManager.id : availableManagers[0].id);
+        setAssignedManagerId(
+          deptManager
+            ? deptManager.id
+            : hrManager
+              ? hrManager.id
+              : generalManager
+                ? generalManager.id
+                : availableManagers[0].id
+        );
       }
     }
   }, [availableManagers, departmentId, assignedManagerId]);
@@ -400,8 +440,10 @@ export function CreateProfessionalJobModal({
   if (!isOpen) return null;
 
   // Selected department detail
-  const currentDept = availableDepartments.find((d) => d.id === departmentId) || availableDepartments[0];
-  const assignedManager = availableManagers.find((m) => m.id === assignedManagerId) || availableManagers[0];
+  const currentDept =
+    availableDepartments.find((d) => d.id === departmentId) || availableDepartments[0];
+  const assignedManager =
+    availableManagers.find((m) => m.id === assignedManagerId) || availableManagers[0];
 
   // Handle adding question manually
   const handleAddQuestion = () => {
@@ -482,7 +524,9 @@ export function CreateProfessionalJobModal({
       const res = await recruitmentApi.parseQuestionFile(organizationId, file);
       if (res.success && Array.isArray(res.questions) && res.questions.length > 0) {
         setParsedPreviewList(res.questions);
-        onNotify?.(`Đã nhận diện thành công ${res.questions.length} câu hỏi từ file "${file.name}"!`);
+        onNotify?.(
+          `Đã nhận diện thành công ${res.questions.length} câu hỏi từ file "${file.name}"!`
+        );
         return;
       }
     } catch {
@@ -627,7 +671,10 @@ Barem chấm điểm:
           });
           createdAssessmentId = assRes.id;
         } catch (assErr) {
-          console.warn('Could not create assessment definition on backend, continuing with rubric metadata:', assErr);
+          console.warn(
+            'Could not create assessment definition on backend, continuing with rubric metadata:',
+            assErr
+          );
         }
       }
 
@@ -649,7 +696,9 @@ Barem chấm điểm:
       const openingData: Partial<JobOpening> = {
         department_id: finalDeptId,
         title: title.trim(),
-        description: description.trim() || `Tuyển dụng vị trí ${title.trim()} tại ${location}. Mức lương: ${salaryRange}.`,
+        description:
+          description.trim() ||
+          `Tuyển dụng vị trí ${title.trim()} tại ${location}. Mức lương: ${salaryRange}.`,
         requirements: requirements.trim(),
         salary_range: salaryRange,
         level,
@@ -695,7 +744,8 @@ Barem chấm điểm:
                   </span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Nhập thông tin bên trái, theo dõi kết quả hiển thị trực tiếp ở màn hình bên phải theo thời gian thực.
+                  Nhập thông tin bên trái, theo dõi kết quả hiển thị trực tiếp ở màn hình bên phải
+                  theo thời gian thực.
                 </p>
               </div>
             </div>
@@ -720,10 +770,16 @@ Barem chấm điểm:
               }`}
             >
               <div className="flex items-center gap-2 font-bold text-xs">
-                <MatIcon name="badge" size={16} className={currentStep === 1 ? 'text-blue-600' : 'text-slate-400'} />
+                <MatIcon
+                  name="badge"
+                  size={16}
+                  className={currentStep === 1 ? 'text-blue-600' : 'text-slate-400'}
+                />
                 <span>1. Thông Tin Vị Trí</span>
               </div>
-              <span className="text-[10px] text-slate-400 block mt-0.5 pl-6 truncate">Chức danh, lương & mô tả</span>
+              <span className="text-[10px] text-slate-400 block mt-0.5 pl-6 truncate">
+                Chức danh, lương & mô tả
+              </span>
             </button>
 
             <button
@@ -736,10 +792,16 @@ Barem chấm điểm:
               }`}
             >
               <div className="flex items-center gap-2 font-bold text-xs">
-                <MatIcon name="assignment_turned_in" size={16} className={currentStep === 2 ? 'text-purple-600' : 'text-slate-400'} />
+                <MatIcon
+                  name="assignment_turned_in"
+                  size={16}
+                  className={currentStep === 2 ? 'text-purple-600' : 'text-slate-400'}
+                />
                 <span>2. Đề Thi Đánh Giá ({questions.length})</span>
               </div>
-              <span className="text-[10px] text-slate-400 block mt-0.5 pl-6 truncate">Nhập tay / Import thông minh</span>
+              <span className="text-[10px] text-slate-400 block mt-0.5 pl-6 truncate">
+                Nhập tay / Import thông minh
+              </span>
             </button>
 
             <button
@@ -752,10 +814,16 @@ Barem chấm điểm:
               }`}
             >
               <div className="flex items-center gap-2 font-bold text-xs">
-                <MatIcon name="video_camera_front" size={16} className={currentStep === 3 ? 'text-emerald-600' : 'text-slate-400'} />
+                <MatIcon
+                  name="video_camera_front"
+                  size={16}
+                  className={currentStep === 3 ? 'text-emerald-600' : 'text-slate-400'}
+                />
                 <span>3. Phỏng Vấn Trực Tuyến</span>
               </div>
-              <span className="text-[10px] text-slate-400 block mt-0.5 pl-6 truncate">Phòng LiveKit & AI Copilot</span>
+              <span className="text-[10px] text-slate-400 block mt-0.5 pl-6 truncate">
+                Phòng LiveKit & AI Copilot
+              </span>
             </button>
           </div>
         </div>
@@ -769,7 +837,6 @@ Barem chấm điểm:
             {/* ── BƯỚC 1: THÔNG TIN VỊ TRÍ ── */}
             {currentStep === 1 && (
               <div className="space-y-4 animate-in fade-in duration-150">
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
@@ -798,7 +865,9 @@ Barem chấm điểm:
                           label: d.name,
                           triggerLabel: d.name,
                           icon: getDepartmentIcon(d),
-                          description: d.description ? getCleanDeptDescription(d.description) : undefined,
+                          description: d.description
+                            ? getCleanDeptDescription(d.description)
+                            : undefined,
                         }))}
                         searchable={availableDepartments.length > 3}
                         searchPlaceholder="Tìm kiếm phòng ban..."
@@ -810,7 +879,9 @@ Barem chấm điểm:
                       <div className="p-2.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 text-xs flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <MatIcon name="domain" size={16} className="text-amber-600" />
-                          <span>{loadingDepartments ? 'Đang tải danh sách...' : 'Chưa có phòng ban'}</span>
+                          <span>
+                            {loadingDepartments ? 'Đang tải danh sách...' : 'Chưa có phòng ban'}
+                          </span>
                         </div>
                         <button
                           type="button"
@@ -1125,7 +1196,9 @@ Barem chấm điểm:
                               </div>
 
                               <div className="flex items-center gap-2">
-                                <span className="font-semibold text-slate-700 dark:text-slate-300">Điểm:</span>
+                                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                                  Điểm:
+                                </span>
                                 <input
                                   type="number"
                                   min={5}
@@ -1147,7 +1220,9 @@ Barem chấm điểm:
                               className="w-full text-xs p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
                             />
                             <div className="flex justify-end items-center gap-2 text-xs">
-                              <span className="font-semibold text-slate-700 dark:text-slate-300">Điểm:</span>
+                              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                                Điểm:
+                              </span>
                               <input
                                 type="number"
                                 min={10}
@@ -1220,15 +1295,22 @@ Barem chấm điểm:
                             className="flex flex-col items-center justify-center cursor-pointer space-y-1.5 text-center"
                           >
                             <div className="w-10 h-10 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 flex items-center justify-center">
-                              <MatIcon name={isParsingFile ? 'sync' : 'cloud_upload'} size={22} className={isParsingFile ? 'animate-spin' : ''} />
+                              <MatIcon
+                                name={isParsingFile ? 'sync' : 'cloud_upload'}
+                                size={22}
+                                className={isParsingFile ? 'animate-spin' : ''}
+                              />
                             </div>
                             <div>
                               <span className="text-xs font-bold text-purple-700 dark:text-purple-300 hover:underline">
-                                {isParsingFile ? 'Đang đọc và bóc tách file...' : 'Nhấn để chọn file Word (.docx), .txt, .json'}
+                                {isParsingFile
+                                  ? 'Đang đọc và bóc tách file...'
+                                  : 'Nhấn để chọn file Word (.docx), .txt, .json'}
                               </span>
                             </div>
                             <p className="text-[10.5px] text-slate-400">
-                              Hỗ trợ bóc tách trực tiếp file <strong>.docx, .txt, .json, .md</strong>
+                              Hỗ trợ bóc tách trực tiếp file{' '}
+                              <strong>.docx, .txt, .json, .md</strong>
                             </p>
                           </label>
                         </div>
@@ -1263,8 +1345,14 @@ Barem chấm điểm:
                           <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 space-y-2.5 animate-in fade-in duration-150">
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-bold text-purple-950 dark:text-purple-200 flex items-center gap-1.5">
-                                <MatIcon name="check_circle" size={16} className="text-emerald-500" />
-                                <span>Tìm thấy <strong>{parsedPreviewList.length}</strong> câu hỏi</span>
+                                <MatIcon
+                                  name="check_circle"
+                                  size={16}
+                                  className="text-emerald-500"
+                                />
+                                <span>
+                                  Tìm thấy <strong>{parsedPreviewList.length}</strong> câu hỏi
+                                </span>
                               </span>
                               <div className="flex items-center gap-2">
                                 <button
@@ -1373,7 +1461,10 @@ Barem chấm điểm:
                             </span>
                           </div>
                           <span className="text-[11px] text-slate-500 block truncate">
-                            {assignedManager.email} {assignedManager.department_name ? `• ${assignedManager.department_name}` : ''}
+                            {assignedManager.email}{' '}
+                            {assignedManager.department_name
+                              ? `• ${assignedManager.department_name}`
+                              : ''}
                           </span>
                         </div>
                       </div>
@@ -1420,14 +1511,17 @@ Barem chấm điểm:
                 <div className="bg-white dark:bg-slate-900 rounded-2xl p-4.5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3.5">
                   {/* Company Info Header */}
                   <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-                    <CompanyLogo orgName={orgName} logoUrl={orgLogo} size={42} className="shadow-2xs" />
+                    <CompanyLogo
+                      orgName={orgName}
+                      logoUrl={orgLogo}
+                      size={42}
+                      className="shadow-2xs"
+                    />
                     <div className="min-w-0 flex-1">
                       <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
                         {orgName}
                       </h4>
-                      <p className="text-[10.5px] text-slate-500 truncate">
-                        {orgTagline}
-                      </p>
+                      <p className="text-[10.5px] text-slate-500 truncate">{orgTagline}</p>
                       <span className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
                         <MatIcon name="place" size={12} className="text-slate-400" />
                         <span className="truncate">{location || 'Chưa nhập địa điểm'}</span>
@@ -1442,7 +1536,10 @@ Barem chấm điểm:
                     </h3>
                     <div className="flex items-center gap-1.5 mt-1">
                       <span className="w-5 h-5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                        <MatIcon name={getDepartmentIcon(currentDept || { name: title })} size={13} />
+                        <MatIcon
+                          name={getDepartmentIcon(currentDept || { name: title })}
+                          size={13}
+                        />
                       </span>
                       <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
                         {currentDept?.name || 'Phòng Ban Chung'}
@@ -1533,7 +1630,8 @@ Barem chấm điểm:
                   <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                     <span className="text-[10px] text-slate-400 block">Trắc nghiệm / TL</span>
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block mt-0.5">
-                      {questions.filter((q) => q.type === 'MULTIPLE_CHOICE').length} / {questions.filter((q) => q.type === 'ESSAY').length}
+                      {questions.filter((q) => q.type === 'MULTIPLE_CHOICE').length} /{' '}
+                      {questions.filter((q) => q.type === 'ESSAY').length}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
@@ -1548,7 +1646,11 @@ Barem chấm điểm:
                 <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
                   {questions.length === 0 ? (
                     <div className="py-12 text-center text-slate-400 text-xs italic bg-white dark:bg-slate-900 p-4 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
-                      <MatIcon name="quiz" size={32} className="mx-auto text-slate-300 dark:text-slate-700 mb-1" />
+                      <MatIcon
+                        name="quiz"
+                        size={32}
+                        className="mx-auto text-slate-300 dark:text-slate-700 mb-1"
+                      />
                       <span>Chưa có câu hỏi nào. Hãy nhập tay ở bên trái hoặc import file!</span>
                     </div>
                   ) : (
@@ -1556,7 +1658,10 @@ Barem chấm điểm:
                       const opts = Array.isArray(q.options) ? q.options : [];
                       const isEssay = q.type === 'ESSAY';
                       const corrIdx = Number(q.correct_option);
-                      const corrOptText = !isEssay && !isNaN(corrIdx) && opts[corrIdx] ? opts[corrIdx] : String(q.correct_option || 'A');
+                      const corrOptText =
+                        !isEssay && !isNaN(corrIdx) && opts[corrIdx]
+                          ? opts[corrIdx]
+                          : String(q.correct_option || 'A');
 
                       return (
                         <div
@@ -1577,7 +1682,10 @@ Barem chấm điểm:
                               >
                                 {isEssay ? 'Tự luận' : 'Trắc nghiệm'}
                               </span>
-                              <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700" title="Chỉnh sửa số điểm câu này">
+                              <div
+                                className="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700"
+                                title="Chỉnh sửa số điểm câu này"
+                              >
                                 <input
                                   type="number"
                                   min={1}
@@ -1586,12 +1694,16 @@ Barem chấm điểm:
                                   onChange={(e) => {
                                     const val = parseInt(e.target.value) || 0;
                                     setQuestions((prev) =>
-                                      prev.map((item, i) => (i === idx ? { ...item, points: val } : item))
+                                      prev.map((item, i) =>
+                                        i === idx ? { ...item, points: val } : item
+                                      )
                                     );
                                   }}
                                   className="w-8 text-[10px] font-black text-center bg-transparent border-0 text-purple-700 dark:text-purple-300 focus:outline-hidden"
                                 />
-                                <span className="text-[9px] font-bold text-slate-400 pr-0.5">đ</span>
+                                <span className="text-[9px] font-bold text-slate-400 pr-0.5">
+                                  đ
+                                </span>
                               </div>
                               <button
                                 type="button"
@@ -1610,7 +1722,8 @@ Barem chấm điểm:
                               {opts.map((opt, oIdx) => {
                                 const isCorrect =
                                   String(q.correct_option) === String(oIdx) ||
-                                  String(q.correct_option).toLowerCase() === String.fromCharCode(65 + oIdx).toLowerCase();
+                                  String(q.correct_option).toLowerCase() ===
+                                    String.fromCharCode(65 + oIdx).toLowerCase();
                                 return (
                                   <div
                                     key={oIdx}
@@ -1636,7 +1749,9 @@ Barem chấm điểm:
                           {isEssay && (
                             <div className="p-2 rounded-lg bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200/50 dark:border-purple-800/50 text-[10.5px] text-purple-900 dark:text-purple-200 space-y-0.5">
                               <strong>Barem / Tiêu chuẩn AI chấm:</strong>
-                              <p className="italic leading-relaxed whitespace-pre-wrap">{q.rubric || 'Chưa cấu hình barem.'}</p>
+                              <p className="italic leading-relaxed whitespace-pre-wrap">
+                                {q.rubric || 'Chưa cấu hình barem.'}
+                              </p>
                             </div>
                           )}
                         </div>
@@ -1679,7 +1794,8 @@ Barem chấm điểm:
                         Phòng Phỏng Vấn: {title || 'Vị trí công việc'}
                       </p>
                       <p className="text-[10px] text-slate-400">
-                        Host: {assignedManager?.full_name || 'Quản lý'} • Thời lượng: {interviewDuration}p
+                        Host: {assignedManager?.full_name || 'Quản lý'} • Thời lượng:{' '}
+                        {interviewDuration}p
                       </p>
                     </div>
 
@@ -1699,7 +1815,8 @@ Barem chấm điểm:
                         {assignedManager?.full_name || 'Quản lý phỏng vấn'}
                       </span>
                       <span className="text-[11px] text-slate-500 block truncate">
-                        {assignedManager?.email || 'manager@axiom.com'} • {assignedManager?.role || 'MANAGER'}
+                        {assignedManager?.email || 'manager@axiom.com'} •{' '}
+                        {assignedManager?.role || 'MANAGER'}
                       </span>
                     </div>
                   </div>

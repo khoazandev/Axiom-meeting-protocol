@@ -34,11 +34,11 @@
 
 ## 3. Nhật ký Quyết định (Decision Log)
 
-| Quyết định | Phương án đã cân nhắc | Lý do lựa chọn |
-| :--- | :--- | :--- |
-| **Phạm vi xử lý** | 1. Chuẩn hóa toàn diện `MeetingDetailsModal`<br>2. Chỉ vá nhanh lỗi `.map()`<br>3. Đổi schema Backend API | Giữ tương thích ngược 100% với Backend hiện tại, đồng thời bổ sung hiển thị `key_points` và dữ liệu từ `/decisions`. |
-| **Xử lý dữ liệu Phỏng vấn** | 1. Tự động nhận diện JSON phỏng vấn và hiển thị thẻ Scorecard<br>2. Ép thành dòng text thường<br>3. Ẩn hoàn toàn | Tránh in chuỗi JSON thô ra giao diện người dùng và làm nổi bật kết quả chấm điểm AI. |
-| **Kiến trúc triển khai** | 1. Chuẩn hóa gọn trong `MeetingDetailsModal.tsx`<br>2. Tạo `summaryParser.ts` dùng chung<br>3. Thêm computed fields ở Backend | Tuân thủ nguyên tắc YAGNI, rủi ro thấp nhất, cô lập thay đổi trong đúng component đang gặp lỗi. |
+| Quyết định                  | Phương án đã cân nhắc                                                                                                         | Lý do lựa chọn                                                                                                       |
+| :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **Phạm vi xử lý**           | 1. Chuẩn hóa toàn diện `MeetingDetailsModal`<br>2. Chỉ vá nhanh lỗi `.map()`<br>3. Đổi schema Backend API                     | Giữ tương thích ngược 100% với Backend hiện tại, đồng thời bổ sung hiển thị `key_points` và dữ liệu từ `/decisions`. |
+| **Xử lý dữ liệu Phỏng vấn** | 1. Tự động nhận diện JSON phỏng vấn và hiển thị thẻ Scorecard<br>2. Ép thành dòng text thường<br>3. Ẩn hoàn toàn              | Tránh in chuỗi JSON thô ra giao diện người dùng và làm nổi bật kết quả chấm điểm AI.                                 |
+| **Kiến trúc triển khai**    | 1. Chuẩn hóa gọn trong `MeetingDetailsModal.tsx`<br>2. Tạo `summaryParser.ts` dùng chung<br>3. Thêm computed fields ở Backend | Tuân thủ nguyên tắc YAGNI, rủi ro thấp nhất, cô lập thay đổi trong đúng component đang gặp lỗi.                      |
 
 ---
 
@@ -69,6 +69,7 @@ interface ParsedDecisionsResult {
 ```
 
 - **`parseSummaryDecisions(rawDecisions: unknown): ParsedDecisionsResult`**:
+
   - Kiểm tra giá trị rỗng (`null`, `undefined`, `""`).
   - Nếu là chuỗi JSON (`{...}` hoặc `[...]`): bọc `JSON.parse` trong `try/catch`. Nếu là object chứa `overall_score` / `grade` / `recommendation`, trả về `interviewScore`. Nếu là mảng, trích xuất chuỗi từ từng phần tử.
   - Nếu là mảng JS: chuẩn hóa từng phần tử về chuỗi.
@@ -81,6 +82,7 @@ interface ParsedDecisionsResult {
 ### 4.2. Luồng tải dữ liệu (`loadData`)
 
 Khi `activeTab === 'summary'`:
+
 - Thực thi `Promise.allSettled([fetch('/api/v1/meetings/${meetingId}/summary'), fetch('/api/v1/meetings/${meetingId}/decisions')])`.
 - Cập nhật `summary` và `structuredDecisions` độc lập nhau.
 

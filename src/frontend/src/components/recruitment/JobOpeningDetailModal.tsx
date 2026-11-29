@@ -94,13 +94,15 @@ export function JobOpeningDetailModal({
               <MatIcon name={deptIconName} size={15} className="text-blue-400 shrink-0" />
               <span>{departmentName || 'Bộ Phận Chuyên Môn'}</span>
             </span>
-            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-md shadow-2xs border ${
-              opening.status === 'ACTIVE'
-                ? 'bg-emerald-950/80 text-emerald-200 border-emerald-500/40'
-                : opening.status === 'PAUSED'
-                  ? 'bg-amber-950/80 text-amber-200 border-amber-500/40'
-                  : 'bg-slate-900/80 text-slate-200 border-slate-700/60'
-            }`}>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-md shadow-2xs border ${
+                opening.status === 'ACTIVE'
+                  ? 'bg-emerald-950/80 text-emerald-200 border-emerald-500/40'
+                  : opening.status === 'PAUSED'
+                    ? 'bg-amber-950/80 text-amber-200 border-amber-500/40'
+                    : 'bg-slate-900/80 text-slate-200 border-slate-700/60'
+              }`}
+            >
               <span className="w-1.5 h-1.5 rounded-full bg-current" />
               <span>{statusLabel}</span>
             </span>
@@ -171,9 +173,7 @@ export function JobOpeningDetailModal({
                 <MatIcon name="military_tech" size={14} className="text-amber-500" />
                 <span>Cấp bậc</span>
               </div>
-              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                {displayLevel}
-              </p>
+              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{displayLevel}</p>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60">
@@ -201,7 +201,10 @@ export function JobOpeningDetailModal({
                 <MatIcon name="location_on" size={14} className="text-rose-500" />
                 <span>Địa điểm</span>
               </div>
-              <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate" title={displayLocation}>
+              <p
+                className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate"
+                title={displayLocation}
+              >
                 {displayLocation}
               </p>
             </div>
@@ -302,7 +305,8 @@ export function JobOpeningDetailModal({
           )}
 
           {/* Assessment Test Info (if applicable) */}
-          {(opening.requires_assessment || (parsedMeta?.questions_count && parsedMeta.questions_count > 0)) && (
+          {(opening.requires_assessment ||
+            (parsedMeta?.questions_count && parsedMeta.questions_count > 0)) && (
             <div className="p-4 rounded-2xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/60 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-blue-600/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
@@ -313,8 +317,12 @@ export function JobOpeningDetailModal({
                     Bài Test Năng Lực Đầu Vào
                   </h4>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {parsedMeta?.questions_count ? `${parsedMeta.questions_count} câu hỏi đánh giá` : 'Đề thi trắc nghiệm & tự luận'}
-                    {parsedMeta?.passing_score ? ` • Điểm chuẩn đạt: ${parsedMeta.passing_score}%` : ''}
+                    {parsedMeta?.questions_count
+                      ? `${parsedMeta.questions_count} câu hỏi đánh giá`
+                      : 'Đề thi trắc nghiệm & tự luận'}
+                    {parsedMeta?.passing_score
+                      ? ` • Điểm chuẩn đạt: ${parsedMeta.passing_score}%`
+                      : ''}
                   </p>
                 </div>
               </div>

@@ -17,7 +17,13 @@ import {
   IssueOnboardingResponse,
   UserResume,
 } from '@/lib/recruitment-api';
-import { OrgMemberDetail, Department, organizationApi, organizationAdminApi, departmentAdminApi } from '@/lib/api';
+import {
+  OrgMemberDetail,
+  Department,
+  organizationApi,
+  organizationAdminApi,
+  departmentAdminApi,
+} from '@/lib/api';
 import { getDepartmentIcon } from '@/lib/departmentIcons';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { CompanyLogo } from '@/lib/companyLogos';
@@ -72,24 +78,14 @@ const STAGE_COLUMNS: {
   {
     id: 'col-owner',
     title: '5. Phê Duyệt Tuyển Dụng',
-    stages: [
-      'OWNER_APPROVAL_PENDING',
-      'APPROVED',
-      'ONBOARDING_INVITED',
-      'HIRED',
-    ],
+    stages: ['OWNER_APPROVAL_PENDING', 'APPROVED', 'ONBOARDING_INVITED', 'HIRED'],
     color: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300',
     icon: 'verified',
   },
   {
     id: 'col-rejected',
     title: '6. Không Đạt / Rớt',
-    stages: [
-      'REJECTED',
-      'WITHDRAWN',
-      'EXPIRED',
-      'CANCELLED',
-    ],
+    stages: ['REJECTED', 'WITHDRAWN', 'EXPIRED', 'CANCELLED'],
     color: 'border-rose-500/30 bg-rose-500/5 text-rose-700 dark:text-rose-300',
     icon: 'cancel',
   },
@@ -206,7 +202,9 @@ export function RecruitmentTab({
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [quickSelectMemberId, setQuickSelectMemberId] = useState<string>('');
   const [managerSearchQuery, setManagerSearchQuery] = useState<string>('');
-  const [managerRoleFilter, setManagerRoleFilter] = useState<'ALL' | 'MANAGER' | 'ADMIN' | 'MEMBER'>('ALL');
+  const [managerRoleFilter, setManagerRoleFilter] = useState<
+    'ALL' | 'MANAGER' | 'ADMIN' | 'MEMBER'
+  >('ALL');
 
   // Departments State with proactive fallback fetch to avoid empty departments list
   const [availableDepartments, setAvailableDepartments] = useState<Department[]>(departments || []);
@@ -500,10 +498,14 @@ export function RecruitmentTab({
     if (selectedStageFilter !== 'ALL' && app.stage !== selectedStageFilter) return false;
     if (resumeSearchQuery.trim()) {
       const q = resumeSearchQuery.toLowerCase();
-      const name = app.candidate?.full_name?.toLowerCase() || (app as any).candidate_name?.toLowerCase() || '';
-      const email = app.candidate?.email?.toLowerCase() || (app as any).candidate_email?.toLowerCase() || '';
-      const phone = app.candidate?.phone?.toLowerCase() || (app as any).candidate_phone?.toLowerCase() || '';
-      const job = app.opening?.title?.toLowerCase() || (app as any).opening_title?.toLowerCase() || '';
+      const name =
+        app.candidate?.full_name?.toLowerCase() || (app as any).candidate_name?.toLowerCase() || '';
+      const email =
+        app.candidate?.email?.toLowerCase() || (app as any).candidate_email?.toLowerCase() || '';
+      const phone =
+        app.candidate?.phone?.toLowerCase() || (app as any).candidate_phone?.toLowerCase() || '';
+      const job =
+        app.opening?.title?.toLowerCase() || (app as any).opening_title?.toLowerCase() || '';
       if (!name.includes(q) && !email.includes(q) && !phone.includes(q) && !job.includes(q)) {
         return false;
       }
@@ -558,9 +560,7 @@ export function RecruitmentTab({
     const nextStage: RecruitmentStage = targetCol.stages[0];
 
     // Optimistic UI update
-    setApplications((prev) =>
-      prev.map((a) => (a.id === appId ? { ...a, stage: nextStage } : a))
-    );
+    setApplications((prev) => prev.map((a) => (a.id === appId ? { ...a, stage: nextStage } : a)));
     if (selectedApp?.id === appId) {
       setSelectedApp((prev) => (prev ? { ...prev, stage: nextStage } : null));
     }
@@ -599,7 +599,9 @@ export function RecruitmentTab({
   const handleOwnerApprove = async () => {
     if (!selectedApp) return;
     const appId = selectedApp.id;
-    setApplications((prev) => prev.map((a) => (a.id === appId ? { ...a, stage: 'APPROVED' as RecruitmentStage } : a)));
+    setApplications((prev) =>
+      prev.map((a) => (a.id === appId ? { ...a, stage: 'APPROVED' as RecruitmentStage } : a))
+    );
     setSelectedApp((prev) => (prev ? { ...prev, stage: 'APPROVED' as RecruitmentStage } : null));
 
     setActionLoading(true);
@@ -628,7 +630,9 @@ export function RecruitmentTab({
       return;
     }
     const appId = selectedApp.id;
-    setApplications((prev) => prev.map((a) => (a.id === appId ? { ...a, stage: 'REJECTED' as RecruitmentStage } : a)));
+    setApplications((prev) =>
+      prev.map((a) => (a.id === appId ? { ...a, stage: 'REJECTED' as RecruitmentStage } : a))
+    );
     setSelectedApp((prev) => (prev ? { ...prev, stage: 'REJECTED' as RecruitmentStage } : null));
 
     setActionLoading(true);
@@ -655,8 +659,11 @@ export function RecruitmentTab({
   const handleGeneralReject = async (customReason?: string) => {
     if (!selectedApp) return;
     const appId = selectedApp.id;
-    const finalReason = (customReason !== undefined ? customReason : generalRejectReason).trim() || undefined;
-    setApplications((prev) => prev.map((a) => (a.id === appId ? { ...a, stage: 'REJECTED' as RecruitmentStage } : a)));
+    const finalReason =
+      (customReason !== undefined ? customReason : generalRejectReason).trim() || undefined;
+    setApplications((prev) =>
+      prev.map((a) => (a.id === appId ? { ...a, stage: 'REJECTED' as RecruitmentStage } : a))
+    );
     setSelectedApp((prev) => (prev ? { ...prev, stage: 'REJECTED' as RecruitmentStage } : null));
 
     setActionLoading(true);
@@ -782,7 +789,6 @@ export function RecruitmentTab({
 
   // Note: Detailed candidate inspection and CV viewing is handled by CandidateSplitDossierModal
 
-
   return (
     <div className="space-y-6">
       {/* ── Top Header & Sub-Tab Navigation Bar ── */}
@@ -805,7 +811,8 @@ export function RecruitmentTab({
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-md sm:max-w-xl">
-                {companyForm.tagline || 'Quản lý thông tin doanh nghiệp, tin tuyển dụng, kho CV và quy trình phê duyệt Onboarding'}
+                {companyForm.tagline ||
+                  'Quản lý thông tin doanh nghiệp, tin tuyển dụng, kho CV và quy trình phê duyệt Onboarding'}
               </p>
             </div>
           </div>
@@ -907,7 +914,8 @@ export function RecruitmentTab({
                 Cấu Hình Nhận Diện Doanh Nghiệp & Hình Ảnh
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Owner có thể trực tiếp cập nhật thông tin doanh nghiệp, tải Logo và Ảnh bìa (Cover Banner). Thông tin này sẽ hiển thị trực quan cho ứng viên khi xem tin tuyển dụng.
+                Owner có thể trực tiếp cập nhật thông tin doanh nghiệp, tải Logo và Ảnh bìa (Cover
+                Banner). Thông tin này sẽ hiển thị trực quan cho ứng viên khi xem tin tuyển dụng.
               </p>
             </div>
 
@@ -1023,7 +1031,11 @@ export function RecruitmentTab({
                     </>
                   ) : (
                     <div className="text-center p-4">
-                      <MatIcon name="add_photo_alternate" size={26} className="text-slate-400 mx-auto mb-1" />
+                      <MatIcon
+                        name="add_photo_alternate"
+                        size={26}
+                        className="text-slate-400 mx-auto mb-1"
+                      />
                       <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
                         Chưa có ảnh bìa thương hiệu
                       </span>
@@ -1157,7 +1169,9 @@ export function RecruitmentTab({
                   <input
                     type="text"
                     value={companyForm.headquarters}
-                    onChange={(e) => setCompanyForm({ ...companyForm, headquarters: e.target.value })}
+                    onChange={(e) =>
+                      setCompanyForm({ ...companyForm, headquarters: e.target.value })
+                    }
                     placeholder="Keangnam Landmark 72, Hà Nội"
                     className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-slate-900 dark:text-white"
                   />
@@ -1242,7 +1256,6 @@ export function RecruitmentTab({
 
                 {/* Info Container */}
                 <div className="p-5 pt-3 relative space-y-3.5">
-
                   <div>
                     <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
                       {companyForm.name || 'Tên Công Ty'}
@@ -1263,7 +1276,9 @@ export function RecruitmentTab({
                     </div>
                     <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                       <MatIcon name="location_on" size={14} className="text-slate-400" />
-                      <span className="truncate">{companyForm.headquarters || 'Chưa cập nhật'}</span>
+                      <span className="truncate">
+                        {companyForm.headquarters || 'Chưa cập nhật'}
+                      </span>
                     </div>
                     <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                       <MatIcon name="language" size={14} className="text-slate-400" />
@@ -1284,7 +1299,8 @@ export function RecruitmentTab({
                   Lưu trữ trực tiếp & Đồng bộ máy chủ
                 </span>
                 <p className="text-[11px] text-blue-700/90 dark:text-blue-300/80">
-                  Ảnh logo và banner được lưu trực tiếp vào cơ sở dữ liệu hệ thống, ứng viên nộp hồ sơ sẽ xem được toàn bộ thông tin này trên cổng tìm việc.
+                  Ảnh logo và banner được lưu trực tiếp vào cơ sở dữ liệu hệ thống, ứng viên nộp hồ
+                  sơ sẽ xem được toàn bộ thông tin này trên cổng tìm việc.
                 </p>
               </div>
             </div>
@@ -1306,7 +1322,9 @@ export function RecruitmentTab({
               </span>
             </div>
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
-              <span className="text-xs font-semibold text-emerald-600 block">Đang Tuyển (Active)</span>
+              <span className="text-xs font-semibold text-emerald-600 block">
+                Đang Tuyển (Active)
+              </span>
               <span className="text-2xl font-black text-emerald-600 mt-1 block">
                 {openings.filter((o) => o.status === 'ACTIVE').length}
               </span>
@@ -1318,7 +1336,9 @@ export function RecruitmentTab({
               </span>
             </div>
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
-              <span className="text-xs font-semibold text-blue-600 block">Tổng Hồ Sơ Ứng Tuyển</span>
+              <span className="text-xs font-semibold text-blue-600 block">
+                Tổng Hồ Sơ Ứng Tuyển
+              </span>
               <span className="text-2xl font-black text-blue-600 mt-1 block">
                 {applications.length}
               </span>
@@ -1334,7 +1354,8 @@ export function RecruitmentTab({
                   <span>Danh Sách Vị Trí Tuyển Dụng & Trạng Thái</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Quản lý các vị trí tuyển dụng, xem chi tiết đãi ngộ hoặc chuyển vào thùng rác để xóa.
+                  Quản lý các vị trí tuyển dụng, xem chi tiết đãi ngộ hoặc chuyển vào thùng rác để
+                  xóa.
                 </p>
               </div>
 
@@ -1387,9 +1408,12 @@ export function RecruitmentTab({
                   <MatIcon name="work_outline" size={28} />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">Chưa có vị trí tuyển dụng nào</h4>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Chưa có vị trí tuyển dụng nào
+                  </h4>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-                    Hãy tạo vị trí tuyển dụng đầu tiên với bài test đánh giá và tự động hóa lịch phỏng vấn.
+                    Hãy tạo vị trí tuyển dụng đầu tiên với bài test đánh giá và tự động hóa lịch
+                    phỏng vấn.
                   </p>
                 </div>
                 <button
@@ -1408,7 +1432,12 @@ export function RecruitmentTab({
                   const isDragging = draggedOpeningId === op.id;
 
                   // Fallback metadata parsing
-                  let parsedMeta: { level?: string; work_type?: string; salary_range?: string; location?: string } | null = null;
+                  let parsedMeta: {
+                    level?: string;
+                    work_type?: string;
+                    salary_range?: string;
+                    location?: string;
+                  } | null = null;
                   if (op.competency_rubric_json) {
                     try {
                       parsedMeta = JSON.parse(op.competency_rubric_json);
@@ -1465,7 +1494,11 @@ export function RecruitmentTab({
                                 )
                               }
                               options={[
-                                { value: 'ACTIVE', label: 'Đang tuyển', triggerLabel: 'Đang tuyển' },
+                                {
+                                  value: 'ACTIVE',
+                                  label: 'Đang tuyển',
+                                  triggerLabel: 'Đang tuyển',
+                                },
                                 { value: 'PAUSED', label: 'Tạm dừng', triggerLabel: 'Tạm dừng' },
                                 { value: 'CLOSED', label: 'Đã đóng', triggerLabel: 'Đã đóng' },
                                 { value: 'DRAFT', label: 'Bản nháp', triggerLabel: 'Bản nháp' },
@@ -1487,7 +1520,11 @@ export function RecruitmentTab({
                           </h4>
                           {opLoc && (
                             <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                              <MatIcon name="location_on" size={13} className="text-slate-400 shrink-0" />
+                              <MatIcon
+                                name="location_on"
+                                size={13}
+                                className="text-slate-400 shrink-0"
+                              />
                               <span className="truncate">{opLoc}</span>
                             </p>
                           )}
@@ -1521,7 +1558,9 @@ export function RecruitmentTab({
                         {/* Description & Requirements with More/Less Toggle */}
                         {op.description && (
                           <div className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                            <p className={expandedOpeningIds[`desc_${op.id}`] ? '' : 'line-clamp-2'}>
+                            <p
+                              className={expandedOpeningIds[`desc_${op.id}`] ? '' : 'line-clamp-2'}
+                            >
                               {op.description}
                             </p>
                             {op.description.length > 90 && (
@@ -1536,8 +1575,17 @@ export function RecruitmentTab({
                                 }}
                                 className="text-[10.5px] font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 mt-0.5 cursor-pointer inline-flex items-center gap-0.5"
                               >
-                                <span>{expandedOpeningIds[`desc_${op.id}`] ? 'Thu gọn' : '... Xem thêm'}</span>
-                                <MatIcon name={expandedOpeningIds[`desc_${op.id}`] ? 'expand_less' : 'expand_more'} size={13} />
+                                <span>
+                                  {expandedOpeningIds[`desc_${op.id}`] ? 'Thu gọn' : '... Xem thêm'}
+                                </span>
+                                <MatIcon
+                                  name={
+                                    expandedOpeningIds[`desc_${op.id}`]
+                                      ? 'expand_less'
+                                      : 'expand_more'
+                                  }
+                                  size={13}
+                                />
                               </button>
                             )}
                           </div>
@@ -1545,8 +1593,12 @@ export function RecruitmentTab({
 
                         {op.requirements && (
                           <div className="text-[11px] text-slate-500 bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                            <div className={expandedOpeningIds[`req_${op.id}`] ? '' : 'line-clamp-2'}>
-                              <strong className="text-slate-700 dark:text-slate-300">Yêu cầu:</strong>{' '}
+                            <div
+                              className={expandedOpeningIds[`req_${op.id}`] ? '' : 'line-clamp-2'}
+                            >
+                              <strong className="text-slate-700 dark:text-slate-300">
+                                Yêu cầu:
+                              </strong>{' '}
                               {op.requirements}
                             </div>
                             {op.requirements.length > 80 && (
@@ -1561,8 +1613,17 @@ export function RecruitmentTab({
                                 }}
                                 className="text-[10.5px] font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 mt-1 cursor-pointer inline-flex items-center gap-0.5"
                               >
-                                <span>{expandedOpeningIds[`req_${op.id}`] ? 'Thu gọn' : '... Xem thêm'}</span>
-                                <MatIcon name={expandedOpeningIds[`req_${op.id}`] ? 'expand_less' : 'expand_more'} size={13} />
+                                <span>
+                                  {expandedOpeningIds[`req_${op.id}`] ? 'Thu gọn' : '... Xem thêm'}
+                                </span>
+                                <MatIcon
+                                  name={
+                                    expandedOpeningIds[`req_${op.id}`]
+                                      ? 'expand_less'
+                                      : 'expand_more'
+                                  }
+                                  size={13}
+                                />
                               </button>
                             )}
                           </div>
@@ -1701,12 +1762,15 @@ export function RecruitmentTab({
                     </span>
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Lưu trữ tập trung và độc lập: Hồ sơ CV, Kết quả kiểm tra đầu vào (Trắc nghiệm + AI chấm tự luận) và Bảng điểm phỏng vấn AI.
+                    Lưu trữ tập trung và độc lập: Hồ sơ CV, Kết quả kiểm tra đầu vào (Trắc nghiệm +
+                    AI chấm tự luận) và Bảng điểm phỏng vấn AI.
                   </p>
                 </div>
               </div>
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Tổng cộng: <strong className="text-slate-900 dark:text-white">{searchedApps.length}</strong> ứng viên
+                Tổng cộng:{' '}
+                <strong className="text-slate-900 dark:text-white">{searchedApps.length}</strong>{' '}
+                ứng viên
               </span>
             </div>
 
@@ -1719,37 +1783,54 @@ export function RecruitmentTab({
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {searchedApps.map((app) => {
                   const stageMeta = STAGE_LABELS[app.stage];
-                  const rawCandName = app.candidate?.full_name || (app as any).candidate_name || 'Ứng viên';
-                  const candName = rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
-                  const opTitle = app.opening?.title || (app as any).opening_title || 'Vị trí tuyển dụng';
-                  const candEmail = app.candidate?.email || (app as any).candidate_email || 'Chưa có email';
-                  const candPhone = app.candidate?.phone || (app as any).candidate_phone || 'Chưa có SĐT';
+                  const rawCandName =
+                    app.candidate?.full_name || (app as any).candidate_name || 'Ứng viên';
+                  const candName =
+                    rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
+                  const opTitle =
+                    app.opening?.title || (app as any).opening_title || 'Vị trí tuyển dụng';
+                  const candEmail =
+                    app.candidate?.email || (app as any).candidate_email || 'Chưa có email';
+                  const candPhone =
+                    app.candidate?.phone || (app as any).candidate_phone || 'Chưa có SĐT';
                   const candCvUrl = app.candidate?.cv_url || (app as any).candidate_cv_url || '';
                   const candNotes = app.candidate?.notes || (app as any).candidate_notes || '';
                   const hasCanvaCv = candCvUrl && candCvUrl.startsWith('resume://');
 
                   // Extract latest assessment attempt info
-                  const latestAttempt = app.assessment_attempts?.[app.assessment_attempts.length - 1];
-                  const hasTestSubmitted = Boolean(latestAttempt && latestAttempt.status === 'SUBMITTED');
+                  const latestAttempt =
+                    app.assessment_attempts?.[app.assessment_attempts.length - 1];
+                  const hasTestSubmitted = Boolean(
+                    latestAttempt && latestAttempt.status === 'SUBMITTED'
+                  );
                   let hasAiEssayEval = false;
                   try {
                     if (latestAttempt?.answers_json) {
                       const aJson = JSON.parse(latestAttempt.answers_json);
-                      hasAiEssayEval = Boolean(aJson._ai_essay_evaluations && Object.keys(aJson._ai_essay_evaluations).length > 0);
+                      hasAiEssayEval = Boolean(
+                        aJson._ai_essay_evaluations &&
+                          Object.keys(aJson._ai_essay_evaluations).length > 0
+                      );
                     }
                   } catch {
                     // Ignore JSON parse errors
                   }
 
-                  const completedInterview = app.interview_sessions?.find((s) => s.status === 'COMPLETED');
-                  const latestInterview = app.interview_sessions?.[app.interview_sessions.length - 1];
+                  const completedInterview = app.interview_sessions?.find(
+                    (s) => s.status === 'COMPLETED'
+                  );
+                  const latestInterview =
+                    app.interview_sessions?.[app.interview_sessions.length - 1];
                   const latestAi = app.ai_evaluations?.[app.ai_evaluations.length - 1];
 
                   // Passing score & test status determination
                   const passingScore = 70;
-                  const isNoTestRequired = !latestAttempt && (app.opening?.requires_assessment === false || !app.opening);
-                  const isTestPassed = hasTestSubmitted && (latestAttempt?.score ?? 0) >= passingScore;
-                  const isTestFailed = hasTestSubmitted && (latestAttempt?.score ?? 0) < passingScore;
+                  const isNoTestRequired =
+                    !latestAttempt && (app.opening?.requires_assessment === false || !app.opening);
+                  const isTestPassed =
+                    hasTestSubmitted && (latestAttempt?.score ?? 0) >= passingScore;
+                  const isTestFailed =
+                    hasTestSubmitted && (latestAttempt?.score ?? 0) < passingScore;
 
                   // Resolve designated interviewer host name and role (Owner or Manager)
                   let interviewerName = 'Chưa chỉ định';
@@ -1783,9 +1864,14 @@ export function RecruitmentTab({
                                 {candName}
                               </h4>
                               <div className="flex items-center gap-1.5 mt-0.5">
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 max-w-[210px] truncate" title={opTitle}>
+                                <span
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 max-w-[210px] truncate"
+                                  title={opTitle}
+                                >
                                   <MatIcon
-                                    name={getDepartmentIcon(app.opening?.department || { name: opTitle })}
+                                    name={getDepartmentIcon(
+                                      app.opening?.department || { name: opTitle }
+                                    )}
                                     size={12}
                                     className="shrink-0 text-blue-600 dark:text-blue-400"
                                   />
@@ -1803,11 +1889,17 @@ export function RecruitmentTab({
 
                         {/* Contact details */}
                         <div className="grid grid-cols-2 gap-2 py-2 px-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 text-[11px] mb-3">
-                          <div className="flex items-center gap-1.5 min-w-0 text-slate-600 dark:text-slate-300" title={candEmail}>
+                          <div
+                            className="flex items-center gap-1.5 min-w-0 text-slate-600 dark:text-slate-300"
+                            title={candEmail}
+                          >
                             <MatIcon name="mail" size={13} className="shrink-0 text-slate-400" />
                             <span className="truncate">{candEmail}</span>
                           </div>
-                          <div className="flex items-center gap-1.5 min-w-0 text-slate-600 dark:text-slate-300" title={candPhone}>
+                          <div
+                            className="flex items-center gap-1.5 min-w-0 text-slate-600 dark:text-slate-300"
+                            title={candPhone}
+                          >
                             <MatIcon name="call" size={13} className="shrink-0 text-slate-400" />
                             <span className="truncate">{candPhone}</span>
                           </div>
@@ -1850,9 +1942,16 @@ export function RecruitmentTab({
                               )}
                             </div>
                             <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
-                              <span>{isNoTestRequired ? 'Vị trí không yêu cầu bài kiểm tra' : `Điểm sàn chuẩn: ≥${passingScore}%`}</span>
+                              <span>
+                                {isNoTestRequired
+                                  ? 'Vị trí không yêu cầu bài kiểm tra'
+                                  : `Điểm sàn chuẩn: ≥${passingScore}%`}
+                              </span>
                               {hasAiEssayEval && (
-                                <span className="text-purple-600 dark:text-purple-400 font-semibold flex items-center gap-0.5" title="AI Ollama chấm tự luận">
+                                <span
+                                  className="text-purple-600 dark:text-purple-400 font-semibold flex items-center gap-0.5"
+                                  title="AI Ollama chấm tự luận"
+                                >
                                   <MatIcon name="psychology" size={12} /> AI chấm tự luận
                                 </span>
                               )}
@@ -1867,7 +1966,11 @@ export function RecruitmentTab({
                                 2. Hồ Sơ CV Ứng Viên
                               </span>
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                                {hasCanvaCv ? 'Axiom Studio CV' : candCvUrl ? 'CV Ngoài' : 'Chưa có CV'}
+                                {hasCanvaCv
+                                  ? 'Axiom Studio CV'
+                                  : candCvUrl
+                                    ? 'CV Ngoài'
+                                    : 'Chưa có CV'}
                               </span>
                             </div>
 
@@ -1905,14 +2008,28 @@ export function RecruitmentTab({
                               {/* Contact metadata chips */}
                               <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
                                 {candEmail && (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 truncate max-w-[140px]" title={candEmail}>
-                                    <MatIcon name="mail" size={11} className="shrink-0 text-slate-400" />
+                                  <span
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 truncate max-w-[140px]"
+                                    title={candEmail}
+                                  >
+                                    <MatIcon
+                                      name="mail"
+                                      size={11}
+                                      className="shrink-0 text-slate-400"
+                                    />
                                     <span className="truncate">{candEmail}</span>
                                   </span>
                                 )}
                                 {candPhone && (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 truncate" title={candPhone}>
-                                    <MatIcon name="call" size={11} className="shrink-0 text-slate-400" />
+                                  <span
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 truncate"
+                                    title={candPhone}
+                                  >
+                                    <MatIcon
+                                      name="call"
+                                      size={11}
+                                      className="shrink-0 text-slate-400"
+                                    />
                                     <span>{candPhone}</span>
                                   </span>
                                 )}
@@ -1925,7 +2042,11 @@ export function RecruitmentTab({
                                 </div>
                               ) : (
                                 <div className="text-[10px] text-slate-400 flex items-center gap-1">
-                                  <MatIcon name="check_circle" size={11} className="text-emerald-500" />
+                                  <MatIcon
+                                    name="check_circle"
+                                    size={11}
+                                    className="text-emerald-500"
+                                  />
                                   <span>Hồ sơ đã được lưu trữ sẵn sàng thẩm định</span>
                                 </div>
                               )}
@@ -1936,12 +2057,20 @@ export function RecruitmentTab({
                           <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
                             <div className="flex items-center justify-between gap-1 mb-1">
                               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                                <MatIcon name="video_camera_front" size={13} className="text-amber-600" />
+                                <MatIcon
+                                  name="video_camera_front"
+                                  size={13}
+                                  className="text-amber-600"
+                                />
                                 3. Buổi Phỏng Vấn
                               </span>
                               {completedInterview ? (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 font-bold text-[10px]">
-                                  <MatIcon name="check_circle" size={12} className="text-emerald-600" />
+                                  <MatIcon
+                                    name="check_circle"
+                                    size={12}
+                                    className="text-emerald-600"
+                                  />
                                   Đã xong
                                 </span>
                               ) : latestInterview?.status === 'SCHEDULED' ? (
@@ -1962,11 +2091,15 @@ export function RecruitmentTab({
                               <div className="space-y-1 text-[10px] text-slate-600 dark:text-slate-300">
                                 <div className="flex items-center justify-between">
                                   <span>Host phỏng vấn:</span>
-                                  <strong className="text-slate-800 dark:text-slate-200">{interviewerName}</strong>
+                                  <strong className="text-slate-800 dark:text-slate-200">
+                                    {interviewerName}
+                                  </strong>
                                 </div>
                                 <div className="flex items-center justify-between">
                                   <span>Thời gian:</span>
-                                  <span className="text-slate-500">{new Date(latestInterview.scheduled_at).toLocaleString('vi-VN')}</span>
+                                  <span className="text-slate-500">
+                                    {new Date(latestInterview.scheduled_at).toLocaleString('vi-VN')}
+                                  </span>
                                 </div>
                                 {latestInterview.meeting_id && (
                                   <a
@@ -1981,7 +2114,9 @@ export function RecruitmentTab({
                                 )}
                               </div>
                             ) : (
-                              <p className="text-[10px] text-slate-400 italic">Tự động tạo phòng họp khi ứng viên vượt qua bài test.</p>
+                              <p className="text-[10px] text-slate-400 italic">
+                                Tự động tạo phòng họp khi ứng viên vượt qua bài test.
+                              </p>
                             )}
                           </div>
 
@@ -1995,11 +2130,18 @@ export function RecruitmentTab({
                             {/* AI & HR reviews */}
                             <div className="grid grid-cols-2 gap-1.5 text-[10px]">
                               <div className="p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                                <span className="text-slate-400 block text-[9px]">Đánh giá AI Ollama:</span>
+                                <span className="text-slate-400 block text-[9px]">
+                                  Đánh giá AI Ollama:
+                                </span>
                                 {latestAi ? (
-                                  <span className="font-bold text-purple-700 dark:text-purple-300 flex items-center gap-0.5 truncate" title={latestAi.recommendation || ''}>
+                                  <span
+                                    className="font-bold text-purple-700 dark:text-purple-300 flex items-center gap-0.5 truncate"
+                                    title={latestAi.recommendation || ''}
+                                  >
                                     <MatIcon name="psychology" size={12} />
-                                    <span className="truncate">{latestAi.recommendation || 'Đã phân tích'}</span>
+                                    <span className="truncate">
+                                      {latestAi.recommendation || 'Đã phân tích'}
+                                    </span>
                                   </span>
                                 ) : (
                                   <span className="text-slate-400 italic">Chưa đánh giá</span>
@@ -2007,17 +2149,27 @@ export function RecruitmentTab({
                               </div>
 
                               <div className="p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                                <span className="text-slate-400 block text-[9px]">Đánh giá HR:</span>
+                                <span className="text-slate-400 block text-[9px]">
+                                  Đánh giá HR:
+                                </span>
                                 {app.hr_review ? (
-                                  <span className={`font-bold flex items-center gap-0.5 truncate ${
-                                    app.hr_review.decision === 'HIRE'
-                                      ? 'text-emerald-600 dark:text-emerald-400'
-                                      : app.hr_review.decision === 'NO_HIRE'
-                                        ? 'text-rose-600 dark:text-rose-400'
-                                        : 'text-amber-600 dark:text-amber-400'
-                                  }`}>
+                                  <span
+                                    className={`font-bold flex items-center gap-0.5 truncate ${
+                                      app.hr_review.decision === 'HIRE'
+                                        ? 'text-emerald-600 dark:text-emerald-400'
+                                        : app.hr_review.decision === 'NO_HIRE'
+                                          ? 'text-rose-600 dark:text-rose-400'
+                                          : 'text-amber-600 dark:text-amber-400'
+                                    }`}
+                                  >
                                     <MatIcon name="rate_review" size={12} />
-                                    <span>{app.hr_review.decision === 'HIRE' ? 'Đề xuất tuyển' : app.hr_review.decision === 'NO_HIRE' ? 'Không tuyển' : 'Cần thêm thông tin'}</span>
+                                    <span>
+                                      {app.hr_review.decision === 'HIRE'
+                                        ? 'Đề xuất tuyển'
+                                        : app.hr_review.decision === 'NO_HIRE'
+                                          ? 'Không tuyển'
+                                          : 'Cần thêm thông tin'}
+                                    </span>
                                   </span>
                                 ) : (
                                   <span className="text-slate-400 italic">Chưa có review</span>
@@ -2038,7 +2190,11 @@ export function RecruitmentTab({
                               </div>
                             ) : app.stage === 'OWNER_APPROVAL_PENDING' ? (
                               <div className="p-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800 text-orange-700 dark:text-orange-300 font-bold text-[10px] flex items-center justify-center gap-1 animate-pulse">
-                                <MatIcon name="hourglass_top" size={13} className="text-orange-600" />
+                                <MatIcon
+                                  name="hourglass_top"
+                                  size={13}
+                                  className="text-orange-600"
+                                />
                                 <span>CHỜ OWNER PHÊ DUYỆT</span>
                               </div>
                             ) : (
@@ -2156,7 +2312,9 @@ export function RecruitmentTab({
                   }`}
                 >
                   {/* Column Header */}
-                  <div className={`p-2.5 rounded-xl border flex items-center justify-between ${col.color}`}>
+                  <div
+                    className={`p-2.5 rounded-xl border flex items-center justify-between ${col.color}`}
+                  >
                     <div className="flex items-center gap-1.5 font-bold text-xs truncate">
                       <MatIcon name={col.icon} size={15} />
                       <span className="truncate">{col.title}</span>
@@ -2174,9 +2332,12 @@ export function RecruitmentTab({
                       </div>
                     ) : (
                       colApps.map((app) => {
-                        const rawCandName = app.candidate?.full_name || (app as any).candidate_name || 'Ứng viên';
-                        const candName = rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
-                        const opTitle = app.opening?.title || (app as any).opening_title || 'Vị trí tuyển dụng';
+                        const rawCandName =
+                          app.candidate?.full_name || (app as any).candidate_name || 'Ứng viên';
+                        const candName =
+                          rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
+                        const opTitle =
+                          app.opening?.title || (app as any).opening_title || 'Vị trí tuyển dụng';
                         const lastAttempt = app.assessment_attempts?.[0];
                         const lastInterview = app.interview_sessions?.[0];
                         const isDragging = draggedAppId === app.id;
@@ -2203,8 +2364,15 @@ export function RecruitmentTab({
                           >
                             <div className="flex items-start justify-between gap-1.5">
                               <div className="flex items-center gap-1 min-w-0">
-                                <MatIcon name="drag_indicator" size={14} className="text-slate-400 group-hover:text-blue-500 shrink-0" />
-                                <span className="text-xs font-bold text-slate-900 dark:text-white truncate" title={candName}>
+                                <MatIcon
+                                  name="drag_indicator"
+                                  size={14}
+                                  className="text-slate-400 group-hover:text-blue-500 shrink-0"
+                                />
+                                <span
+                                  className="text-xs font-bold text-slate-900 dark:text-white truncate"
+                                  title={candName}
+                                >
                                   {candName}
                                 </span>
                               </div>
@@ -2230,7 +2398,10 @@ export function RecruitmentTab({
                               )}
                             </div>
 
-                            <p className="text-[11px] text-blue-600 dark:text-blue-400 truncate" title={opTitle}>
+                            <p
+                              className="text-[11px] text-blue-600 dark:text-blue-400 truncate"
+                              title={opTitle}
+                            >
                               {opTitle}
                             </p>
 
@@ -2244,8 +2415,14 @@ export function RecruitmentTab({
                               )}
                               {lastInterview && (
                                 <span className="flex items-center gap-0.5">
-                                  <MatIcon name="video_camera_front" size={11} className="text-amber-600" />
-                                  <span>{lastInterview.status === 'COMPLETED' ? 'Đã PV' : 'Lịch PV'}</span>
+                                  <MatIcon
+                                    name="video_camera_front"
+                                    size={11}
+                                    className="text-amber-600"
+                                  />
+                                  <span>
+                                    {lastInterview.status === 'COMPLETED' ? 'Đã PV' : 'Lịch PV'}
+                                  </span>
                                 </span>
                               )}
                             </div>
@@ -2268,9 +2445,9 @@ export function RecruitmentTab({
         <div className="space-y-6">
           {/* HR Review Delegation Panel */}
           {(() => {
-            const delegableMembers = (availableMembers.length > 0 ? availableMembers : managers).filter(
-              (m) => m.role?.toUpperCase() !== 'OWNER'
-            );
+            const delegableMembers = (
+              availableMembers.length > 0 ? availableMembers : managers
+            ).filter((m) => m.role?.toUpperCase() !== 'OWNER');
 
             const sortedDelegable = [...delegableMembers].sort((a, b) => {
               const roleWeight = (r: string) => (r === 'MANAGER' ? 1 : r === 'ADMIN' ? 2 : 3);
@@ -2299,7 +2476,9 @@ export function RecruitmentTab({
             const totalStaff = sortedDelegable.filter((m) => m.role === 'MEMBER').length;
 
             const selectedMember = sortedDelegable.find((m) => m.id === quickSelectMemberId);
-            const isSelectedGranted = quickSelectMemberId ? (hrGrantStates[quickSelectMemberId] ?? false) : false;
+            const isSelectedGranted = quickSelectMemberId
+              ? hrGrantStates[quickSelectMemberId] ?? false
+              : false;
 
             return (
               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-5">
@@ -2311,7 +2490,9 @@ export function RecruitmentTab({
                       Phân Quyền HR Review Cho Các Trưởng Phòng & Quản Lý
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      Cấp quyền trực tiếp <code>recruitment.review</code> cho các Quản lý hoặc nhân sự chuyên môn để tham gia sàng lọc hồ sơ, chấm điểm phỏng vấn và gửi đề xuất tuyển dụng.
+                      Cấp quyền trực tiếp <code>recruitment.review</code> cho các Quản lý hoặc nhân
+                      sự chuyên môn để tham gia sàng lọc hồ sơ, chấm điểm phỏng vấn và gửi đề xuất
+                      tuyển dụng.
                     </p>
                   </div>
                   <button
@@ -2321,7 +2502,11 @@ export function RecruitmentTab({
                     className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer shrink-0 transition-colors"
                     title="Tải lại danh sách nhân sự từ máy chủ"
                   >
-                    <MatIcon name="refresh" size={15} className={loadingMembers ? 'animate-spin text-blue-600' : ''} />
+                    <MatIcon
+                      name="refresh"
+                      size={15}
+                      className={loadingMembers ? 'animate-spin text-blue-600' : ''}
+                    />
                     <span>{loadingMembers ? 'Đang đồng bộ...' : 'Đồng bộ nhân sự'}</span>
                   </button>
                 </div>
@@ -2369,7 +2554,8 @@ export function RecruitmentTab({
                               triggerLabel: m.full_name,
                               description: `${m.role} • ${m.department_name || 'Chưa gắn phòng ban'} • ${m.email}`,
                               badge: isG ? 'Đã cấp' : undefined,
-                              badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+                              badgeClass:
+                                'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
                             };
                           }),
                         ]}
@@ -2390,8 +2576,8 @@ export function RecruitmentTab({
                         !quickSelectMemberId
                           ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed shadow-none'
                           : isSelectedGranted
-                          ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800 hover:bg-rose-100'
-                          : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                            ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800 hover:bg-rose-100'
+                            : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                       }`}
                     >
                       <MatIcon
@@ -2399,8 +2585,8 @@ export function RecruitmentTab({
                           !quickSelectMemberId
                             ? 'touch_app'
                             : isSelectedGranted
-                            ? 'person_remove'
-                            : 'verified_user'
+                              ? 'person_remove'
+                              : 'verified_user'
                         }
                         size={16}
                       />
@@ -2408,15 +2594,23 @@ export function RecruitmentTab({
                         {!quickSelectMemberId
                           ? 'Chọn Quản lý để phân quyền'
                           : isSelectedGranted
-                          ? 'Thu hồi quyền HR'
-                          : 'Cấp quyền HR Review'}
+                            ? 'Thu hồi quyền HR'
+                            : 'Cấp quyền HR Review'}
                       </span>
                     </button>
 
                     {selectedMember && (
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                        <MatIcon name={getDepartmentIcon({ name: selectedMember.department_name || undefined })} size={14} className="text-blue-500 shrink-0" />
-                        <span className="truncate">{selectedMember.department_name || 'Toàn công ty'}</span>
+                        <MatIcon
+                          name={getDepartmentIcon({
+                            name: selectedMember.department_name || undefined,
+                          })}
+                          size={14}
+                          className="text-blue-500 shrink-0"
+                        />
+                        <span className="truncate">
+                          {selectedMember.department_name || 'Toàn công ty'}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -2531,7 +2725,9 @@ export function RecruitmentTab({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                       {filteredMembers.map((m) => {
                         const isGranted = hrGrantStates[m.id] ?? false;
-                        const deptIcon = getDepartmentIcon({ name: m.department_name || undefined });
+                        const deptIcon = getDepartmentIcon({
+                          name: m.department_name || undefined,
+                        });
 
                         return (
                           <div
@@ -2573,7 +2769,10 @@ export function RecruitmentTab({
                               {/* Info */}
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-xs font-bold text-slate-900 dark:text-white truncate" title={m.full_name}>
+                                  <span
+                                    className="text-xs font-bold text-slate-900 dark:text-white truncate"
+                                    title={m.full_name}
+                                  >
                                     {m.full_name}
                                   </span>
                                   <span
@@ -2581,21 +2780,37 @@ export function RecruitmentTab({
                                       m.role === 'MANAGER'
                                         ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-300 dark:border-blue-800'
                                         : m.role === 'ADMIN'
-                                        ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-300 dark:border-purple-800'
-                                        : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                          ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-300 dark:border-purple-800'
+                                          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                     }`}
                                   >
                                     {m.role}
                                   </span>
                                 </div>
 
-                                <div className="flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-400 mt-1 truncate" title={m.department_name || 'Chưa gắn phòng ban'}>
-                                  <MatIcon name={deptIcon} size={14} className="text-blue-500 shrink-0" />
-                                  <span className="truncate">{m.department_name || 'Chưa gắn phòng ban'}</span>
+                                <div
+                                  className="flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-400 mt-1 truncate"
+                                  title={m.department_name || 'Chưa gắn phòng ban'}
+                                >
+                                  <MatIcon
+                                    name={deptIcon}
+                                    size={14}
+                                    className="text-blue-500 shrink-0"
+                                  />
+                                  <span className="truncate">
+                                    {m.department_name || 'Chưa gắn phòng ban'}
+                                  </span>
                                 </div>
 
-                                <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5 truncate" title={m.email}>
-                                  <MatIcon name="mail" size={13} className="shrink-0 text-slate-400" />
+                                <div
+                                  className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5 truncate"
+                                  title={m.email}
+                                >
+                                  <MatIcon
+                                    name="mail"
+                                    size={13}
+                                    className="shrink-0 text-slate-400"
+                                  />
                                   <span className="truncate">{m.email}</span>
                                 </div>
                               </div>
@@ -2624,7 +2839,10 @@ export function RecruitmentTab({
                                     : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
                                 }`}
                               >
-                                <MatIcon name={isGranted ? 'person_remove' : 'verified_user'} size={14} />
+                                <MatIcon
+                                  name={isGranted ? 'person_remove' : 'verified_user'}
+                                  size={14}
+                                />
                                 <span>{isGranted ? 'Thu hồi quyền HR' : 'Cấp quyền HR'}</span>
                               </button>
                             </div>
@@ -2646,7 +2864,9 @@ export function RecruitmentTab({
                 Chính Sách Thời Hạn Lưu Trữ Dữ Liệu Ứng Viên (PII Retention)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Hồ sơ ứng viên ở trạng thái kết thúc (Từ chối, Rút, Tuyển dụng) sẽ được xóa thông tin định danh (PII) và minh chứng nhạy cảm sau số ngày quy định nhằm tuân thủ tiêu chuẩn bảo mật dữ liệu cá nhân.
+                Hồ sơ ứng viên ở trạng thái kết thúc (Từ chối, Rút, Tuyển dụng) sẽ được xóa thông
+                tin định danh (PII) và minh chứng nhạy cảm sau số ngày quy định nhằm tuân thủ tiêu
+                chuẩn bảo mật dữ liệu cá nhân.
               </p>
             </div>
 
@@ -2674,7 +2894,8 @@ export function RecruitmentTab({
                 </div>
               </div>
               <p className="text-[11px] text-slate-400 italic">
-                Thời hạn hiện tại: <strong>{policy?.retention_days || 180} ngày</strong>. Tự động thanh lọc định kỳ lúc 00:00 UTC.
+                Thời hạn hiện tại: <strong>{policy?.retention_days || 180} ngày</strong>. Tự động
+                thanh lọc định kỳ lúc 00:00 UTC.
               </p>
             </div>
           </div>
@@ -2827,8 +3048,14 @@ export function RecruitmentTab({
           isOpen={Boolean(viewingOpeningDetail)}
           onClose={() => setViewingOpeningDetail(null)}
           opening={viewingOpeningDetail}
-          departmentName={availableDepartments.find((d) => d.id === viewingOpeningDetail.department_id)?.name}
-          deptIconName={getDepartmentIcon(availableDepartments.find((d) => d.id === viewingOpeningDetail.department_id) || { name: viewingOpeningDetail.title })}
+          departmentName={
+            availableDepartments.find((d) => d.id === viewingOpeningDetail.department_id)?.name
+          }
+          deptIconName={getDepartmentIcon(
+            availableDepartments.find((d) => d.id === viewingOpeningDetail.department_id) || {
+              name: viewingOpeningDetail.title,
+            }
+          )}
           companyInfo={{
             name: companyForm.name,
             tagline: companyForm.tagline,
@@ -2879,7 +3106,9 @@ export function RecruitmentTab({
             if (nextStage === 'ASSESSMENT_PENDING') {
               await handleCVApproval('APPROVE');
             } else {
-              setApplications((prev) => prev.map((a) => (a.id === appId ? { ...a, stage: nextStage } : a)));
+              setApplications((prev) =>
+                prev.map((a) => (a.id === appId ? { ...a, stage: nextStage } : a))
+              );
               setSelectedApp((prev) => (prev ? { ...prev, stage: nextStage } : null));
             }
           }}
@@ -2916,11 +3145,9 @@ export function RecruitmentTab({
           <div className="w-full max-w-4xl max-h-[92vh] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
             <CandidateAssessmentReviewPanel
               attemptId={reviewAssessmentAttemptId}
-              attempts={
-                applications
-                  .flatMap((a) => a.assessment_attempts || [])
-                  .filter((att) => att.id === reviewAssessmentAttemptId)
-              }
+              attempts={applications
+                .flatMap((a) => a.assessment_attempts || [])
+                .filter((att) => att.id === reviewAssessmentAttemptId)}
               onClose={() => setReviewAssessmentAttemptId(null)}
               onNotify={onNotify}
             />

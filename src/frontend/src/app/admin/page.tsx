@@ -60,8 +60,10 @@ const EMPTY_ORG_ANALYTICS: OrgAnalytics = {
 export default function StandaloneAdminCenterPage() {
   const router = useRouter();
   const { user, token, activeOrganization, logout } = useAuthStore();
-  const isOwner = user?.role === 'OWNER' || Boolean(activeOrganization?.created_by_id && activeOrganization.created_by_id === user?.id);
-  const userRole = isOwner ? 'OWNER' : (user?.role || 'ADMIN');
+  const isOwner =
+    user?.role === 'OWNER' ||
+    Boolean(activeOrganization?.created_by_id && activeOrganization.created_by_id === user?.id);
+  const userRole = isOwner ? 'OWNER' : user?.role || 'ADMIN';
 
   const handleLogout = () => {
     logout();
@@ -534,7 +536,11 @@ export default function StandaloneAdminCenterPage() {
                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs font-bold text-slate-800 dark:text-slate-200 max-w-[200px]"
                   title={`Doanh nghiệp: ${activeOrganization?.name || 'Axiom Enterprise'}`}
                 >
-                  <MatIcon name="apartment" size={16} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                  <MatIcon
+                    name="apartment"
+                    size={16}
+                    className="text-blue-600 dark:text-blue-400 shrink-0"
+                  />
                   <span className="truncate">{activeOrganization?.name || 'Axiom Enterprise'}</span>
                 </div>
                 <span
@@ -543,7 +549,9 @@ export default function StandaloneAdminCenterPage() {
                       ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
                       : 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30'
                   }`}
-                  title={isOwner ? 'Chủ sở hữu duy nhất của doanh nghiệp' : 'Quản trị viên hệ thống'}
+                  title={
+                    isOwner ? 'Chủ sở hữu duy nhất của doanh nghiệp' : 'Quản trị viên hệ thống'
+                  }
                 >
                   {userRole}
                 </span>
@@ -630,9 +638,13 @@ export default function StandaloneAdminCenterPage() {
                       className="text-[10px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate"
                       title={`${activeOrganization?.name || 'Axiom Enterprise'} • ${user?.department_name || (isOwner ? 'Ban Lãnh Đạo' : 'Ban Điều Hành')}`}
                     >
-                      <span className="truncate">{activeOrganization?.name || 'Axiom Enterprise'}</span>
+                      <span className="truncate">
+                        {activeOrganization?.name || 'Axiom Enterprise'}
+                      </span>
                       <span>•</span>
-                      <span className={`font-extrabold shrink-0 ${isOwner ? 'text-amber-600 dark:text-amber-400' : 'text-blue-600 dark:text-blue-400'}`}>
+                      <span
+                        className={`font-extrabold shrink-0 ${isOwner ? 'text-amber-600 dark:text-amber-400' : 'text-blue-600 dark:text-blue-400'}`}
+                      >
                         {userRole}
                       </span>
                     </div>
@@ -708,7 +720,8 @@ export default function StandaloneAdminCenterPage() {
                 Yêu cầu đăng nhập quản trị
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-                Vui lòng đăng nhập với tài khoản Quản trị viên (ADMIN hoặc OWNER) để truy cập Trung tâm Quản trị Axiom Enterprise.
+                Vui lòng đăng nhập với tài khoản Quản trị viên (ADMIN hoặc OWNER) để truy cập Trung
+                tâm Quản trị Axiom Enterprise.
               </p>
             </div>
             <div className="pt-2">

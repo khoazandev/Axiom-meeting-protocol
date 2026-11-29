@@ -60,21 +60,24 @@ export function StickyFeatureShowcase() {
       title: t.landing.layer1Title,
       description: t.landing.layer1Desc,
       tag: 'Data Sovereignty',
-      tagColor: 'bg-blue-100 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900',
+      tagColor:
+        'bg-blue-100 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900',
     },
     {
       prefix: t.landing.layer2Title,
       title: t.landing.layer2Title,
       description: t.landing.layer2Desc,
       tag: 'Zero-touch Pipeline',
-      tagColor: 'bg-cyan-100 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 border-cyan-200 dark:border-cyan-900',
+      tagColor:
+        'bg-cyan-100 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 border-cyan-200 dark:border-cyan-900',
     },
     {
       prefix: t.landing.layer3Title,
       title: t.landing.layer3Title,
       description: t.landing.layer3Desc,
       tag: 'Process Gate & Local AI',
-      tagColor: 'bg-amber-100 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900',
+      tagColor:
+        'bg-amber-100 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900',
     },
   ];
 
@@ -91,7 +94,10 @@ export function StickyFeatureShowcase() {
   });
 
   return (
-    <section ref={containerRef} className="relative h-[380vh] bg-[#f0f2f5] dark:bg-black overflow-clip transition-colors">
+    <section
+      ref={containerRef}
+      className="relative h-[380vh] bg-[#f0f2f5] dark:bg-black overflow-clip transition-colors"
+    >
       <div className="sticky top-0 h-screen w-full flex items-center justify-center p-6 z-10 overflow-hidden">
         {/* Static Ambient Background Blobs */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -209,7 +215,9 @@ export function StickyFeatureShowcase() {
                             />
                           </svg>
                         </div>
-                        <span className="font-semibold text-[#18181a] dark:text-white">{t.landing.uptimeBadge}</span>
+                        <span className="font-semibold text-[#18181a] dark:text-white">
+                          {t.landing.uptimeBadge}
+                        </span>
                       </div>
                     </motion.div>
                   </div>

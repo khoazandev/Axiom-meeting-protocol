@@ -198,7 +198,8 @@ export default function CandidateApplicationPage() {
               {opening?.title || 'Vị Trí Tuyển Dụng'}
             </h1>
             <p className="text-xs text-blue-100/90 mt-1">
-              Ứng viên: <strong className="text-white">{application.candidate?.full_name}</strong> ({application.candidate?.email})
+              Ứng viên: <strong className="text-white">{application.candidate?.full_name}</strong> (
+              {application.candidate?.email})
             </p>
           </div>
 
@@ -227,7 +228,8 @@ export default function CandidateApplicationPage() {
                 Hồ sơ ở trạng thái kết thúc: {application.stage}
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Cảm ơn bạn đã quan tâm ứng tuyển tại công ty. Thông tin hồ sơ được bảo lưu và bảo mật theo quy định bảo vệ dữ liệu.
+                Cảm ơn bạn đã quan tâm ứng tuyển tại công ty. Thông tin hồ sơ được bảo lưu và bảo
+                mật theo quy định bảo vệ dữ liệu.
               </p>
             </div>
           </div>
@@ -244,8 +246,8 @@ export default function CandidateApplicationPage() {
                       isCurrent
                         ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-400 shadow-xs'
                         : isPassed
-                        ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800'
-                        : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 opacity-60'
+                          ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800'
+                          : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 opacity-60'
                     }`}
                   >
                     <div className="flex items-center gap-2 mb-1.5">
@@ -254,8 +256,8 @@ export default function CandidateApplicationPage() {
                           isCurrent
                             ? 'bg-blue-600 text-white shadow-xs'
                             : isPassed
-                            ? 'bg-emerald-500 text-white'
-                            : 'bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                              ? 'bg-emerald-500 text-white'
+                              : 'bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         {isPassed ? <CheckCircle2 size={14} /> : idx + 1}
@@ -289,7 +291,8 @@ export default function CandidateApplicationPage() {
                 Bài Đánh Giá Năng Lực Trực Tuyến
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
-                Bài kiểm tra kiến thức chuyên môn và tư duy xử lý vấn đề dành cho vị trí ứng tuyển. Vui lòng hoàn thành để hệ thống tổng hợp báo cáo đánh giá.
+                Bài kiểm tra kiến thức chuyên môn và tư duy xử lý vấn đề dành cho vị trí ứng tuyển.
+                Vui lòng hoàn thành để hệ thống tổng hợp báo cáo đánh giá.
               </p>
             </div>
 
@@ -317,12 +320,14 @@ export default function CandidateApplicationPage() {
                 Đang Chờ Phân Tích & Phỏng Vấn
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
-                Hệ thống đã ghi nhận bài làm của bạn. Bộ phận tuyển dụng sẽ sớm liên hệ hoặc lên lịch phỏng vấn chuyên sâu.
+                Hệ thống đã ghi nhận bài làm của bạn. Bộ phận tuyển dụng sẽ sớm liên hệ hoặc lên
+                lịch phỏng vấn chuyên sâu.
               </p>
             </div>
             {activeAttempt?.score !== null && activeAttempt?.score !== undefined && (
               <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Điểm số ghi nhận: <span className="text-blue-600 font-bold">{activeAttempt.score}/100</span>
+                Điểm số ghi nhận:{' '}
+                <span className="text-blue-600 font-bold">{activeAttempt.score}/100</span>
               </div>
             )}
           </div>
@@ -342,11 +347,18 @@ export default function CandidateApplicationPage() {
               <div className="mt-3 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
                 <div className="flex items-center gap-2">
                   <Calendar size={14} className="text-indigo-500" />
-                  <span>Bắt đầu: {new Date(activeInterview.scheduled_at).toLocaleString('vi-VN')}</span>
+                  <span>
+                    Bắt đầu: {new Date(activeInterview.scheduled_at).toLocaleString('vi-VN')}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Clock size={14} className="text-indigo-500" />
-                  <span>Dự kiến: {new Date(new Date(activeInterview.scheduled_at).getTime() + 45 * 60000).toLocaleTimeString('vi-VN')}</span>
+                  <span>
+                    Dự kiến:{' '}
+                    {new Date(
+                      new Date(activeInterview.scheduled_at).getTime() + 45 * 60000
+                    ).toLocaleTimeString('vi-VN')}
+                  </span>
                 </div>
               </div>
             </div>
@@ -376,7 +388,8 @@ export default function CandidateApplicationPage() {
                 Chào Mừng Bạn Đến Với Axiom
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
-                Hồ sơ ứng tuyển của bạn đã được Ban Lãnh Đạo phê duyệt chính thức. Bạn đã sẵn sàng để bắt đầu hành trình mới cùng đội ngũ!
+                Hồ sơ ứng tuyển của bạn đã được Ban Lãnh Đạo phê duyệt chính thức. Bạn đã sẵn sàng
+                để bắt đầu hành trình mới cùng đội ngũ!
               </p>
             </div>
           </div>
@@ -423,7 +436,8 @@ export default function CandidateApplicationPage() {
         </div>
 
         <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-4 leading-relaxed">
-          * Dữ liệu cá nhân của bạn được mã hóa và tự động áp dụng chính sách lưu trữ / xóa định kỳ (PII Redaction) theo tiêu chuẩn bảo mật sau khi quy trình tuyển dụng kết thúc.
+          * Dữ liệu cá nhân của bạn được mã hóa và tự động áp dụng chính sách lưu trữ / xóa định kỳ
+          (PII Redaction) theo tiêu chuẩn bảo mật sau khi quy trình tuyển dụng kết thúc.
         </p>
       </div>
 
@@ -435,7 +449,8 @@ export default function CandidateApplicationPage() {
               Xác Nhận Rút Hồ Sơ Ứng Tuyển
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
-              Bạn có chắc chắn muốn rút hồ sơ ứng tuyển vị trí này? Thao tác này là không thể hoàn tác và toàn bộ bài đánh giá hoặc lịch phỏng vấn sẽ bị hủy bỏ.
+              Bạn có chắc chắn muốn rút hồ sơ ứng tuyển vị trí này? Thao tác này là không thể hoàn
+              tác và toàn bộ bài đánh giá hoặc lịch phỏng vấn sẽ bị hủy bỏ.
             </p>
             <div className="mt-6 flex items-center justify-end gap-2">
               <button

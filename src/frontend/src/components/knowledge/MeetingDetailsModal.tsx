@@ -81,22 +81,14 @@ function parseSummaryDecisions(rawDecisions: unknown): ParsedDecisionsResult {
       try {
         const parsed = JSON.parse(trimmed);
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          if (
-            'overall_score' in parsed ||
-            'grade' in parsed ||
-            'recommendation' in parsed
-          ) {
+          if ('overall_score' in parsed || 'grade' in parsed || 'recommendation' in parsed) {
             return {
               interviewScore: {
                 overall_score:
-                  typeof parsed.overall_score === 'number'
-                    ? parsed.overall_score
-                    : undefined,
+                  typeof parsed.overall_score === 'number' ? parsed.overall_score : undefined,
                 grade: typeof parsed.grade === 'string' ? parsed.grade : undefined,
                 recommendation:
-                  typeof parsed.recommendation === 'string'
-                    ? parsed.recommendation
-                    : undefined,
+                  typeof parsed.recommendation === 'string' ? parsed.recommendation : undefined,
               },
               items: [],
             };
@@ -110,10 +102,7 @@ function parseSummaryDecisions(rawDecisions: unknown): ParsedDecisionsResult {
       }
     }
 
-    const items = trimmed
-      .split('\n')
-      .map(cleanBulletLine)
-      .filter(Boolean);
+    const items = trimmed.split('\n').map(cleanBulletLine).filter(Boolean);
     return { interviewScore: null, items };
   }
 
@@ -150,10 +139,7 @@ function parseSummaryKeyPoints(rawKeyPoints: unknown, isInterview: boolean): str
       }
     }
 
-    return trimmed
-      .split('\n')
-      .map(cleanBulletLine)
-      .filter(Boolean);
+    return trimmed.split('\n').map(cleanBulletLine).filter(Boolean);
   }
 
   return [];
@@ -199,11 +185,7 @@ export function MeetingDetailsModal({
   );
 
   const parsedKeyPoints = useMemo(
-    () =>
-      parseSummaryKeyPoints(
-        summary?.key_points,
-        Boolean(parsedDecisions.interviewScore)
-      ),
+    () => parseSummaryKeyPoints(summary?.key_points, Boolean(parsedDecisions.interviewScore)),
     [summary?.key_points, parsedDecisions.interviewScore]
   );
 

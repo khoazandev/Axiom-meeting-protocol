@@ -4,7 +4,12 @@ import React from 'react';
 import { MatIcon } from '@/components/ui/MatIcon';
 
 export type AdminTabKey =
-  'overview' | 'members' | 'departments' | 'policies' | 'audit' | 'webhooks';
+  | 'overview'
+  | 'members'
+  | 'departments'
+  | 'policies'
+  | 'audit'
+  | 'webhooks';
 
 interface TabItem {
   id: AdminTabKey;

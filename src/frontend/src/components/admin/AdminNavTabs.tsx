@@ -4,7 +4,12 @@ import React from 'react';
 import { MaterialIcon, MaterialIconName } from '@/components/ui/MaterialIcon';
 
 export type AdminTabKey =
-  'pulse' | 'members' | 'departments' | 'policies' | 'security' | 'webhooks';
+  | 'pulse'
+  | 'members'
+  | 'departments'
+  | 'policies'
+  | 'security'
+  | 'webhooks';
 
 interface AdminNavTabsProps {
   activeTab: AdminTabKey;

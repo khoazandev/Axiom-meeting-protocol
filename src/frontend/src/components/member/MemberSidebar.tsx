@@ -17,7 +17,12 @@ import {
 } from 'lucide-react';
 
 export type MemberSectionKey =
-  'meetings' | 'tasks' | 'jira' | 'calendar' | 'knowledge' | 'settings';
+  | 'meetings'
+  | 'tasks'
+  | 'jira'
+  | 'calendar'
+  | 'knowledge'
+  | 'settings';
 
 export interface MemberNavItem {
   id: MemberSectionKey;

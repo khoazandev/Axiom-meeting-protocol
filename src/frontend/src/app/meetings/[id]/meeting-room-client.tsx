@@ -165,7 +165,9 @@ function LanguageToggleControl({
     >
       <span className="text-sm shrink-0">{isVi ? '🇻🇳' : '🇬🇧'}</span>
       <span className="font-bold tracking-tight text-slate-900 truncate">{isVi ? 'VI' : 'EN'}</span>
-      <span className="text-[10px] text-slate-500 font-medium shrink-0">➔ {isVi ? 'EN' : 'VI'}</span>
+      <span className="text-[10px] text-slate-500 font-medium shrink-0">
+        ➔ {isVi ? 'EN' : 'VI'}
+      </span>
     </button>
   );
 }
@@ -476,7 +478,16 @@ function RecordsListener({
     const onDataReceived = (payload: Uint8Array, participant?: any, kind?: any, topic?: string) => {
       try {
         const text = new TextDecoder().decode(payload);
-        console.warn('[RecordsListener-Diag] DataReceived topic:', topic, 'from:', participant?.identity, 'len:', text.length, 'preview:', text.slice(0, 120));
+        console.warn(
+          '[RecordsListener-Diag] DataReceived topic:',
+          topic,
+          'from:',
+          participant?.identity,
+          'len:',
+          text.length,
+          'preview:',
+          text.slice(0, 120)
+        );
         processIncomingMessage(topic || 'records', text);
       } catch (err) {
         console.warn('Failed to decode DataReceived payload', err);
@@ -2091,8 +2102,7 @@ export function MeetingRoomClient() {
             speaker: speakerName,
             translated_text:
               record.translated_text ?? (isSameUtterance ? prev.translated_text : undefined),
-            to_language:
-              record.to_language ?? (isSameUtterance ? prev.to_language : undefined),
+            to_language: record.to_language ?? (isSameUtterance ? prev.to_language : undefined),
           };
         }
         return {
@@ -2262,20 +2272,15 @@ export function MeetingRoomClient() {
       pendingDbTransRef.current.add(key);
 
       // Heuristic: if text has Vietnamese diacritics, translate vi->en; otherwise let backend auto-fallback
-      const hasViDiacritics = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(
-        text
-      );
+      const hasViDiacritics =
+        /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(text);
       const hintFrom = hasViDiacritics ? 'vi' : 'en';
       const hintTo = hasViDiacritics ? 'en' : 'vi';
 
       meetingsApi
         .translate(text, hintFrom, hintTo)
         .then((res) => {
-          if (
-            res &&
-            res.translated_text &&
-            res.translated_text.trim().toLowerCase() !== key
-          ) {
+          if (res && res.translated_text && res.translated_text.trim().toLowerCase() !== key) {
             setDbTranslations((prev) => ({
               ...prev,
               [key]: {
@@ -2317,9 +2322,8 @@ export function MeetingRoomClient() {
       }
 
       const cachedTrans = dbTranslations[dtKey];
-      const hasViDiacritics = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(
-        dtText
-      );
+      const hasViDiacritics =
+        /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(dtText);
       const defaultLang = cachedTrans?.from_lang || (hasViDiacritics ? 'VI' : 'EN');
       const defaultToLang = cachedTrans?.to_lang || (defaultLang === 'EN' ? 'VI' : 'EN');
 
@@ -2343,16 +2347,17 @@ export function MeetingRoomClient() {
 
       const speakerName = getSpeakerDisplayName(rh.participant_identity, rh.participant_name);
       const langUpper = (rh.language || 'vi').toUpperCase();
-      const toLangUpper = (
-        rh.to_language || (langUpper === 'EN' ? 'vi' : 'en')
-      ).toUpperCase();
+      const toLangUpper = (rh.to_language || (langUpper === 'EN' ? 'vi' : 'en')).toUpperCase();
       const cachedTrans = dbTranslations[rhLower];
 
       // Search backwards so we match the most recent utterance with identical text
       let existingIdx = -1;
       for (let i = merged.length - 1; i >= 0; i--) {
         const mText = merged[i].text.trim().toLowerCase();
-        if (mText === rhLower || (!merged[i].is_final && (mText.includes(rhLower) || rhLower.includes(mText)))) {
+        if (
+          mText === rhLower ||
+          (!merged[i].is_final && (mText.includes(rhLower) || rhLower.includes(mText)))
+        ) {
           existingIdx = i;
           break;
         }

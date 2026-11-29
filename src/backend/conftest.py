@@ -37,8 +37,10 @@ def cleanup_overrides():
 
 @pytest.fixture(autouse=True)
 def setup_db():
+    database.Base.metadata.drop_all(bind=engine)
     database.Base.metadata.create_all(bind=engine)
     yield
+    database.Base.metadata.drop_all(bind=engine)
 
 
 @pytest.fixture
