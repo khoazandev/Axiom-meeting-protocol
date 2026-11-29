@@ -437,11 +437,6 @@ function RecordsListener({
           });
 
           callbacksRef.current.onNewRecord(entry);
-
-          // If the server-side Faster-Whisper agent finalized the local speaker's speech, save to DB
-          if (isSelf && data.is_final && data.source === 'agent') {
-            callbacksRef.current.onTranscriptFinalized?.(data.original_text, timeStr);
-          }
         } else if (data.type === 'translation_record' || data.type === 'translation') {
           const fromLang = data.from_language || 'vi';
           const toLang = data.to_language || (fromLang === 'en' ? 'vi' : 'en');
