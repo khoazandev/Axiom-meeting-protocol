@@ -18,67 +18,21 @@ import {
   FileText,
   User as UserIcon,
   Trash2,
+  Loader2,
 } from 'lucide-react';
+import { LocalVideoTrack } from 'livekit-client';
 import Logo from '@/components/Logo';
 import { User } from '@/lib/api';
+import {
+  PRESET_BACKGROUNDS,
+  applyBackgroundEffect,
+  isBackgroundEffectSupported,
+  readBackgroundImageFile,
+  type BackgroundEffectStatus,
+  type BackgroundOption,
+} from '@/lib/backgroundEffects';
 
-export interface BackgroundOption {
-  id: string;
-  name: string;
-  type: 'none' | 'blur-light' | 'blur-heavy' | 'preset' | 'custom';
-  url?: string;
-  thumbnail?: string;
-}
-
-const PRESET_BACKGROUNDS: BackgroundOption[] = [
-  {
-    id: 'none',
-    name: 'Tự nhiên',
-    type: 'none',
-  },
-  {
-    id: 'blur-light',
-    name: 'Mờ nhẹ',
-    type: 'blur-light',
-  },
-  {
-    id: 'blur-heavy',
-    name: 'Mờ sâu',
-    type: 'blur-heavy',
-  },
-  {
-    id: 'office',
-    name: 'Văn phòng',
-    type: 'preset',
-    url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80',
-    thumbnail:
-      'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=200&q=60',
-  },
-  {
-    id: 'minimal',
-    name: 'Studio',
-    type: 'preset',
-    url: 'https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=1200&q=80',
-    thumbnail:
-      'https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=200&q=60',
-  },
-  {
-    id: 'library',
-    name: 'Ấm cúng',
-    type: 'preset',
-    url: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1200&q=80',
-    thumbnail:
-      'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=200&q=60',
-  },
-  {
-    id: 'tech',
-    name: 'Command',
-    type: 'preset',
-    url: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80',
-    thumbnail:
-      'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=200&q=60',
-  },
-];
+export type { BackgroundOption } from '@/lib/backgroundEffects';
 
 interface MeetingPreJoinLobbyProps {
   meetingTitle: string;
@@ -120,20 +74,36 @@ export function MeetingPreJoinLobby({
   const [selectedBg, setSelectedBg] = useState<BackgroundOption>(PRESET_BACKGROUNDS[0]);
   const [customBgUrl, setCustomBgUrl] = useState<string | null>(null);
   const [isEffectsOpen, setIsEffectsOpen] = useState(false);
+  const [bgSupported, setBgSupported] = useState(true);
+  const [bgStatus, setBgStatus] = useState<BackgroundEffectStatus>('idle');
+  const [bgError, setBgError] = useState<string | null>(null);
+  const revertingFromErrorRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Audio level visualizer state (0 to 100)
   const [audioLevel, setAudioLevel] = useState(0);
 
-  // Live video preview
+  // Live video preview wrapped with LiveKit LocalVideoTrack for real background processing
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const lkVideoTrackRef = useRef<LocalVideoTrack | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animFrameRef = useRef<number | null>(null);
 
   // Copy link status
   const [copied, setCopied] = useState(false);
+
+  // Check browser support for background processor
+  useEffect(() => {
+    let mounted = true;
+    isBackgroundEffectSupported().then((supported) => {
+      if (mounted) setBgSupported(supported);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Initialize media devices
   useEffect(() => {
@@ -142,7 +112,12 @@ export function MeetingPreJoinLobby({
     async function initMedia() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+          video: {
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            frameRate: { ideal: 30 },
+            facingMode: 'user',
+          },
           audio: true,
         });
 
@@ -152,11 +127,11 @@ export function MeetingPreJoinLobby({
         }
 
         streamRef.current = stream;
-        setHasMediaPermission(true);
-
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
+        const mediaVideoTrack = stream.getVideoTracks()[0];
+        if (mediaVideoTrack) {
+          lkVideoTrackRef.current = new LocalVideoTrack(mediaVideoTrack, undefined, true);
         }
+        setHasMediaPermission(true);
 
         // Setup AudioContext for live volume meter
         try {
@@ -211,12 +186,81 @@ export function MeetingPreJoinLobby({
       if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
         audioContextRef.current.close().catch(() => {});
       }
+      lkVideoTrackRef.current?.stopProcessor().catch(() => {});
+      lkVideoTrackRef.current?.stop();
+      lkVideoTrackRef.current = null;
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
       }
     };
   }, []);
+
+  // Attach/detach processed LiveKit video track whenever camera preview mounts
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    const lkTrack = lkVideoTrackRef.current;
+    if (camEnabled && hasMediaPermission && videoEl && lkTrack) {
+      lkTrack.attach(videoEl);
+      return () => {
+        lkTrack.detach(videoEl);
+      };
+    }
+  }, [camEnabled, hasMediaPermission]);
+
+  // Apply real LiveKit BackgroundProcessor on lobby preview track
+  useEffect(() => {
+    const lkTrack = lkVideoTrackRef.current;
+    if (!hasMediaPermission || !lkTrack) return;
+
+    if (selectedBg.type === 'none') {
+      if (revertingFromErrorRef.current) {
+        revertingFromErrorRef.current = false;
+        applyBackgroundEffect(lkTrack, null).catch(() => {});
+        return;
+      }
+      let cancelled = false;
+      setBgError(null);
+      applyBackgroundEffect(lkTrack, null)
+        .then(() => {
+          if (!cancelled) setBgStatus('idle');
+        })
+        .catch(() => {
+          if (!cancelled) setBgStatus('idle');
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (!bgSupported) {
+      setBgStatus('error');
+      setBgError('Trình duyệt không hỗ trợ hiệu ứng phông nền.');
+      return;
+    }
+
+    let cancelled = false;
+    setBgStatus('applying');
+    setBgError(null);
+
+    applyBackgroundEffect(lkTrack, selectedBg)
+      .then(() => {
+        if (!cancelled) setBgStatus('active');
+      })
+      .catch((err) => {
+        console.warn('Background effect failed in lobby:', err);
+        if (!cancelled) {
+          revertingFromErrorRef.current = true;
+          setBgStatus('error');
+          setBgError('Không thể áp dụng hiệu ứng nền (kiểm tra kết nối mạng).');
+          setSelectedBg(PRESET_BACKGROUNDS[0]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedBg.id, selectedBg.url, selectedBg.type, hasMediaPermission, bgSupported]);
 
   // Handle Mic Toggle
   const toggleMic = useCallback(() => {
@@ -242,33 +286,21 @@ export function MeetingPreJoinLobby({
         track.enabled = nextState;
       });
     }
-
-    if (nextState && streamRef.current && videoRef.current) {
-      videoRef.current.srcObject = streamRef.current;
-    }
   }, [camEnabled]);
 
   // Handle Custom Background Upload
-  const handleBgFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBgFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        alert('Vui lòng chọn ảnh nền có kích thước dưới 5MB.');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const dataUrl = event.target?.result as string;
-        setCustomBgUrl(dataUrl);
-        setSelectedBg({
-          id: 'custom',
-          name: 'Ảnh tải lên',
-          type: 'custom',
-          url: dataUrl,
-          thumbnail: dataUrl,
-        });
-      };
-      reader.readAsDataURL(file);
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const option = await readBackgroundImageFile(file);
+      setBgError(null);
+      setCustomBgUrl(option.url ?? null);
+      setSelectedBg(option);
+    } catch (err) {
+      setBgStatus('error');
+      setBgError(err instanceof Error ? err.message : 'Không thể đọc tệp ảnh.');
     }
   };
 
@@ -286,6 +318,9 @@ export function MeetingPreJoinLobby({
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
       audioContextRef.current.close().catch(() => {});
     }
+    lkVideoTrackRef.current?.stopProcessor().catch(() => {});
+    lkVideoTrackRef.current?.stop();
+    lkVideoTrackRef.current = null;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -297,12 +332,6 @@ export function MeetingPreJoinLobby({
       language: selectedLanguage,
       background: selectedBg,
     });
-  };
-
-  const getFilterClass = () => {
-    if (selectedBg.type === 'blur-light') return 'backdrop-blur-sm filter blur-[2px]';
-    if (selectedBg.type === 'blur-heavy') return 'backdrop-blur-md filter blur-[6px]';
-    return '';
   };
 
   return (
@@ -337,27 +366,18 @@ export function MeetingPreJoinLobby({
           {/* LEFT: Video Preview Card (Google Meet Style Green Room) */}
           <div className="lg:col-span-7 flex flex-col items-center justify-center gap-2.5 w-full h-full max-h-[560px]">
             {/* 16:9 Video Box */}
-            <div className="relative w-full aspect-video max-h-[380px] rounded-3xl overflow-hidden bg-slate-900 border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.6)] flex items-center justify-center group">
-              {/* Optional Virtual Background Layer */}
-              {(selectedBg.type === 'preset' || selectedBg.type === 'custom') && selectedBg.url && (
-                <div
-                  className="absolute inset-0 bg-cover bg-center transition-all duration-300 pointer-events-none"
-                  style={{ backgroundImage: `url(${selectedBg.url})` }}
-                />
-              )}
-
-              {/* Live Webcam Stream */}
+            <div
+              data-bg-status={bgStatus}
+              className="relative w-full aspect-video max-h-[380px] rounded-3xl overflow-hidden bg-slate-900 border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.6)] flex items-center justify-center group"
+            >
+              {/* Live Webcam Stream (processed stream attached via LocalVideoTrack) */}
               {camEnabled ? (
                 <video
                   ref={videoRef}
                   autoPlay
                   playsInline
                   muted
-                  className={`w-full h-full object-cover scale-x-[-1] transition-all duration-300 relative z-10 ${getFilterClass()} ${
-                    selectedBg.type === 'preset' || selectedBg.type === 'custom'
-                      ? 'opacity-90 mix-blend-screen'
-                      : ''
-                  }`}
+                  className="w-full h-full object-cover scale-x-[-1] transition-all duration-300 relative z-10"
                 />
               ) : (
                 /* Camera is OFF Placeholder */
@@ -522,8 +542,9 @@ export function MeetingPreJoinLobby({
                   />
                   <button
                     type="button"
+                    disabled={!bgSupported}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                    className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     <Upload className="w-3 h-3" />
                     <span>Tải ảnh từ máy</span>
@@ -534,12 +555,17 @@ export function MeetingPreJoinLobby({
                 <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
                   {PRESET_BACKGROUNDS.map((bg) => {
                     const isSelected = selectedBg.id === bg.id;
+                    const isDisabled = !bgSupported && bg.type !== 'none';
                     return (
                       <button
                         key={bg.id}
                         type="button"
-                        onClick={() => setSelectedBg(bg)}
-                        className={`group relative rounded-lg overflow-hidden aspect-video border-2 transition-all duration-150 flex flex-col items-center justify-center cursor-pointer ${
+                        disabled={isDisabled}
+                        onClick={() => {
+                          setBgError(null);
+                          setSelectedBg(bg);
+                        }}
+                        className={`group relative rounded-lg overflow-hidden aspect-video border-2 transition-all duration-150 flex flex-col items-center justify-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                           isSelected
                             ? 'border-blue-600 ring-2 ring-blue-100 shadow-sm scale-102'
                             : 'border-slate-200 hover:border-slate-300 bg-slate-50'
@@ -589,16 +615,18 @@ export function MeetingPreJoinLobby({
                   {customBgUrl && (
                     <button
                       type="button"
-                      onClick={() =>
+                      disabled={!bgSupported}
+                      onClick={() => {
+                        setBgError(null);
                         setSelectedBg({
                           id: 'custom',
                           name: 'Ảnh tải lên',
                           type: 'custom',
                           url: customBgUrl,
                           thumbnail: customBgUrl,
-                        })
-                      }
-                      className={`group relative rounded-lg overflow-hidden aspect-video border-2 transition-all duration-150 flex flex-col items-center justify-center cursor-pointer ${
+                        });
+                      }}
+                      className={`group relative rounded-lg overflow-hidden aspect-video border-2 transition-all duration-150 flex flex-col items-center justify-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                         selectedBg.id === 'custom'
                           ? 'border-blue-600 ring-2 ring-blue-100 shadow-sm scale-102'
                           : 'border-slate-200 hover:border-slate-300 bg-slate-50'
@@ -616,6 +644,32 @@ export function MeetingPreJoinLobby({
                         </span>
                       </div>
                     </button>
+                  )}
+                </div>
+
+                {/* Compact Fixed-Height Status Line */}
+                <div className="mt-2 h-4 flex items-center gap-1.5 text-[11px] min-w-0">
+                  {!bgSupported ? (
+                    <span className="text-amber-600 font-medium truncate">
+                      Trình duyệt không hỗ trợ hiệu ứng phông nền
+                    </span>
+                  ) : bgStatus === 'applying' ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin text-blue-600 shrink-0" />
+                      <span className="text-blue-600 font-medium truncate">Đang áp dụng…</span>
+                    </>
+                  ) : bgStatus === 'error' && bgError ? (
+                    <span className="text-rose-600 font-medium truncate" title={bgError}>
+                      {bgError}
+                    </span>
+                  ) : bgStatus === 'active' ? (
+                    <span className="text-emerald-600 font-medium truncate">
+                      Đã bật: {selectedBg.name}
+                    </span>
+                  ) : (
+                    <span className="text-slate-400 truncate">
+                      Chọn làm mờ hoặc phông nền để áp trực tiếp vào camera
+                    </span>
                   )}
                 </div>
               </div>
