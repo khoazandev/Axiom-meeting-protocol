@@ -29,7 +29,6 @@ import {
   PanelRight,
   Languages,
   CheckSquare,
-  Copy,
   ChevronLeft,
   ChevronUp,
   ChevronDown,
@@ -1299,7 +1298,6 @@ export function MeetingRoomClient() {
     [sidebarOpen, activeRightTab]
   );
 
-  const [copiedLink, setCopiedLink] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   // Meeting duration ticker
@@ -1317,13 +1315,6 @@ export function MeetingRoomClient() {
     }
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }, [elapsedSeconds]);
-
-  const handleCopyMeetingLink = useCallback(() => {
-    if (typeof window === 'undefined') return;
-    navigator.clipboard.writeText(window.location.href);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
-  }, []);
 
   // Keyboard shortcut (⌘B / Ctrl+B) to toggle sidebar
   useEffect(() => {
@@ -2642,90 +2633,17 @@ export function MeetingRoomClient() {
             </span>
           </div>
 
-          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10.5px] font-semibold text-emerald-700">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Đang diễn ra
+          <div
+            className="hidden lg:flex items-center gap-1.5 w-[150px] shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono tabular-nums text-slate-700"
+            title={`Thời lượng: ${meetingDurationStr}`}
+          >
+            <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            <span className="truncate">Thời lượng: {meetingDurationStr}</span>
           </div>
-        </div>
-
-        {/* Center: Live Meeting Duration Ticker */}
-        <div className="hidden xl:flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono text-slate-700">
-          <Clock className="w-3.5 h-3.5 text-blue-600" />
-          <span>Thời lượng: {meetingDurationStr}</span>
         </div>
 
         {/* Right Actions: Copy Link + MoM Summary + Invite */}
         <div className="flex items-center gap-2 sm:gap-2.5">
-          {/* Quick Copy Meeting Link */}
-          <button
-            type="button"
-            onClick={handleCopyMeetingLink}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200 text-xs font-medium transition-all cursor-pointer shadow-2xs"
-            title="Sao chép link mời tham gia"
-          >
-            {copiedLink ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="text-emerald-700 font-semibold">Đã chép</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5 text-slate-500" />
-                <span>Sao chép mã</span>
-              </>
-            )}
-          </button>
-
-          {/* Toggle Sidebar Button */}
-          <button
-            type="button"
-            onClick={() => setSidebarOpen((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer shrink-0 ${
-              sidebarOpen
-                ? 'bg-blue-50 text-blue-700 border-blue-200 shadow-2xs'
-                : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 border-slate-200'
-            }`}
-            title="Đóng/Mở thanh công cụ bên phải (⌘B)"
-          >
-            <PanelRight className="w-3.5 h-3.5 text-blue-600" />
-            <span className="hidden sm:inline">
-              {sidebarOpen ? 'Ẩn thanh bên' : 'Hiện thanh bên'}
-            </span>
-          </button>
-
-          {/* Invite Members Modal Trigger */}
-          <button
-            type="button"
-            onClick={() => setInviteModalOpen(true)}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0"
-            title="Mời thêm thành viên vào phòng"
-          >
-            <UserPlus className="w-3.5 h-3.5 text-blue-600" />
-            <span>Mời người</span>
-          </button>
-
-          {/* End Meeting for Creator / Host */}
-          {isHost && (
-            <button
-              type="button"
-              onClick={() => {
-                if (
-                  meeting?.meeting_type === 'INTERVIEW' ||
-                  meeting?.meeting_type === 'RECRUITMENT_INTERVIEW'
-                ) {
-                  handleOpenInterviewScorecard();
-                } else {
-                  setIsArchiveModalOpen(true);
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 shadow-xs"
-              title="Kết thúc cuộc họp và chuyển thông tin về kho lưu trữ"
-            >
-              <Power className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Kết thúc cuộc họp</span>
-            </button>
-          )}
-
           {/* Quick Scorecard Action for Interview meetings */}
           {(meeting?.meeting_type === 'INTERVIEW' ||
             meeting?.meeting_type === 'RECRUITMENT_INTERVIEW') && (
