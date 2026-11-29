@@ -87,24 +87,28 @@ def get_admin_stats(
         membership = db.query(OrganizationMember).filter(OrganizationMember.user_id == current_user.id).first()
         org_id = membership.organization_id if membership else None
 
+    from src.backend.models import Issue, JiraProject
+
     query_m = db.query(OrganizationMember)
     query_mt = db.query(Meeting)
-    query_t = db.query(FollowUpTask)
+    query_t = db.query(Issue).filter(Issue.parent_id.is_(None))
     query_d = db.query(Department)
     query_a = db.query(AuditLog)
 
     if org_id:
         query_m = query_m.filter(OrganizationMember.organization_id == org_id)
         query_mt = query_mt.filter(Meeting.organization_id == org_id)
-        query_t = query_t.join(Meeting, Meeting.id == FollowUpTask.meeting_id).filter(Meeting.organization_id == org_id)
+        query_t = query_t.join(JiraProject, JiraProject.id == Issue.project_id).filter(
+            JiraProject.organization_id == org_id
+        )
         query_d = query_d.filter(Department.organization_id == org_id)
         query_a = query_a.filter(AuditLog.organization_id == org_id)
 
-    total_members = max(query_m.count(), 1)
-    total_meetings = max(query_mt.count(), 1)
+    total_members = query_m.count()
+    total_meetings = query_mt.count()
     total_tasks = query_t.count()
-    total_departments = max(query_d.count(), 1)
-    total_audit_events = max(query_a.count(), 1)
+    total_departments = query_d.count()
+    total_audit_events = query_a.count()
 
     return AdminStatsResponse(
         total_members=total_members,
@@ -217,10 +221,12 @@ def get_security_summary(
             elif sev == "WARN":
                 warn_count += 1
 
-    # Ensure nonzero for visual chart if empty
-    if sum(sev_dist.values()) == 0:
-        sev_dist = {"CRITICAL": 2, "WARN": 8, "INFO": 45}
-        events_24h = 15
+    # Calculate real Trust Score based on severity distribution
+    total_events_count = len(all_logs)
+    if total_events_count == 0:
+        trust_score = 100
+    else:
+        trust_score = max(100 - (crit_count * 15 + warn_count * 5), 10)
 
     # 7-day timeline trend
     timeline_7d = []
@@ -237,11 +243,6 @@ def get_security_summary(
                     day_logs.append(l)
         cnt = len(day_logs)
         crit = sum(1 for l in day_logs if _infer_severity_and_category(l.action)[0] == "CRITICAL")
-        
-        # fallback visual count
-        if cnt == 0:
-            cnt = 5 + (i * 2) % 7
-            crit = 1 if i in (1, 4) else 0
 
         timeline_7d.append({
             "date": day_date.strftime("%d/%m"),
@@ -250,10 +251,10 @@ def get_security_summary(
         })
 
     return SecuritySummaryResponse(
-        total_events_24h=max(events_24h, 12),
+        total_events_24h=events_24h,
         critical_alerts=crit_count,
-        warning_alerts=max(warn_count, 3),
-        trust_score=98,
+        warning_alerts=warn_count,
+        trust_score=trust_score,
         severity_distribution=sev_dist,
         timeline_7d=timeline_7d,
     )

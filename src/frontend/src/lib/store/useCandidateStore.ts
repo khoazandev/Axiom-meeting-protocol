@@ -27,9 +27,7 @@ export const useCandidateStore = create<CandidateSessionState>()(
       expiresAt: null,
       application: null,
       setCandidateSession: ({ token, applicationId, candidateId, expiresIn }) => {
-        const expiresAt = expiresIn
-          ? new Date(Date.now() + expiresIn * 1000).toISOString()
-          : null;
+        const expiresAt = expiresIn ? new Date(Date.now() + expiresIn * 1000).toISOString() : null;
         set({ token, applicationId, candidateId, expiresAt });
       },
       setApplication: (application) => set({ application }),

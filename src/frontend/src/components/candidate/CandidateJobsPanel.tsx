@@ -56,7 +56,9 @@ export function CandidateJobsPanel({
   const { t, language } = useLanguageStore();
   const [selectedDept, setSelectedDept] = useState<string>('ALL');
   const [selectedDetailJob, setSelectedDetailJob] = useState<PublicJobOpening | null>(null);
-  const [selectedCompanyProfile, setSelectedCompanyProfile] = useState<PublicJobOpening | null>(null);
+  const [selectedCompanyProfile, setSelectedCompanyProfile] = useState<PublicJobOpening | null>(
+    null
+  );
 
   // Extract unique departments for filter chips
   const departments = useMemo(() => {
@@ -103,7 +105,9 @@ export function CandidateJobsPanel({
           {/* Quick Stats Bento Metric */}
           <div className="flex items-center gap-3 shrink-0">
             <div className="p-3.5 rounded-2xl bg-neutral-50 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 text-center min-w-[100px]">
-              <div className="text-xl font-black text-neutral-900 dark:text-white">{openings.length}</div>
+              <div className="text-xl font-black text-neutral-900 dark:text-white">
+                {openings.length}
+              </div>
               <div className="text-[10px] uppercase font-bold text-neutral-500 dark:text-neutral-400 mt-0.5 tracking-wider">
                 {t.candidate.openRoles}
               </div>
@@ -267,7 +271,8 @@ export function CandidateJobsPanel({
               {t.candidate.noJobsFound}
             </h3>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-sm mx-auto">
-              Không có đợt tuyển dụng nào khớp với bộ lọc &quot;{searchKeyword || selectedDept}&quot;. Vui lòng thử lại với từ khóa khác.
+              Không có đợt tuyển dụng nào khớp với bộ lọc &quot;{searchKeyword || selectedDept}
+              &quot;. Vui lòng thử lại với từ khóa khác.
             </p>
           </div>
           <button
@@ -358,7 +363,10 @@ export function CandidateJobsPanel({
                         {job.title}
                       </h4>
                       <div className="flex items-center gap-1.5 mt-0.5 text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
-                        <span className="font-bold text-slate-800 dark:text-slate-200 truncate" title={job.organization_name}>
+                        <span
+                          className="font-bold text-slate-800 dark:text-slate-200 truncate"
+                          title={job.organization_name}
+                        >
                           {job.organization_name}
                         </span>
                         <span>•</span>
@@ -368,11 +376,16 @@ export function CandidateJobsPanel({
                             size={13}
                             className="text-blue-600 dark:text-blue-400 shrink-0"
                           />
-                          <span className="truncate">{job.department_name || 'Bộ Phận Tuyển Dụng'}</span>
+                          <span className="truncate">
+                            {job.department_name || 'Bộ Phận Tuyển Dụng'}
+                          </span>
                         </span>
                       </div>
                       {job.organization_tagline && (
-                        <p className="text-xs text-blue-600 dark:text-blue-400 font-semibold mt-0.5 italic truncate" title={job.organization_tagline}>
+                        <p
+                          className="text-xs text-blue-600 dark:text-blue-400 font-semibold mt-0.5 italic truncate"
+                          title={job.organization_tagline}
+                        >
                           &ldquo;{job.organization_tagline}&rdquo;
                         </p>
                       )}
@@ -380,19 +393,37 @@ export function CandidateJobsPanel({
 
                     {/* 2x2 Specs Grid (Identical to Owner Live Preview) */}
                     <div className="grid grid-cols-2 gap-2 text-[11px] pt-3 border-t border-slate-100 dark:border-slate-800">
-                      <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate" title={`Cấp bậc: ${job.level || 'Tất cả cấp bậc'}`}>
-                        <MatIcon name="military_tech" size={14} className="text-amber-500 shrink-0" />
+                      <div
+                        className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate"
+                        title={`Cấp bậc: ${job.level || 'Tất cả cấp bậc'}`}
+                      >
+                        <MatIcon
+                          name="military_tech"
+                          size={14}
+                          className="text-amber-500 shrink-0"
+                        />
                         <span className="truncate">{job.level || 'Tất cả cấp bậc'}</span>
                       </div>
-                      <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate" title={`Hình thức: ${job.work_type || 'Toàn thời gian'}`}>
+                      <div
+                        className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate"
+                        title={`Hình thức: ${job.work_type || 'Toàn thời gian'}`}
+                      >
                         <MatIcon name="schedule" size={14} className="text-emerald-500 shrink-0" />
                         <span className="truncate">{job.work_type || 'Toàn thời gian'}</span>
                       </div>
-                      <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate" title={`Mức lương: ${job.salary_range || 'Thỏa thuận'}`}>
+                      <div
+                        className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate"
+                        title={`Mức lương: ${job.salary_range || 'Thỏa thuận'}`}
+                      >
                         <MatIcon name="payments" size={14} className="text-blue-500 shrink-0" />
-                        <span className="truncate font-semibold text-emerald-600 dark:text-emerald-400">{job.salary_range || 'Thỏa thuận'}</span>
+                        <span className="truncate font-semibold text-emerald-600 dark:text-emerald-400">
+                          {job.salary_range || 'Thỏa thuận'}
+                        </span>
                       </div>
-                      <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate" title={`Địa điểm: ${job.location || 'Tại văn phòng'}`}>
+                      <div
+                        className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate"
+                        title={`Địa điểm: ${job.location || 'Tại văn phòng'}`}
+                      >
                         <MatIcon name="location_on" size={14} className="text-rose-500 shrink-0" />
                         <span className="truncate">{job.location || 'Tại văn phòng'}</span>
                       </div>
@@ -410,7 +441,12 @@ export function CandidateJobsPanel({
                   <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium truncate">
                       <Clock className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{t.candidate.postedDate} {new Date(job.created_at).toLocaleDateString(language === 'en' ? 'en-US' : 'vi-VN')}</span>
+                      <span className="truncate">
+                        {t.candidate.postedDate}{' '}
+                        {new Date(job.created_at).toLocaleDateString(
+                          language === 'en' ? 'en-US' : 'vi-VN'
+                        )}
+                      </span>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -425,7 +461,9 @@ export function CandidateJobsPanel({
                       {(() => {
                         const existingApp = applications?.find((a) => a.opening_id === job.id);
                         const isRejected = existingApp
-                          ? ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(existingApp.stage)
+                          ? ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(
+                              existingApp.stage
+                            )
                           : false;
 
                         if (isRejected) {
@@ -448,7 +486,11 @@ export function CandidateJobsPanel({
                               title="Bạn đã nộp hồ sơ vào vị trí này. Nhấn để xem tiến trình hồ sơ"
                               className="shrink-0 w-32 h-8.5 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-bold text-xs truncate cursor-pointer transition-colors"
                             >
-                              <MatIcon name="check_circle" size={14} className="shrink-0 text-amber-600" />
+                              <MatIcon
+                                name="check_circle"
+                                size={14}
+                                className="shrink-0 text-amber-600"
+                              />
                               <span className="truncate">Đã Nộp Hồ Sơ</span>
                             </button>
                           );
@@ -578,7 +620,9 @@ export function CandidateJobsPanel({
                             className="font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 truncate max-w-[150px]"
                           >
                             <Globe className="w-3 h-3 shrink-0" />
-                            <span className="truncate">{selectedDetailJob.organization_website.replace(/^https?:\/\//, '')}</span>
+                            <span className="truncate">
+                              {selectedDetailJob.organization_website.replace(/^https?:\/\//, '')}
+                            </span>
                           </a>
                         ) : (
                           <span className="text-neutral-400">Chưa cập nhật</span>
@@ -623,7 +667,10 @@ export function CandidateJobsPanel({
                       </div>
                       <div className="p-2 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200/60 dark:border-neutral-800">
                         <span className="text-neutral-400 text-[10px] block">Địa điểm</span>
-                        <span className="font-bold text-neutral-800 dark:text-neutral-200 truncate block" title={selectedDetailJob.location || undefined}>
+                        <span
+                          className="font-bold text-neutral-800 dark:text-neutral-200 truncate block"
+                          title={selectedDetailJob.location || undefined}
+                        >
                           {selectedDetailJob.location || 'Tại văn phòng'}
                         </span>
                       </div>
@@ -717,7 +764,9 @@ export function CandidateJobsPanel({
                   Đóng
                 </button>
                 {(() => {
-                  const detailApp = applications?.find((a) => a.opening_id === selectedDetailJob.id);
+                  const detailApp = applications?.find(
+                    (a) => a.opening_id === selectedDetailJob.id
+                  );
                   const isDetailRej = detailApp
                     ? ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(detailApp.stage)
                     : false;
@@ -745,7 +794,11 @@ export function CandidateJobsPanel({
                         className="px-5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center gap-2 cursor-pointer transition-all"
                         title="Xem tiến trình hồ sơ đã nộp"
                       >
-                        <MatIcon name="check_circle" size={16} className="text-amber-600 shrink-0" />
+                        <MatIcon
+                          name="check_circle"
+                          size={16}
+                          className="text-amber-600 shrink-0"
+                        />
                         <span>Xem Tiến Trình Đã Nộp</span>
                       </button>
                     );
@@ -853,7 +906,9 @@ export function CandidateJobsPanel({
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-neutral-400 block font-medium">Trụ sở chính</span>
+                  <span className="text-[10px] text-neutral-400 block font-medium">
+                    Trụ sở chính
+                  </span>
                   <span className="font-bold text-neutral-800 dark:text-neutral-200 truncate block mt-0.5">
                     {selectedCompanyProfile.organization_headquarters || 'Hà Nội'}
                   </span>
@@ -868,10 +923,14 @@ export function CandidateJobsPanel({
                       className="font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 truncate mt-0.5"
                     >
                       <Globe className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{selectedCompanyProfile.organization_website.replace(/^https?:\/\//, '')}</span>
+                      <span className="truncate">
+                        {selectedCompanyProfile.organization_website.replace(/^https?:\/\//, '')}
+                      </span>
                     </a>
                   ) : (
-                    <span className="font-bold text-neutral-400 truncate block mt-0.5">Chưa cập nhật</span>
+                    <span className="font-bold text-neutral-400 truncate block mt-0.5">
+                      Chưa cập nhật
+                    </span>
                   )}
                 </div>
               </div>
@@ -913,7 +972,8 @@ export function CandidateJobsPanel({
                             {item.title}
                           </h5>
                           <p className="text-[11px] text-neutral-500 mt-0.5 truncate">
-                            {item.work_type || 'Toàn thời gian'} • {item.salary_range || 'Thỏa thuận'}
+                            {item.work_type || 'Toàn thời gian'} •{' '}
+                            {item.salary_range || 'Thỏa thuận'}
                           </p>
                         </div>
                         <button

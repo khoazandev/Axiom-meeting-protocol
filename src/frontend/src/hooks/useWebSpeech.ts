@@ -46,6 +46,8 @@ export interface UseWebSpeechOptions {
   lang?: string;
   onFinalTranscript?: (text: string) => void;
   onInterimTranscript?: (text: string) => void;
+  onSpeechActive?: () => void;
+  onSpeechError?: (error: string) => void;
 }
 
 export function useWebSpeech(
@@ -63,7 +65,14 @@ export function useWebSpeech(
         }
       : optionsOrOnFinal;
 
-  const { enabled = false, lang = 'vi-VN', onFinalTranscript, onInterimTranscript } = options;
+  const {
+    enabled = false,
+    lang = 'vi-VN',
+    onFinalTranscript,
+    onInterimTranscript,
+    onSpeechActive,
+    onSpeechError,
+  } = options;
 
   const [isListening, setIsListening] = useState(false);
   const [isSupported] = useState<boolean>(() => {
@@ -73,17 +82,29 @@ export function useWebSpeech(
   });
 
   const recognitionRef = useRef<ISpeechRecognition | null>(null);
+  const isRunningRef = useRef(false);
   const enabledRef = useRef(enabled);
   const restartTimerRef = useRef<number | null>(null);
   const silenceTimerRef = useRef<number | null>(null);
   const latestInterimRef = useRef<string>('');
   const lastFinalRef = useRef<string>('');
   const lastFinalTimeRef = useRef<number>(0);
-  const callbacksRef = useRef({ onFinalTranscript, onInterimTranscript });
+  const lastErrorRef = useRef<string | null>(null);
+  const callbacksRef = useRef({
+    onFinalTranscript,
+    onInterimTranscript,
+    onSpeechActive,
+    onSpeechError,
+  });
 
   useEffect(() => {
-    callbacksRef.current = { onFinalTranscript, onInterimTranscript };
-  }, [onFinalTranscript, onInterimTranscript]);
+    callbacksRef.current = {
+      onFinalTranscript,
+      onInterimTranscript,
+      onSpeechActive,
+      onSpeechError,
+    };
+  }, [onFinalTranscript, onInterimTranscript, onSpeechActive, onSpeechError]);
 
   useEffect(() => {
     enabledRef.current = enabled;
@@ -115,50 +136,84 @@ export function useWebSpeech(
   }, []);
 
   useEffect(() => {
-    if (!isSupported || typeof window === 'undefined') return;
+    if (!isSupported || typeof window === 'undefined') {
+      callbacksRef.current.onSpeechError?.('unsupported');
+      return;
+    }
 
     const win = window as WindowWithSpeech;
     const SpeechRecognitionClass = win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRecognitionClass) {
+      callbacksRef.current.onSpeechError?.('unsupported');
       return;
     }
 
+    let isDisposed = false;
     const recognition = new SpeechRecognitionClass();
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.lang = lang;
 
+    const scheduleStart = (delayMs = 200, attempt = 0) => {
+      if (isDisposed) return;
+      if (restartTimerRef.current) window.clearTimeout(restartTimerRef.current);
+      restartTimerRef.current = window.setTimeout(() => {
+        if (isDisposed || !enabledRef.current || !recognitionRef.current || isRunningRef.current) {
+          return;
+        }
+        try {
+          recognitionRef.current.start();
+        } catch {
+          // Previous language session may still be releasing in Chromium; retry with backoff
+          if (!isDisposed && enabledRef.current && attempt < 10) {
+            scheduleStart(350, attempt + 1);
+          }
+        }
+      }, delayMs);
+    };
+
     recognition.onstart = () => {
+      if (isDisposed) return;
+      isRunningRef.current = true;
+      lastErrorRef.current = null;
       setIsListening(true);
+      console.warn('[WebSpeech-Diag] Recognition started for lang:', lang);
     };
 
     recognition.onend = () => {
+      if (isDisposed) return;
+      isRunningRef.current = false;
       setIsListening(false);
+      console.warn(
+        '[WebSpeech-Diag] Recognition ended, enabled:',
+        enabledRef.current,
+        'lastErr:',
+        lastErrorRef.current
+      );
       // Auto-restart if user still has mic enabled (continuous loop)
       if (enabledRef.current) {
-        if (restartTimerRef.current) window.clearTimeout(restartTimerRef.current);
-        restartTimerRef.current = window.setTimeout(() => {
-          if (enabledRef.current && recognitionRef.current) {
-            try {
-              recognitionRef.current.start();
-            } catch {
-              // Already running or starting
-            }
-          }
-        }, 100);
+        const err = lastErrorRef.current;
+        const isFatalPerm = err === 'not-allowed' || err === 'service-not-allowed';
+        if (isFatalPerm) return;
+        const delayMs = err === 'network' || err === 'audio-capture' ? 2000 : 180;
+        scheduleStart(delayMs, 0);
       }
     };
 
     recognition.onerror = (e: SpeechRecognitionErrorEvent) => {
+      if (isDisposed) return;
       // Benign errors in continuous speech recognition
       if (e.error === 'no-speech' || e.error === 'aborted') {
         return;
       }
+      lastErrorRef.current = e.error;
       console.warn('[WebSpeech] Recognition notice:', e.error);
+      callbacksRef.current.onSpeechError?.(e.error);
     };
 
     recognition.onresult = (event: SpeechRecognitionEvent) => {
+      if (isDisposed) return;
       let interim = '';
       let finalized = '';
 
@@ -175,6 +230,11 @@ export function useWebSpeech(
       const cleanInterim = interim.trim();
       const cleanFinal = finalized.trim();
 
+      if (cleanFinal || cleanInterim) {
+        lastErrorRef.current = null;
+        callbacksRef.current.onSpeechActive?.();
+      }
+
       if (cleanFinal) {
         commitFinal(cleanFinal);
       }
@@ -188,7 +248,11 @@ export function useWebSpeech(
           window.clearTimeout(silenceTimerRef.current);
         }
         silenceTimerRef.current = window.setTimeout(() => {
-          if (latestInterimRef.current && latestInterimRef.current === cleanInterim) {
+          if (
+            !isDisposed &&
+            latestInterimRef.current &&
+            latestInterimRef.current === cleanInterim
+          ) {
             commitFinal(latestInterimRef.current);
           }
         }, 1800);
@@ -198,19 +262,29 @@ export function useWebSpeech(
     recognitionRef.current = recognition;
 
     if (enabledRef.current) {
-      try {
-        recognition.start();
-      } catch {
-        // Recognition may already be running or initializing
-      }
+      scheduleStart(250, 0);
     }
 
+    // Periodic watchdog to guarantee recognition never stays stopped after language/device switches
+    const watchdogInterval = window.setInterval(() => {
+      if (isDisposed || !enabledRef.current || isRunningRef.current) return;
+      const err = lastErrorRef.current;
+      if (err === 'not-allowed' || err === 'service-not-allowed') return;
+      scheduleStart(100, 0);
+    }, 2500);
+
     return () => {
+      isDisposed = true;
+      window.clearInterval(watchdogInterval);
       if (restartTimerRef.current) window.clearTimeout(restartTimerRef.current);
       if (silenceTimerRef.current) window.clearTimeout(silenceTimerRef.current);
+      isRunningRef.current = false;
       try {
+        recognition.onstart = null;
         recognition.onend = null;
-        recognition.stop();
+        recognition.onerror = null;
+        recognition.onresult = null;
+        recognition.abort();
       } catch {
         // Ignored
       }
@@ -223,17 +297,26 @@ export function useWebSpeech(
     if (!recognition) return;
 
     if (enabled) {
-      try {
-        recognition.start();
-      } catch {
-        // Recognition may already be running
+      if (!isRunningRef.current) {
+        if (restartTimerRef.current) window.clearTimeout(restartTimerRef.current);
+        restartTimerRef.current = window.setTimeout(() => {
+          if (enabledRef.current && recognitionRef.current && !isRunningRef.current) {
+            try {
+              recognitionRef.current.start();
+            } catch {
+              // Recognition may already be running
+            }
+          }
+        }, 200);
       }
     } else {
       if (restartTimerRef.current) window.clearTimeout(restartTimerRef.current);
-      try {
-        recognition.stop();
-      } catch {
-        // Ignored
+      if (isRunningRef.current) {
+        try {
+          recognition.stop();
+        } catch {
+          // Ignored
+        }
       }
     }
   }, [enabled]);

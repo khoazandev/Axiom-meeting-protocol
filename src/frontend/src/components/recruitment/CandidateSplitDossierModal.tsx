@@ -101,7 +101,11 @@ export interface CandidateSplitDossierModalProps {
   userRole?: 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER';
   canManage?: boolean;
   availableMembers?: OrgMemberDetail[];
-  onStageChange?: (applicationId: string, nextStage: RecruitmentStage, version?: number) => Promise<void>;
+  onStageChange?: (
+    applicationId: string,
+    nextStage: RecruitmentStage,
+    version?: number
+  ) => Promise<void>;
   onOwnerApprove?: (applicationId: string, version?: number) => Promise<void>;
   onOwnerReject?: (applicationId: string, version?: number, reason?: string) => Promise<void>;
   onReject?: (applicationId: string, version?: number, reason?: string) => Promise<void>;
@@ -109,7 +113,11 @@ export interface CandidateSplitDossierModalProps {
   onIssueOnboarding?: (applicationId: string) => Promise<void>;
   onReviewAssessment?: (attemptId: string) => void;
   onReviewInterview?: (sessionId: string) => void;
-  onSubmitHRReview?: (decision: 'HIRE' | 'NO_HIRE' | 'NEEDS_MORE_EVIDENCE', reason: string, aiDiff?: string) => Promise<void>;
+  onSubmitHRReview?: (
+    decision: 'HIRE' | 'NO_HIRE' | 'NEEDS_MORE_EVIDENCE',
+    reason: string,
+    aiDiff?: string
+  ) => Promise<void>;
   onNotify?: (msg: string) => void;
   onRefresh?: () => void;
 }
@@ -143,7 +151,9 @@ export function CandidateSplitDossierModal({
   const [zoomScale, setZoomScale] = useState(0.85);
 
   // Form states for HR Review / Stage actions
-  const [reviewDecision, setReviewDecision] = useState<'HIRE' | 'NO_HIRE' | 'NEEDS_MORE_EVIDENCE'>('HIRE');
+  const [reviewDecision, setReviewDecision] = useState<'HIRE' | 'NO_HIRE' | 'NEEDS_MORE_EVIDENCE'>(
+    'HIRE'
+  );
   const [reviewReason, setReviewReason] = useState('');
   const [aiDiffReason, setAiDiffReason] = useState('');
   const [ownerRejectReason, setOwnerRejectReason] = useState('');
@@ -178,22 +188,13 @@ export function CandidateSplitDossierModal({
 
   // Derived candidate attributes with robust fallbacks
   const rawCandName =
-    application.candidate?.full_name ||
-    (application as any).candidate_name ||
-    'Ứng viên';
+    application.candidate?.full_name || (application as any).candidate_name || 'Ứng viên';
   const candName = rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
   const opTitle =
-    application.opening?.title ||
-    (application as any).opening_title ||
-    'Vị trí tuyển dụng';
-  const candEmail =
-    application.candidate?.email ||
-    (application as any).candidate_email ||
-    'N/A';
+    application.opening?.title || (application as any).opening_title || 'Vị trí tuyển dụng';
+  const candEmail = application.candidate?.email || (application as any).candidate_email || 'N/A';
   const candPhone =
-    application.candidate?.phone ||
-    (application as any).candidate_phone ||
-    'Chưa có';
+    application.candidate?.phone || (application as any).candidate_phone || 'Chưa có';
   const stageMeta = STAGE_LABELS[application.stage] || {
     label: application.stage,
     badge: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
@@ -209,7 +210,12 @@ export function CandidateSplitDossierModal({
     if (!resume?.cv_data_json) return null;
     try {
       const parsed = JSON.parse(resume.cv_data_json);
-      if (parsed.pdf_data_url || parsed.dataUrl || resume.template_id === 'pdf-upload' || resume.template_id === 'pdf') {
+      if (
+        parsed.pdf_data_url ||
+        parsed.dataUrl ||
+        resume.template_id === 'pdf-upload' ||
+        resume.template_id === 'pdf'
+      ) {
         return {
           fileName: parsed.fileName || resume.title,
           dataUrl: parsed.pdf_data_url || parsed.dataUrl,
@@ -333,7 +339,6 @@ export function CandidateSplitDossierModal({
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 lg:p-6 overflow-hidden animate-in fade-in duration-200">
       <div className="relative w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-        
         {/* ── Top Dual-Screen Header ── */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -342,10 +347,15 @@ export function CandidateSplitDossierModal({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate max-w-xs sm:max-w-md" title={candName}>
+                <h3
+                  className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate max-w-xs sm:max-w-md"
+                  title={candName}
+                >
                   {candName}
                 </h3>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${stageMeta.badge}`}>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${stageMeta.badge}`}
+                >
                   {stageMeta.label}
                 </span>
                 {application.stage === 'OWNER_APPROVAL_PENDING' && (
@@ -355,7 +365,8 @@ export function CandidateSplitDossierModal({
                 )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                Vị trí: <strong className="text-slate-700 dark:text-slate-300">{opTitle}</strong> • Email: {candEmail} • SĐT: {candPhone}
+                Vị trí: <strong className="text-slate-700 dark:text-slate-300">{opTitle}</strong> •
+                Email: {candEmail} • SĐT: {candPhone}
               </p>
             </div>
           </div>
@@ -401,7 +412,6 @@ export function CandidateSplitDossierModal({
 
         {/* ── 2-Screen Split View Body ── */}
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
-          
           {/* ════════════════════════════════════════════════════════════════ */}
           {/* ── SCREEN 1 (LEFT 5/12 COLS): CANDIDATE DOSSIER & WORKFLOW ─── */}
           {/* ════════════════════════════════════════════════════════════════ */}
@@ -427,7 +437,9 @@ export function CandidateSplitDossierModal({
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[10px]">Email:</span>
-                  <span className="truncate block" title={candEmail}>{candEmail}</span>
+                  <span className="truncate block" title={candEmail}>
+                    {candEmail}
+                  </span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[10px]">Số điện thoại:</span>
@@ -515,7 +527,9 @@ export function CandidateSplitDossierModal({
                   <div>
                     <span className="text-[11px] text-slate-500 block">Trạng thái buổi họp:</span>
                     <span className="text-xs font-bold text-amber-800 dark:text-amber-200">
-                      {lastInterview.status === 'COMPLETED' ? 'Đã phỏng vấn xong' : 'Đã lên lịch phỏng vấn'}
+                      {lastInterview.status === 'COMPLETED'
+                        ? 'Đã phỏng vấn xong'
+                        : 'Đã lên lịch phỏng vấn'}
                     </span>
                   </div>
                   {lastInterview.scheduled_at && (
@@ -539,10 +553,16 @@ export function CandidateSplitDossierModal({
               {hrReview && (
                 <div className="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-800/40 text-xs space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-indigo-900 dark:text-indigo-200">Đề xuất chuyên môn:</span>
-                    <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
-                      hrReview.decision === 'HIRE' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                    }`}>
+                    <span className="font-bold text-indigo-900 dark:text-indigo-200">
+                      Đề xuất chuyên môn:
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
+                        hrReview.decision === 'HIRE'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-rose-100 text-rose-800'
+                      }`}
+                    >
                       {hrReview.decision === 'HIRE' ? 'Đề xuất tuyển' : 'Không đạt'}
                     </span>
                   </div>
@@ -622,86 +642,92 @@ export function CandidateSplitDossierModal({
               )}
 
               {/* MANAGER Review Form */}
-              {userRole === 'MANAGER' && ['ASSESSMENT_SUBMITTED', 'INTERVIEW_COMPLETED', 'HR_REVIEW_PENDING'].includes(application.stage) && (
-                <form onSubmit={handleManagerSubmitReview} className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700">
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
-                      Đề xuất của quản lý:
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setReviewDecision('HIRE')}
-                        className={`py-2 text-xs font-bold rounded-lg border cursor-pointer transition-colors ${
-                          reviewDecision === 'HIRE'
-                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-xs'
-                            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                        }`}
-                      >
-                        Đề xuất Tuyển
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setReviewDecision('NO_HIRE')}
-                        className={`py-2 text-xs font-bold rounded-lg border cursor-pointer transition-colors ${
-                          reviewDecision === 'NO_HIRE'
-                            ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-500 text-rose-700 dark:text-rose-300 shadow-xs'
-                            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                        }`}
-                      >
-                        Không Tuyển
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setReviewDecision('NEEDS_MORE_EVIDENCE')}
-                        className={`py-2 text-xs font-bold rounded-lg border cursor-pointer transition-colors ${
-                          reviewDecision === 'NEEDS_MORE_EVIDENCE'
-                            ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-500 text-amber-700 dark:text-amber-300 shadow-xs'
-                            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                        }`}
-                      >
-                        Cần Dữ Liệu
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                      Lý do đánh giá chi tiết *
-                    </label>
-                    <textarea
-                      required
-                      minLength={5}
-                      value={reviewReason}
-                      onChange={(e) => setReviewReason(e.target.value)}
-                      placeholder="Nhận xét chi tiết về năng lực, văn hóa và kết quả..."
-                      className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-                      rows={3}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                      Giải trình nếu khác biệt so với gợi ý AI (nếu có)
-                    </label>
-                    <input
-                      type="text"
-                      value={aiDiffReason}
-                      onChange={(e) => setAiDiffReason(e.target.value)}
-                      placeholder="ví dụ: Đánh giá cao tư duy thực tế hơn..."
-                      className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={isActionLoading}
-                    className="w-full py-2.5 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white cursor-pointer disabled:opacity-50 shadow-xs"
+              {userRole === 'MANAGER' &&
+                ['ASSESSMENT_SUBMITTED', 'INTERVIEW_COMPLETED', 'HR_REVIEW_PENDING'].includes(
+                  application.stage
+                ) && (
+                  <form
+                    onSubmit={handleManagerSubmitReview}
+                    className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700"
                   >
-                    {isActionLoading ? 'Đang gửi...' : 'Gửi Đánh Giá Tới Owner'}
-                  </button>
-                </form>
-              )}
+                    <div>
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                        Đề xuất của quản lý:
+                      </label>
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setReviewDecision('HIRE')}
+                          className={`py-2 text-xs font-bold rounded-lg border cursor-pointer transition-colors ${
+                            reviewDecision === 'HIRE'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-xs'
+                              : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          Đề xuất Tuyển
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setReviewDecision('NO_HIRE')}
+                          className={`py-2 text-xs font-bold rounded-lg border cursor-pointer transition-colors ${
+                            reviewDecision === 'NO_HIRE'
+                              ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-500 text-rose-700 dark:text-rose-300 shadow-xs'
+                              : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          Không Tuyển
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setReviewDecision('NEEDS_MORE_EVIDENCE')}
+                          className={`py-2 text-xs font-bold rounded-lg border cursor-pointer transition-colors ${
+                            reviewDecision === 'NEEDS_MORE_EVIDENCE'
+                              ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-500 text-amber-700 dark:text-amber-300 shadow-xs'
+                              : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          Cần Dữ Liệu
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                        Lý do đánh giá chi tiết *
+                      </label>
+                      <textarea
+                        required
+                        minLength={5}
+                        value={reviewReason}
+                        onChange={(e) => setReviewReason(e.target.value)}
+                        placeholder="Nhận xét chi tiết về năng lực, văn hóa và kết quả..."
+                        className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                        rows={3}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                        Giải trình nếu khác biệt so với gợi ý AI (nếu có)
+                      </label>
+                      <input
+                        type="text"
+                        value={aiDiffReason}
+                        onChange={(e) => setAiDiffReason(e.target.value)}
+                        placeholder="ví dụ: Đánh giá cao tư duy thực tế hơn..."
+                        className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isActionLoading}
+                      className="w-full py-2.5 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white cursor-pointer disabled:opacity-50 shadow-xs"
+                    >
+                      {isActionLoading ? 'Đang gửi...' : 'Gửi Đánh Giá Tới Owner'}
+                    </button>
+                  </form>
+                )}
 
               {/* OWNER Approval Stage Action */}
               {userRole === 'OWNER' && application.stage === 'OWNER_APPROVAL_PENDING' && (
@@ -768,7 +794,17 @@ export function CandidateSplitDossierModal({
               )}
 
               {/* General Reject Button for active stages */}
-              {!['INVITED', 'OWNER_APPROVAL_PENDING', 'APPROVED', 'ONBOARDING_INVITED', 'HIRED', 'REJECTED', 'WITHDRAWN', 'EXPIRED', 'CANCELLED'].includes(application.stage) && (
+              {![
+                'INVITED',
+                'OWNER_APPROVAL_PENDING',
+                'APPROVED',
+                'ONBOARDING_INVITED',
+                'HIRED',
+                'REJECTED',
+                'WITHDRAWN',
+                'EXPIRED',
+                'CANCELLED',
+              ].includes(application.stage) && (
                 <button
                   type="button"
                   onClick={handleGeneralRejectAction}
@@ -812,7 +848,9 @@ export function CandidateSplitDossierModal({
                   <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 px-2 py-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs shadow-2xs">
                     <button
                       type="button"
-                      onClick={() => setZoomScale((prev) => Math.max(0.4, Number((prev - 0.1).toFixed(2))))}
+                      onClick={() =>
+                        setZoomScale((prev) => Math.max(0.4, Number((prev - 0.1).toFixed(2))))
+                      }
                       className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
                       title="Thu nhỏ"
                     >
@@ -823,7 +861,9 @@ export function CandidateSplitDossierModal({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setZoomScale((prev) => Math.min(1.4, Number((prev + 0.1).toFixed(2))))}
+                      onClick={() =>
+                        setZoomScale((prev) => Math.min(1.4, Number((prev + 0.1).toFixed(2))))
+                      }
                       className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
                       title="Phóng to"
                     >
@@ -907,7 +947,9 @@ export function CandidateSplitDossierModal({
               ) : (
                 <div className="flex flex-col items-center justify-center py-20 text-center text-slate-400">
                   <FileText className="w-12 h-12 text-slate-300 dark:text-slate-700 mb-2" />
-                  <p className="text-xs font-semibold">Chưa có bản CV nào được lưu hoặc liên kết với hồ sơ này.</p>
+                  <p className="text-xs font-semibold">
+                    Chưa có bản CV nào được lưu hoặc liên kết với hồ sơ này.
+                  </p>
                   {application.candidate?.cv_url && (
                     <a
                       href={application.candidate.cv_url}
@@ -923,7 +965,6 @@ export function CandidateSplitDossierModal({
               )}
             </div>
           </div>
-
         </div>
       </div>
     </div>

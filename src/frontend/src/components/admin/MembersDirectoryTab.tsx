@@ -329,7 +329,8 @@ export function MembersDirectoryTab({
                   <span>👑</span> Chủ sở hữu (Owner) duy nhất
                 </p>
                 <p className="text-[11px] leading-relaxed text-amber-700 dark:text-amber-300">
-                  Mỗi doanh nghiệp chỉ có duy nhất 1 Owner. Để chuyển giao vai trò Chủ sở hữu, hãy chọn thành viên kế nhiệm trong danh sách và chọn vai trò OWNER cho người đó.
+                  Mỗi doanh nghiệp chỉ có duy nhất 1 Owner. Để chuyển giao vai trò Chủ sở hữu, hãy
+                  chọn thành viên kế nhiệm trong danh sách và chọn vai trò OWNER cho người đó.
                 </p>
               </div>
             ) : (
@@ -350,7 +351,8 @@ export function MembersDirectoryTab({
                 />
                 {newRoleVal === 'OWNER' && (
                   <p className="mt-2 text-[11px] text-amber-600 dark:text-amber-400 font-medium">
-                    ⚠️ Lưu ý: Khi chọn OWNER, toàn quyền Chủ sở hữu doanh nghiệp sẽ được chuyển giao cho thành viên này. Tài khoản của bạn sẽ chuyển thành ADMIN.
+                    ⚠️ Lưu ý: Khi chọn OWNER, toàn quyền Chủ sở hữu doanh nghiệp sẽ được chuyển giao
+                    cho thành viên này. Tài khoản của bạn sẽ chuyển thành ADMIN.
                   </p>
                 )}
               </div>

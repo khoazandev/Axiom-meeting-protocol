@@ -22,7 +22,9 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
           <MailCheck className="w-7 h-7" />
         </div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Đang xác thực Thư mời...</h1>
+        <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Đang xác thực Thư mời...
+        </h1>
         <p className="text-slate-500 dark:text-neutral-400 text-xs leading-relaxed">
           Đang chuyển hướng bạn tới biểu mẫu kích hoạt tài khoản doanh nghiệp.
         </p>

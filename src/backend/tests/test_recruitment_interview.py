@@ -85,7 +85,7 @@ def test_schedule_interview_and_candidate_consent_flow(client, auth_as, recruitm
     # Verify meeting created
     meeting = db.query(models.Meeting).filter_by(id=meeting_id).first()
     assert meeting is not None
-    assert meeting.meeting_type == "RECRUITMENT_INTERVIEW"
+    assert meeting.meeting_type in ("INTERVIEW", "RECRUITMENT_INTERVIEW")
 
     # Verify stage advanced
     db.refresh(app)

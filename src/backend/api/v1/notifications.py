@@ -37,6 +37,28 @@ class NotificationListResponse(BaseModel):
     unread_count: int
 
 
+def _serialize_notification(notif_or_payload) -> dict:
+    if isinstance(notif_or_payload, dict):
+        return notif_or_payload
+    created_at = getattr(notif_or_payload, "created_at", None)
+    return {
+        "id": getattr(notif_or_payload, "id", None),
+        "user_id": getattr(notif_or_payload, "user_id", None),
+        "title": getattr(notif_or_payload, "title", ""),
+        "content": getattr(notif_or_payload, "content", ""),
+        "type": getattr(notif_or_payload, "type", "SYSTEM"),
+        "link": getattr(notif_or_payload, "link", None),
+        "is_read": getattr(notif_or_payload, "is_read", False),
+        "created_at": (
+            created_at.isoformat()
+            if hasattr(created_at, "isoformat")
+            else str(created_at)
+            if created_at
+            else None
+        ),
+    }
+
+
 # ─────────────────────────────────────────────────────────────
 # Real-time In-Memory Broadcaster for SSE
 # ─────────────────────────────────────────────────────────────
@@ -58,13 +80,18 @@ class NotificationBroadcaster:
             if not self._listeners[user_id]:
                 del self._listeners[user_id]
 
-    async def broadcast_to_user(self, user_id: str, payload: dict):
+    def broadcast(self, user_id: str, notif_or_payload) -> None:
+        """Synchronously enqueue a notification payload to all active SSE listeners for user_id."""
+        payload = _serialize_notification(notif_or_payload)
         if user_id in self._listeners:
             for q in list(self._listeners[user_id]):
                 try:
                     q.put_nowait(payload)
                 except Exception as e:
                     logger.warning(f"Error queueing notification to user {user_id}: {e}")
+
+    async def broadcast_to_user(self, user_id: str, payload: dict):
+        self.broadcast(user_id, payload)
 
 
 broadcaster = NotificationBroadcaster()
@@ -91,24 +118,10 @@ def send_user_notification(
     db.commit()
     db.refresh(notif)
 
-    # Broadcast event asynchronously if event loop is running
-    payload = {
-        "id": notif.id,
-        "user_id": notif.user_id,
-        "title": notif.title,
-        "content": notif.content,
-        "type": notif.type,
-        "link": notif.link,
-        "is_read": notif.is_read,
-        "created_at": notif.created_at.isoformat() if notif.created_at else None,
-    }
-
     try:
-        loop = asyncio.get_event_loop()
-        if loop.is_running():
-            asyncio.create_task(broadcaster.broadcast_to_user(user_id, payload))
+        broadcaster.broadcast(user_id, notif)
     except Exception as e:
-        logger.debug(f"Could not async broadcast notification immediately: {e}")
+        logger.debug(f"Could not broadcast notification immediately: {e}")
 
     return notif
 

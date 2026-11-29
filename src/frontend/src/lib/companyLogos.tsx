@@ -141,7 +141,11 @@ export function getCompanyBrand(orgName?: string | null): CompanyBrand {
   const palettes = [
     { bg: 'bg-gradient-to-tr from-blue-600 to-indigo-700', color: '#2563eb', icon: 'domain' },
     { bg: 'bg-gradient-to-tr from-emerald-600 to-teal-700', color: '#059669', icon: 'business' },
-    { bg: 'bg-gradient-to-tr from-violet-600 to-purple-800', color: '#7c3aed', icon: 'corporate_fare' },
+    {
+      bg: 'bg-gradient-to-tr from-violet-600 to-purple-800',
+      color: '#7c3aed',
+      icon: 'corporate_fare',
+    },
     { bg: 'bg-gradient-to-tr from-amber-600 to-orange-700', color: '#d97706', icon: 'apartment' },
     { bg: 'bg-gradient-to-tr from-rose-600 to-pink-700', color: '#e11d48', icon: 'hub' },
   ];
@@ -180,7 +184,13 @@ export function CompanyLogo({
   const effectiveLogoUrl = logoUrl || brand.logoUrl;
   const [imgError, setImgError] = React.useState(false);
 
-  if (effectiveLogoUrl && !imgError && (effectiveLogoUrl.startsWith('http') || effectiveLogoUrl.startsWith('data:') || effectiveLogoUrl.startsWith('/'))) {
+  if (
+    effectiveLogoUrl &&
+    !imgError &&
+    (effectiveLogoUrl.startsWith('http') ||
+      effectiveLogoUrl.startsWith('data:') ||
+      effectiveLogoUrl.startsWith('/'))
+  ) {
     return (
       <div
         style={{ width: size, height: size }}
@@ -217,7 +227,11 @@ export function CompanyLogo({
       title={brand.name}
     >
       <div className="w-full h-full rounded-[14px] bg-white/10 dark:bg-black/20 backdrop-blur-xs flex items-center justify-center text-white font-black text-xs">
-        <MatIcon name={brand.iconName || 'shield_person'} size={Math.round(size * 0.5)} className="text-white drop-shadow-xs" />
+        <MatIcon
+          name={brand.iconName || 'shield_person'}
+          size={Math.round(size * 0.5)}
+          className="text-white drop-shadow-xs"
+        />
       </div>
     </div>
   );

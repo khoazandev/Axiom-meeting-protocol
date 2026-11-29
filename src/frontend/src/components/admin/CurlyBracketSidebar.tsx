@@ -7,7 +7,14 @@ import { Pin, PinOff, ChevronRight, LogOut } from 'lucide-react';
 import { generateInitialsAvatar } from '@/components/profile/UserProfileModal';
 
 export type AdminSectionKey =
-  'overview' | 'members' | 'departments' | 'policies' | 'audit' | 'archives' | 'recruitment';
+  | 'overview'
+  | 'members'
+  | 'departments'
+  | 'jira'
+  | 'policies'
+  | 'audit'
+  | 'archives'
+  | 'recruitment';
 
 export interface NavSectionItem {
   id: AdminSectionKey;
@@ -37,37 +44,44 @@ export const NAV_SECTIONS: NavSectionItem[] = [
   {
     id: 'departments',
     label: 'Quản lý công việc',
-    sublabel: 'Tiến độ, Dự án & Phân bổ nhiệm vụ',
+    sublabel: 'Tiến độ, Dự án & Lộ trình Gantt',
     icon: 'task_alt',
     shortcut: '⌘3',
+  },
+  {
+    id: 'jira',
+    label: 'Bảng Nhiệm Vụ (Jira)',
+    sublabel: 'Giao việc & Kanban đa phòng ban',
+    icon: 'view_kanban',
+    shortcut: '⌘4',
   },
   {
     id: 'policies',
     label: 'Cổng kiểm soát',
     sublabel: 'Kiểm soát Agenda, Tắt/Bật Quy chế & Báo cáo',
     icon: 'gavel',
-    shortcut: '⌘4',
+    shortcut: '⌘5',
   },
   {
     id: 'audit',
     label: 'Kiểm toán & An ninh',
     sublabel: 'SOC Posture & Tamper-Proof Trail',
     icon: 'security',
-    shortcut: '⌘5',
+    shortcut: '⌘6',
   },
   {
     id: 'archives',
     label: 'Kho tài liệu',
     sublabel: 'Biên bản & Tri thức Cuộc họp',
     icon: 'library_books',
-    shortcut: '⌘6',
+    shortcut: '⌘7',
   },
   {
     id: 'recruitment',
     label: 'Công ty & Tuyển dụng',
     sublabel: 'Hồ sơ, Tin tuyển, Kho CV & Pipeline',
     icon: 'domain',
-    shortcut: '⌘7',
+    shortcut: '⌘8',
   },
 ];
 

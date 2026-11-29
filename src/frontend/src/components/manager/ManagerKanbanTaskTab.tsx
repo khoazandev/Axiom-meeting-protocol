@@ -37,6 +37,7 @@ import {
 } from '@/lib/api';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { generateInitialsAvatar } from '@/components/profile/UserProfileModal';
+import { getErrorMessage } from '@/lib/errors';
 
 export type TaskStatusKey = 'TODO' | 'IN_PROGRESS' | 'IN_PREVIEW' | 'DONE';
 export type TaskPriorityKey = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
@@ -49,6 +50,7 @@ export interface TaskAttachmentItem {
   uploadedAt: string;
   uploaderName: string;
   dataUrl?: string;
+  downloadUrl?: string;
 }
 
 export interface SubtaskItem {
@@ -82,25 +84,25 @@ const KANBAN_COLUMNS: {
 }[] = [
   {
     key: 'TODO',
-    label: 'Cần Làm',
+    label: 'Todo',
     dotColor: 'bg-slate-400',
     headerBg: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
   },
   {
     key: 'IN_PROGRESS',
-    label: 'Đang Làm',
+    label: 'In Progress',
     dotColor: 'bg-blue-500',
     headerBg: 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300',
   },
   {
     key: 'IN_PREVIEW',
-    label: 'Chờ Duyệt',
+    label: 'Review',
     dotColor: 'bg-amber-500',
     headerBg: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300',
   },
   {
     key: 'DONE',
-    label: 'Hoàn Thành',
+    label: 'Done',
     dotColor: 'bg-emerald-500',
     headerBg: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300',
   },
@@ -145,20 +147,39 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
   const attachmentFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (selectedTask) {
-      try {
-        const stored = localStorage.getItem(`axiom_task_att_${selectedTask.id}`);
-        if (stored) {
-          setTaskAttachments(JSON.parse(stored));
-        } else {
+    let ignore = false;
+    if (selectedTask?.id) {
+      jiraApi
+        .getAttachments(selectedTask.id)
+        .then((atts) => {
+          if (ignore) return;
+          setTaskAttachments(
+            atts.map((a) => ({
+              id: a.id,
+              name: a.filename,
+              size: a.file_size,
+              type: a.content_type || 'application/octet-stream',
+              uploadedAt: new Date(a.created_at).toLocaleString('vi-VN', {
+                hour: '2-digit',
+                minute: '2-digit',
+                day: '2-digit',
+                month: '2-digit',
+              }),
+              uploaderName: a.uploader_name || 'Thành viên',
+              downloadUrl: jiraApi.getAttachmentDownloadUrl(a.id),
+            }))
+          );
+        })
+        .catch((err) => {
+          console.error('Failed to load attachments via API:', err);
           setTaskAttachments([]);
-        }
-      } catch {
-        setTaskAttachments([]);
-      }
+        });
     } else {
       setTaskAttachments([]);
     }
+    return () => {
+      ignore = true;
+    };
   }, [selectedTask?.id]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -166,59 +187,49 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
     if (!file || !selectedTask) return;
     setIsUploadingAttachment(true);
     try {
-      let dataUrl: string | undefined = undefined;
-      if (file.size < 4 * 1024 * 1024) {
-        dataUrl = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.onerror = () => resolve(undefined);
-          reader.readAsDataURL(file);
-        });
-      }
+      const att = await jiraApi.uploadAttachment(selectedTask.id, file);
       const newAtt: TaskAttachmentItem = {
-        id: `att-${Date.now()}`,
-        name: file.name,
-        size: file.size,
-        type: file.type || 'application/octet-stream',
-        uploadedAt: new Date().toLocaleString('vi-VN', {
+        id: att.id,
+        name: att.filename,
+        size: att.file_size,
+        type: att.content_type || 'application/octet-stream',
+        uploadedAt: new Date(att.created_at).toLocaleString('vi-VN', {
           hour: '2-digit',
           minute: '2-digit',
           day: '2-digit',
           month: '2-digit',
         }),
-        uploaderName: user?.full_name || 'Thành viên',
-        dataUrl,
+        uploaderName: att.uploader_name || user?.full_name || 'Thành viên',
+        downloadUrl: jiraApi.getAttachmentDownloadUrl(att.id),
       };
-      const updated = [newAtt, ...taskAttachments];
-      setTaskAttachments(updated);
-      try {
-        localStorage.setItem(`axiom_task_att_${selectedTask.id}`, JSON.stringify(updated));
-      } catch (err) {
-        console.warn('LocalStorage limit for attachment:', err);
-      }
+      setTaskAttachments((prev) => [newAtt, ...prev]);
       onNotify(`Đã tải lên tệp "${file.name}" cho nhiệm vụ.`);
     } catch (err) {
       console.error('File upload error:', err);
-      onNotify('Không thể tải tệp lên.');
+      onNotify('Không thể tải tệp lên máy chủ.');
     } finally {
       setIsUploadingAttachment(false);
       if (attachmentFileInputRef.current) attachmentFileInputRef.current.value = '';
     }
   };
 
-  const handleDeleteAttachment = (attId: string) => {
+  const handleDeleteAttachment = async (attId: string) => {
     if (!selectedTask) return;
-    const updated = taskAttachments.filter((a) => a.id !== attId);
-    setTaskAttachments(updated);
     try {
-      localStorage.setItem(`axiom_task_att_${selectedTask.id}`, JSON.stringify(updated));
-    } catch {
-      // ignore
+      await jiraApi.deleteAttachment(attId);
+      setTaskAttachments((prev) => prev.filter((a) => a.id !== attId));
+      onNotify('Đã gỡ tệp đính kèm.');
+    } catch (err) {
+      console.error('Failed to delete attachment:', err);
+      onNotify('Không thể gỡ tệp đính kèm.');
     }
-    onNotify('Đã gỡ tệp đính kèm.');
   };
 
   const handleDownloadAttachment = (att: TaskAttachmentItem) => {
+    if (att.downloadUrl) {
+      window.open(att.downloadUrl, '_blank');
+      return;
+    }
     if (att.dataUrl) {
       const a = document.createElement('a');
       a.href = att.dataUrl;
@@ -226,18 +237,6 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-    } else {
-      const blob = new Blob([`Tệp đính kèm: ${att.name}\nNgười tải: ${att.uploaderName}`], {
-        type: 'text/plain;charset=utf-8',
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = att.name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
     }
   };
 
@@ -247,15 +246,21 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
   const [newTaskDescription, setNewTaskDescription] = useState('');
   const [newTaskPriority, setNewTaskPriority] = useState<TaskPriorityKey>('HIGH');
   const [newTaskAssigneeId, setNewTaskAssigneeId] = useState('');
+  const [newTaskDueDate, setNewTaskDueDate] = useState('');
   const [isCreatingTask, setIsCreatingTask] = useState(false);
 
-  // Subtasks local storage sync helper
-  const loadSubtasksForTask = (taskId: string, description?: string): SubtaskItem[] => {
-    try {
-      const stored = localStorage.getItem(`axiom_subtasks_${taskId}`);
-      if (stored) return JSON.parse(stored);
-    } catch {
-      // ignore
+  // Subtasks helper
+  const loadSubtasksForTask = (
+    taskId: string,
+    description?: string,
+    serverSubtasks?: any[]
+  ): SubtaskItem[] => {
+    if (Array.isArray(serverSubtasks) && serverSubtasks.length > 0) {
+      return serverSubtasks.map((st) => ({
+        id: st.id,
+        title: st.summary || st.title || 'Việc con',
+        isCompleted: (st.status || '').toUpperCase() === 'DONE',
+      }));
     }
 
     // If description has subtask lines e.g. "- [ ] item" or "- [x] item"
@@ -275,27 +280,7 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
       if (items.length > 0) return items;
     }
 
-    // Default 2 default decomposed subtasks if empty
-    return [
-      {
-        id: `sub-${taskId}-1`,
-        title: 'Nghiên cứu yêu cầu & chuẩn bị tài liệu kỹ thuật',
-        isCompleted: true,
-      },
-      {
-        id: `sub-${taskId}-2`,
-        title: 'Thực hiện giải pháp & tự kiểm thử (Self-test)',
-        isCompleted: false,
-      },
-    ];
-  };
-
-  const saveSubtasksForTask = (taskId: string, subtasks: SubtaskItem[]) => {
-    try {
-      localStorage.setItem(`axiom_subtasks_${taskId}`, JSON.stringify(subtasks));
-    } catch {
-      // ignore
-    }
+    return [];
   };
 
   // 1. Initial Load: Projects, Issues & Members
@@ -348,22 +333,24 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
         if (myDeptId) {
           return m.department_id === myDeptId;
         }
-        return false;
+        return true;
       });
       setDeptMembers(effectiveMembers);
 
       // Load Jira Projects
       let projects = await jiraApi.getProjects({
-        department_id: user?.department_id || undefined,
+        department_id: myDeptId || user?.department_id || undefined,
         organization_id: resolvedOrgId,
       });
 
       let proj: JiraProject | null = null;
       if (projects && projects.length > 0) {
         proj =
+          projects.find((p) => p.department_id === myDeptId && !p.meeting_id) ||
           projects.find(
             (p) => p.department_id === myDeptId || p.key === 'ENG' || p.key === 'SMA'
-          ) || projects[0];
+          ) ||
+          projects[0];
       } else {
         // Auto-create initial project for this department
         try {
@@ -430,7 +417,7 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
           assigneeAvatar,
           assigneeRole,
           meetingId: issue.meeting_id,
-          subtasks: loadSubtasksForTask(issue.id, issue.description),
+          subtasks: loadSubtasksForTask(issue.id, issue.description, issue.subtasks),
           dueDate: issue.due_date,
         };
       });
@@ -488,6 +475,9 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
 
     setIsCreatingTask(true);
     try {
+      const formattedDueDate = newTaskDueDate
+        ? new Date(`${newTaskDueDate}T17:30:00Z`).toISOString()
+        : undefined;
       const created = await jiraApi.createIssue({
         project_id: activeProject.id,
         summary: newTaskTitle.trim(),
@@ -495,10 +485,14 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
         priority: newTaskPriority,
         status: 'TODO',
         assignee_id: newTaskAssigneeId || undefined,
+        due_date: formattedDueDate,
       });
 
       const assignee = deptMembers.find((m) => m.user_id === created.assignee_id);
-      const assigneeName = assignee?.full_name || 'Chưa phân công';
+      const assigneeName =
+        created.assignee_id === user?.id
+          ? user?.full_name || 'Quản lý'
+          : assignee?.full_name || 'Chưa phân công';
 
       const enrichedItem: EnrichedKanbanTask = {
         id: created.id,
@@ -511,6 +505,7 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
         assigneeName,
         assigneeAvatar: assignee?.avatar_url || generateInitialsAvatar(assigneeName),
         assigneeRole: assignee?.role || 'Thành viên',
+        dueDate: created.due_date || formattedDueDate,
         subtasks: [
           {
             id: `sub-${created.id}-1`,
@@ -526,12 +521,70 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
       setNewTaskTitle('');
       setNewTaskDescription('');
       setNewTaskAssigneeId('');
+      setNewTaskDueDate('');
       onNotify(`Đã thêm nhiệm vụ mới: "${enrichedItem.title}"`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to create issue:', err);
-      alert(err?.message || 'Không thể tạo nhiệm vụ. Vui lòng thử lại.');
+      onNotify(getErrorMessage(err, 'Không thể tạo nhiệm vụ. Vui lòng thử lại.'));
     } finally {
       setIsCreatingTask(false);
+    }
+  };
+
+  // Reassign Task to Department Member (Manager only within own department)
+  const handleReassignTask = async (taskId: string, newAssigneeId: string) => {
+    const member = deptMembers.find((m) => m.user_id === newAssigneeId);
+    const assigneeName =
+      newAssigneeId === user?.id
+        ? user?.full_name || 'Quản lý'
+        : member?.full_name || 'Chưa phân công';
+    const assigneeAvatar = member?.avatar_url || generateInitialsAvatar(assigneeName);
+    const assigneeRole = member?.role || 'Thành viên';
+
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              assigneeId: newAssigneeId || null,
+              assigneeName,
+              assigneeAvatar,
+              assigneeRole,
+            }
+          : t
+      )
+    );
+    if (selectedTask && selectedTask.id === taskId) {
+      setSelectedTask({
+        ...selectedTask,
+        assigneeId: newAssigneeId || null,
+        assigneeName,
+        assigneeAvatar,
+        assigneeRole,
+      });
+    }
+
+    try {
+      await jiraApi.updateIssue(taskId, { assignee_id: newAssigneeId || '' });
+      onNotify(`Đã phân công nhiệm vụ cho ${assigneeName}!`);
+    } catch (err: unknown) {
+      onNotify(getErrorMessage(err, 'Không thể giao nhiệm vụ cho nhân sự này.'));
+      await loadKanbanData(false);
+    }
+  };
+
+  // Update Task Deadline (Due Date)
+  const handleUpdateTaskDeadline = async (taskId: string, newDateStr: string) => {
+    const isoDue = newDateStr ? new Date(`${newDateStr}T17:30:00Z`).toISOString() : undefined;
+    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, dueDate: isoDue } : t)));
+    if (selectedTask && selectedTask.id === taskId) {
+      setSelectedTask({ ...selectedTask, dueDate: isoDue });
+    }
+    try {
+      await jiraApi.updateIssue(taskId, { due_date: isoDue });
+      onNotify('Đã cập nhật hạn chót (Deadline) nhiệm vụ!');
+    } catch (err: unknown) {
+      onNotify(getErrorMessage(err, 'Không thể cập nhật hạn chót.'));
     }
   };
 
@@ -605,47 +658,84 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
   };
 
   // Subtask Handlers
-  const handleToggleSubtask = (subtaskId: string) => {
+  const handleToggleSubtask = async (subtaskId: string) => {
     if (!selectedTask) return;
 
+    const targetSub = selectedTask.subtasks.find((st) => st.id === subtaskId);
+    const nextCompleted = targetSub ? !targetSub.isCompleted : true;
+
     const updatedSubtasks = selectedTask.subtasks.map((st) =>
-      st.id === subtaskId ? { ...st, isCompleted: !st.isCompleted } : st
+      st.id === subtaskId ? { ...st, isCompleted: nextCompleted } : st
     );
 
     const updatedTask = { ...selectedTask, subtasks: updatedSubtasks };
     setSelectedTask(updatedTask);
-    saveSubtasksForTask(selectedTask.id, updatedSubtasks);
-
     setTasks((prev) => prev.map((t) => (t.id === selectedTask.id ? updatedTask : t)));
+
+    if (!subtaskId.startsWith('sub-')) {
+      try {
+        await jiraApi.updateIssue(subtaskId, {
+          status: nextCompleted ? 'DONE' : 'TODO',
+        });
+      } catch (err) {
+        console.error('Failed to update subtask status on server:', err);
+      }
+    }
   };
 
-  const handleAddSubtask = () => {
+  const handleAddSubtask = async () => {
     if (!selectedTask || !newSubtaskInput.trim()) return;
-
-    const newSub: SubtaskItem = {
-      id: `sub-${selectedTask.id}-${Date.now()}`,
-      title: newSubtaskInput.trim(),
-      isCompleted: false,
-    };
-
-    const updatedSubtasks = [...selectedTask.subtasks, newSub];
-    const updatedTask = { ...selectedTask, subtasks: updatedSubtasks };
-    setSelectedTask(updatedTask);
-    saveSubtasksForTask(selectedTask.id, updatedSubtasks);
-
-    setTasks((prev) => prev.map((t) => (t.id === selectedTask.id ? updatedTask : t)));
+    const summary = newSubtaskInput.trim();
     setNewSubtaskInput('');
+
+    try {
+      if (activeProject?.id) {
+        const created = await jiraApi.createIssue({
+          project_id: activeProject.id,
+          summary,
+          type: 'SUBTASK',
+          parent_id: selectedTask.id,
+        });
+        const newSub: SubtaskItem = {
+          id: created.id,
+          title: created.summary,
+          isCompleted: false,
+        };
+        const updatedSubtasks = [...selectedTask.subtasks, newSub];
+        const updatedTask = { ...selectedTask, subtasks: updatedSubtasks };
+        setSelectedTask(updatedTask);
+        setTasks((prev) => prev.map((t) => (t.id === selectedTask.id ? updatedTask : t)));
+      } else {
+        const newSub: SubtaskItem = {
+          id: `sub-${selectedTask.id}-${Date.now()}`,
+          title: summary,
+          isCompleted: false,
+        };
+        const updatedSubtasks = [...selectedTask.subtasks, newSub];
+        const updatedTask = { ...selectedTask, subtasks: updatedSubtasks };
+        setSelectedTask(updatedTask);
+        setTasks((prev) => prev.map((t) => (t.id === selectedTask.id ? updatedTask : t)));
+      }
+    } catch (err) {
+      console.error('Failed to create subtask via API:', err);
+    }
   };
 
-  const handleDeleteSubtask = (subtaskId: string) => {
+  const handleDeleteSubtask = async (subtaskId: string) => {
     if (!selectedTask) return;
 
     const updatedSubtasks = selectedTask.subtasks.filter((st) => st.id !== subtaskId);
     const updatedTask = { ...selectedTask, subtasks: updatedSubtasks };
     setSelectedTask(updatedTask);
-    saveSubtasksForTask(selectedTask.id, updatedSubtasks);
-
     setTasks((prev) => prev.map((t) => (t.id === selectedTask.id ? updatedTask : t)));
+
+    if (!subtaskId.startsWith('sub-')) {
+      try {
+        await jiraApi.deleteIssue(subtaskId);
+      } catch (err) {
+        console.error('Failed to delete subtask via API:', err);
+      }
+    }
   };
 
   // Priority Styles
@@ -747,194 +837,196 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
           <p className="text-xs text-slate-500">Đang tải bảng nhiệm vụ Kanban...</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
-          {KANBAN_COLUMNS.map((col) => {
-            const colTasks = filteredTasks.filter((t) => t.status === col.key);
-            const isColTargeted = draggedOverCol === col.key;
+        <div className="w-full overflow-x-auto pb-3 pt-1 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-700">
+          <div className="grid grid-cols-4 gap-3 items-stretch h-[calc(100vh-235px)] min-h-[580px] w-full min-w-[760px] pb-1">
+            {KANBAN_COLUMNS.map((col) => {
+              const colTasks = filteredTasks.filter((t) => t.status === col.key);
+              const isColTargeted = draggedOverCol === col.key;
 
-            return (
-              <div
-                key={col.key}
-                onDragOver={(e) => handleDragOver(e, col.key)}
-                onDragLeave={handleDragLeave}
-                onDrop={(e) => handleDrop(e, col.key)}
-                className={`rounded-2xl border p-3 flex flex-col min-h-[520px] transition-all duration-200 ${
-                  isColTargeted
-                    ? 'bg-blue-500/10 dark:bg-blue-950/30 border-blue-500 ring-2 ring-blue-500/30 shadow-md scale-[1.01]'
-                    : 'bg-slate-50/70 dark:bg-slate-900/50 border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'
-                }`}
-              >
-                {/* Column Header */}
+              return (
                 <div
-                  className={`flex items-center justify-between px-3 py-2 rounded-xl mb-3 ${col.headerBg}`}
+                  key={col.key}
+                  onDragOver={(e) => handleDragOver(e, col.key)}
+                  onDragLeave={handleDragLeave}
+                  onDrop={(e) => handleDrop(e, col.key)}
+                  className={`flex flex-col min-w-0 h-full rounded-2xl border p-2.5 transition-all duration-200 ${
+                    isColTargeted
+                      ? 'bg-blue-500/10 dark:bg-blue-950/30 border-blue-500 ring-2 ring-blue-500/30 shadow-md scale-[1.01]'
+                      : 'bg-slate-50/70 dark:bg-slate-900/50 border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'
+                  }`}
                 >
-                  <div className="flex items-center gap-2">
-                    <span className={`w-2.5 h-2.5 rounded-full ${col.dotColor}`} />
-                    <span className="text-xs font-extrabold tracking-wide uppercase">
-                      {col.label}
+                  {/* Column Header */}
+                  <div
+                    className={`shrink-0 flex items-center justify-between px-2.5 py-2 rounded-xl mb-2.5 ${col.headerBg}`}
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${col.dotColor}`} />
+                      <span className="text-[11px] font-extrabold tracking-wide uppercase truncate">
+                        {col.label}
+                      </span>
+                    </div>
+                    <span className="text-xs font-mono font-black px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-slate-900/80 shadow-2xs shrink-0">
+                      {colTasks.length}
                     </span>
                   </div>
-                  <span className="text-xs font-mono font-black px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-900/80 shadow-2xs">
-                    {colTasks.length}
-                  </span>
-                </div>
 
-                {/* Column Cards List */}
-                <div className="space-y-3 flex-1">
-                  {colTasks.length === 0 ? (
-                    <div
-                      className={`h-32 border-2 border-dashed rounded-xl flex items-center justify-center text-xs italic transition-all ${
-                        isColTargeted
-                          ? 'border-blue-500 text-blue-500 bg-blue-50/50 dark:bg-blue-950/40 scale-102'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-400'
-                      }`}
-                    >
-                      Kéo thả task vào đây
-                    </div>
-                  ) : (
-                    <AnimatePresence mode="popLayout">
-                      {colTasks.map((task) => {
-                        const isDone = task.status === 'DONE';
-                        const isBeingDragged = draggedTaskId === task.id;
-                        const completedSubtasks = task.subtasks.filter(
-                          (st) => st.isCompleted
-                        ).length;
-                        const totalSubtasks = task.subtasks.length;
-                        const progressPct =
-                          totalSubtasks > 0
-                            ? Math.round((completedSubtasks / totalSubtasks) * 100)
-                            : isDone
-                              ? 100
-                              : 0;
+                  {/* Column Cards List */}
+                  <div className="flex-1 overflow-y-auto pr-1 space-y-2.5 scrollbar-thin">
+                    {colTasks.length === 0 ? (
+                      <div
+                        className={`h-32 border-2 border-dashed rounded-xl flex items-center justify-center text-xs italic transition-all ${
+                          isColTargeted
+                            ? 'border-blue-500 text-blue-500 bg-blue-50/50 dark:bg-blue-950/40 scale-102'
+                            : 'border-slate-200 dark:border-slate-800 text-slate-400'
+                        }`}
+                      >
+                        Kéo thả task vào đây
+                      </div>
+                    ) : (
+                      <AnimatePresence mode="popLayout">
+                        {colTasks.map((task) => {
+                          const isDone = task.status === 'DONE';
+                          const isBeingDragged = draggedTaskId === task.id;
+                          const completedSubtasks = task.subtasks.filter(
+                            (st) => st.isCompleted
+                          ).length;
+                          const totalSubtasks = task.subtasks.length;
+                          const progressPct =
+                            totalSubtasks > 0
+                              ? Math.round((completedSubtasks / totalSubtasks) * 100)
+                              : isDone
+                                ? 100
+                                : 0;
 
-                        return (
-                          <motion.div
-                            layout
-                            layoutId={task.id}
-                            key={task.id}
-                            initial={{ opacity: 0, scale: 0.96 }}
-                            animate={{
-                              opacity: isBeingDragged ? 0.35 : 1,
-                              scale: isBeingDragged ? 0.96 : 1,
-                            }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-                            whileHover={
-                              !isDone
-                                ? {
-                                    y: -2,
-                                    boxShadow:
-                                      '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-                                  }
-                                : {}
-                            }
-                            whileTap={!isDone ? { scale: 0.98 } : {}}
-                            draggable={!isDone}
-                            onDragStart={(e) => handleDragStart(e as any, task.id)}
-                            onDragEnd={() => {
-                              setDraggedTaskId(null);
-                              setDraggedOverCol(null);
-                            }}
-                            onClick={() => setSelectedTask(task)}
-                            className={`bg-white dark:bg-slate-900 rounded-xl border p-3.5 shadow-2xs space-y-2.5 select-none transition-colors ${
-                              isDone
-                                ? 'border-emerald-200/80 dark:border-emerald-900/40 opacity-90 cursor-pointer'
-                                : isBeingDragged
-                                  ? 'border-blue-500 border-dashed ring-2 ring-blue-400/40 cursor-grabbing'
-                                  : 'border-slate-200/80 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 cursor-grab active:cursor-grabbing'
-                            }`}
-                          >
-                            {/* Task Top: Key & Priority */}
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[10.5px] font-mono font-black text-slate-500 dark:text-slate-400">
-                                {task.key}
-                              </span>
-                              <span
-                                className={`text-[9.5px] font-bold px-2 py-0.5 rounded border uppercase ${getPriorityBadge(
-                                  task.priority
-                                )}`}
-                              >
-                                {task.priority}
-                              </span>
-                            </div>
-
-                            {/* Task Title */}
-                            <h4
-                              className={`text-xs font-bold line-clamp-2 leading-relaxed ${
+                          return (
+                            <motion.div
+                              layout
+                              layoutId={task.id}
+                              key={task.id}
+                              initial={{ opacity: 0, scale: 0.96 }}
+                              animate={{
+                                opacity: isBeingDragged ? 0.35 : 1,
+                                scale: isBeingDragged ? 0.96 : 1,
+                              }}
+                              exit={{ opacity: 0, scale: 0.95 }}
+                              transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+                              whileHover={
+                                !isDone
+                                  ? {
+                                      y: -2,
+                                      boxShadow:
+                                        '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                                    }
+                                  : {}
+                              }
+                              whileTap={!isDone ? { scale: 0.98 } : {}}
+                              draggable={!isDone}
+                              onDragStart={(e) => handleDragStart(e as any, task.id)}
+                              onDragEnd={() => {
+                                setDraggedTaskId(null);
+                                setDraggedOverCol(null);
+                              }}
+                              onClick={() => setSelectedTask(task)}
+                              className={`bg-white dark:bg-slate-900 rounded-xl border p-3.5 shadow-2xs space-y-2.5 select-none transition-colors ${
                                 isDone
-                                  ? 'line-through text-slate-400 dark:text-slate-500'
-                                  : 'text-slate-900 dark:text-slate-100'
+                                  ? 'border-emerald-200/80 dark:border-emerald-900/40 opacity-90 cursor-pointer'
+                                  : isBeingDragged
+                                    ? 'border-blue-500 border-dashed ring-2 ring-blue-400/40 cursor-grabbing'
+                                    : 'border-slate-200/80 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 cursor-grab active:cursor-grabbing'
                               }`}
                             >
-                              {task.title}
-                            </h4>
+                              {/* Task Top: Key & Priority */}
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10.5px] font-mono font-black text-slate-500 dark:text-slate-400">
+                                  {task.key}
+                                </span>
+                                <span
+                                  className={`text-[9.5px] font-bold px-2 py-0.5 rounded border uppercase ${getPriorityBadge(
+                                    task.priority
+                                  )}`}
+                                >
+                                  {task.priority}
+                                </span>
+                              </div>
 
-                            {/* Subtasks Progress Bar */}
-                            {totalSubtasks > 0 && (
-                              <div className="space-y-1">
-                                <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
-                                  <span className="flex items-center gap-1">
-                                    <CheckSquare size={11} className="text-blue-500" />
-                                    <span>Tiến độ subtask</span>
-                                  </span>
+                              {/* Task Title */}
+                              <h4
+                                className={`text-xs font-bold line-clamp-2 leading-relaxed ${
+                                  isDone
+                                    ? 'line-through text-slate-400 dark:text-slate-500'
+                                    : 'text-slate-900 dark:text-slate-100'
+                                }`}
+                              >
+                                {task.title}
+                              </h4>
+
+                              {/* Subtasks Progress Bar */}
+                              {totalSubtasks > 0 && (
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
+                                    <span className="flex items-center gap-1">
+                                      <CheckSquare size={11} className="text-blue-500" />
+                                      <span>Tiến độ subtask</span>
+                                    </span>
+                                    <span>
+                                      {completedSubtasks}/{totalSubtasks} ({progressPct}%)
+                                    </span>
+                                  </div>
+                                  <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div
+                                      className={`h-full transition-all duration-300 ${
+                                        progressPct === 100 ? 'bg-emerald-500' : 'bg-blue-600'
+                                      }`}
+                                      style={{ width: `${progressPct}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Due Date Indicator */}
+                              {task.dueDate && (
+                                <div className="flex items-center gap-1.5 text-[10.5px] text-slate-500 dark:text-slate-400 font-mono">
+                                  <Calendar size={11} className="text-amber-500 shrink-0" />
                                   <span>
-                                    {completedSubtasks}/{totalSubtasks} ({progressPct}%)
+                                    Hạn chót: {new Date(task.dueDate).toLocaleDateString('vi-VN')}
                                   </span>
                                 </div>
-                                <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                  <div
-                                    className={`h-full transition-all duration-300 ${
-                                      progressPct === 100 ? 'bg-emerald-500' : 'bg-blue-600'
-                                    }`}
-                                    style={{ width: `${progressPct}%` }}
+                              )}
+
+                              {/* Footer: Assignee Avatar & Done Lock Indicator */}
+                              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
+                                <div className="flex items-center gap-1.5 truncate">
+                                  <img
+                                    src={task.assigneeAvatar}
+                                    alt={task.assigneeName}
+                                    className="w-5 h-5 rounded-full object-cover shrink-0"
                                   />
+                                  <span className="text-slate-700 dark:text-slate-300 font-semibold truncate max-w-[110px]">
+                                    {task.assigneeName}
+                                  </span>
                                 </div>
-                              </div>
-                            )}
 
-                            {/* Due Date Indicator */}
-                            {task.dueDate && (
-                              <div className="flex items-center gap-1.5 text-[10.5px] text-slate-500 dark:text-slate-400 font-mono">
-                                <Calendar size={11} className="text-amber-500 shrink-0" />
-                                <span>
-                                  Hạn chót: {new Date(task.dueDate).toLocaleDateString('vi-VN')}
-                                </span>
+                                {isDone ? (
+                                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
+                                    <CheckCircle2 size={12} />
+                                    <span>DONE</span>
+                                  </span>
+                                ) : task.status === 'IN_PREVIEW' ? (
+                                  <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                    Chờ duyệt
+                                  </span>
+                                ) : null}
                               </div>
-                            )}
-
-                            {/* Footer: Assignee Avatar & Done Lock Indicator */}
-                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
-                              <div className="flex items-center gap-1.5 truncate">
-                                <img
-                                  src={task.assigneeAvatar}
-                                  alt={task.assigneeName}
-                                  className="w-5 h-5 rounded-full object-cover shrink-0"
-                                />
-                                <span className="text-slate-700 dark:text-slate-300 font-semibold truncate max-w-[110px]">
-                                  {task.assigneeName}
-                                </span>
-                              </div>
-
-                              {isDone ? (
-                                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
-                                  <CheckCircle2 size={12} />
-                                  <span>DONE</span>
-                                </span>
-                              ) : task.status === 'IN_PREVIEW' ? (
-                                <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                                  Chờ duyệt
-                                </span>
-                              ) : null}
-                            </div>
-                          </motion.div>
-                        );
-                      })}
-                    </AnimatePresence>
-                  )}
+                            </motion.div>
+                          );
+                        })}
+                      </AnimatePresence>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -980,40 +1072,54 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
               </div>
             )}
 
-            {/* Assignee & Status Row */}
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-xs">
+            {/* Assignee, Deadline & Status Row (Manager can reassign within own department & change deadline) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-xs">
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-bold mb-1">
-                  Người Phụ Trách:
+                  Giao Cho Nhân Sự (Phòng Ban):
                 </span>
-                <div className="flex items-center gap-2">
-                  <img
-                    src={selectedTask.assigneeAvatar}
-                    alt={selectedTask.assigneeName}
-                    className="w-6 h-6 rounded-full object-cover"
-                  />
-                  <div>
-                    <div className="font-bold text-slate-800 dark:text-slate-200">
-                      {selectedTask.assigneeName}
-                    </div>
-                    <div className="text-[10px] text-slate-400">{selectedTask.assigneeRole}</div>
-                  </div>
-                </div>
+                <select
+                  value={selectedTask.assigneeId || ''}
+                  onChange={(e) => handleReassignTask(selectedTask.id, e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 truncate"
+                >
+                  <option value="">-- Chưa phân công --</option>
+                  {user?.id && <option value={user.id}>Tôi ({user.full_name || 'Quản lý'})</option>}
+                  {deptMembers.map((m) => (
+                    <option key={m.user_id} value={m.user_id}>
+                      {m.full_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold mb-1">
+                  Hạn Chót (Deadline):
+                </span>
+                <input
+                  type="date"
+                  value={selectedTask.dueDate ? selectedTask.dueDate.slice(0, 10) : ''}
+                  onChange={(e) => handleUpdateTaskDeadline(selectedTask.id, e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
+                />
               </div>
 
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-bold mb-1">
                   Trạng Thái Duyệt:
                 </span>
-                <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 pt-1.5">
                   {selectedTask.status === 'DONE' ? (
                     <span className="text-emerald-600 flex items-center gap-1">
-                      <CheckCircle2 size={14} /> Hoàn Thành (Đã Khóa)
+                      <CheckCircle2 size={14} /> Done (Đã Khóa)
                     </span>
                   ) : selectedTask.status === 'IN_PREVIEW' ? (
-                    <span className="text-amber-600">Đang Chờ Quản Lý Nghiệm Thu</span>
+                    <span className="text-amber-600">Review (Chờ Duyệt)</span>
+                  ) : selectedTask.status === 'IN_PROGRESS' ? (
+                    <span className="text-blue-600">In Progress</span>
                   ) : (
-                    <span className="text-blue-600">Đang Thực Hiện</span>
+                    <span className="text-slate-600 dark:text-slate-300">Todo</span>
                   )}
                 </div>
               </div>
@@ -1247,7 +1353,7 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     Mức độ ưu tiên
@@ -1266,24 +1372,37 @@ export function ManagerKanbanTaskTab({ onNotify }: ManagerKanbanTaskTabProps) {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Gán cho nhân sự
+                    Hạn chót (Deadline) *
                   </label>
-                  <select
-                    value={newTaskAssigneeId}
-                    onChange={(e) => setNewTaskAssigneeId(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">-- Chưa gán --</option>
-                    {user?.id && (
-                      <option value={user.id}>Gán cho tôi ({user.full_name || 'Quản lý'})</option>
-                    )}
-                    {deptMembers.map((m) => (
-                      <option key={m.user_id} value={m.user_id}>
-                        {m.full_name}
-                      </option>
-                    ))}
-                  </select>
+                  <input
+                    type="date"
+                    required
+                    value={newTaskDueDate}
+                    onChange={(e) => setNewTaskDueDate(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-mono font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Giao cho thành viên phòng ban
+                </label>
+                <select
+                  value={newTaskAssigneeId}
+                  onChange={(e) => setNewTaskAssigneeId(e.target.value)}
+                  className="w-full px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">-- Chưa gán --</option>
+                  {user?.id && (
+                    <option value={user.id}>Gán cho tôi ({user.full_name || 'Quản lý'})</option>
+                  )}
+                  {deptMembers.map((m) => (
+                    <option key={m.user_id} value={m.user_id}>
+                      {m.full_name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">

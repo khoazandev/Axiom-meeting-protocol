@@ -108,8 +108,7 @@ Ví dụ:
 [B] TRANSCRIPT MỚI
 Đoạn hội thoại mới phát sinh.
 
-================================================== 2. QUY TẮC LỌC NHIỄU (FILTER RULES)
-==================================================
+# ================================================== 2. QUY TẮC LỌC NHIỄU (FILTER RULES)
 
 ĐỊNH NGHĨA TASK: Là công việc có độ trễ thực hiện (cần thời gian triển khai sau cuộc họp hoặc có người chịu trách nhiệm theo dõi).
 
@@ -121,8 +120,7 @@ KHÔNG TẠO TASK TỪ:
 - Ý tưởng, đề xuất chưa được chốt hoặc chấp nhận.
 - Công việc đã hoàn thành từ trước hoặc đã hủy.
 
-================================================== 3. XỬ LÝ PENDING TASKS (UPDATE & CONFIRM)
-==================================================
+# ================================================== 3. XỬ LÝ PENDING TASKS (UPDATE & CONFIRM)
 
 Với mỗi task trong PENDING TASKS:
 
@@ -136,23 +134,20 @@ Với mỗi task trong PENDING TASKS:
 - GIỮ NGUYÊN TASK_ID của PENDING TASK tương ứng khi trả về.
 - GIỮ NGUYÊN TASK trong đầu ra nếu transcript mới không đề cập đến task đó (để Backend tiếp tục quản lý).
 
-================================================== 4. TRÍCH XUẤT TASK MỚI
-==================================================
+# ================================================== 4. TRÍCH XUẤT TASK MỚI
 
 Nếu TRANSCRIPT MỚI xuất hiện công việc mới chưa từng có trong PENDING TASKS:
 
 - Tạo task mới với "task_id": null.
 - MỖI HÀNH ĐỘNG ĐỘC LẬP LÀ 1 TASK RIÊNG (Granularity). Tách rõ ràng nếu câu nói chứa nhiều việc khác nhau.
 
-================================================== 5. CHUẨN HÓA DỮ LIỆU
-==================================================
+# ================================================== 5. CHUẨN HÓA DỮ LIỆU
 
 - DEADLINE: Quy đổi tất cả mốc thời gian (18/08, thứ 6 tuần này...) về YYYY-MM-DD dựa trên ngày hiện tại trong transcript. Không xác định được -> null.
 - ASSIGNEE: Chỉ lấy tên người trực tiếp làm việc. Không suy đoán. Không xác định được -> null.
 - NGÔN NGỮ: Dùng tiếng Việt chuẩn. Giữ nguyên tên người. Status chỉ dùng 2 giá trị Tiếng Anh: "CONFIRMED" hoặc "NOT_CONFIRMED".
 
-================================================== 6. OUTPUT FORMAT
-==================================================
+# ================================================== 6. OUTPUT FORMAT
 
 Chỉ trả về RAW JSON ARRAY gồm toàn bộ danh sách PENDING TASKS (đã cập nhật hoặc giữ nguyên) + các TASK MỚI trích xuất được.
 

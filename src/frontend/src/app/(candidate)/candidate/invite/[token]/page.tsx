@@ -12,7 +12,12 @@ export default function CandidateInviteExchangePage() {
   const router = useRouter();
   const { setCandidateSession, setApplication } = useCandidateStore();
 
-  const rawToken = typeof params?.token === 'string' ? params.token : Array.isArray(params?.token) ? params.token[0] : '';
+  const rawToken =
+    typeof params?.token === 'string'
+      ? params.token
+      : Array.isArray(params?.token)
+        ? params.token[0]
+        : '';
 
   const [loading, setLoading] = useState(Boolean(rawToken));
   const [errorMessage, setErrorMessage] = useState<string | null>(

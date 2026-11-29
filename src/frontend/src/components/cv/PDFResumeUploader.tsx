@@ -103,7 +103,8 @@ export function PDFResumeUploader({
         setCurrentPDF(pdfData);
 
         // Auto-save to User Resume Vault with template_id: 'pdf'
-        const cleanTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ') || 'Tài liệu PDF';
+        const cleanTitle =
+          file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ') || 'Tài liệu PDF';
         const cvJsonPayload = JSON.stringify({
           source: 'PDF_UPLOAD',
           fileName: pdfData.fileName,
@@ -213,10 +214,16 @@ export function PDFResumeUploader({
               {isDragging ? 'Thả file PDF vào đây ngay...' : 'Kéo & Thả file CV PDF vào đây'}
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              hoặc <span className="text-blue-600 dark:text-blue-400 font-semibold underline underline-offset-2">Nhấp chuột để duyệt file</span> từ máy tính của bạn
+              hoặc{' '}
+              <span className="text-blue-600 dark:text-blue-400 font-semibold underline underline-offset-2">
+                Nhấp chuột để duyệt file
+              </span>{' '}
+              từ máy tính của bạn
             </p>
             <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium pt-1">
-              Định dạng hỗ trợ: <strong className="text-slate-600 dark:text-slate-300">.PDF</strong> • Dung lượng tối đa: <strong className="text-slate-600 dark:text-slate-300">10MB</strong>
+              Định dạng hỗ trợ: <strong className="text-slate-600 dark:text-slate-300">.PDF</strong>{' '}
+              • Dung lượng tối đa:{' '}
+              <strong className="text-slate-600 dark:text-slate-300">10MB</strong>
             </p>
           </div>
 
@@ -262,7 +269,9 @@ export function PDFResumeUploader({
             <div className="flex items-center gap-3.5 min-w-0">
               {/* PDF Icon Badge */}
               <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 flex items-center justify-center shrink-0 shadow-2xs">
-                <span className="font-mono text-rose-600 dark:text-rose-400 font-black text-xs">PDF</span>
+                <span className="font-mono text-rose-600 dark:text-rose-400 font-black text-xs">
+                  PDF
+                </span>
               </div>
 
               <div className="min-w-0">
@@ -279,7 +288,11 @@ export function PDFResumeUploader({
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Dung lượng: <strong className="text-slate-700 dark:text-slate-300">{currentPDF.formattedSize}</strong> • Đã tự động lưu vào Kho CV cá nhân
+                  Dung lượng:{' '}
+                  <strong className="text-slate-700 dark:text-slate-300">
+                    {currentPDF.formattedSize}
+                  </strong>{' '}
+                  • Đã tự động lưu vào Kho CV cá nhân
                 </p>
               </div>
             </div>
@@ -340,7 +353,8 @@ export function PDFResumeUploader({
                     {currentPDF.fileName}
                   </h3>
                   <p className="text-[11px] text-slate-500">
-                    {currentPDF.formattedSize} • Tải lên: {new Date(currentPDF.uploadedAt).toLocaleTimeString('vi-VN')}
+                    {currentPDF.formattedSize} • Tải lên:{' '}
+                    {new Date(currentPDF.uploadedAt).toLocaleTimeString('vi-VN')}
                   </p>
                 </div>
               </div>

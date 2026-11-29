@@ -28,11 +28,13 @@
 ### Task 1: Repair the recruitment E2E fixture without weakening production permissions
 
 **Files:**
+
 - Modify: `src/backend/tests/recruitment_fixtures.py`
 - Test: `src/backend/tests/test_recruitment_e2e.py`
 - Test: `src/backend/tests/test_candidate_discovery_portal.py`
 
 **Interfaces:**
+
 - Consumes: `OrganizationMemberPermission(member_id, permission_id, granted_by_id)` and permission code `recruitment.review`.
 - Produces: `recruitment_org.selected_manager` with a direct review grant; `recruitment_org.other_manager` remains ungranted for negative permission tests.
 
@@ -84,6 +86,7 @@ git commit -m "test: grant recruitment review permission in e2e fixture"
 ### Task 2: Remove backend credential, email-role, and meeting-membership shortcuts
 
 **Files:**
+
 - Modify: `src/backend/core/security.py`
 - Modify: `src/backend/api/v1/auth.py`
 - Modify: `src/backend/api/v1/org_invitations.py`
@@ -92,6 +95,7 @@ git commit -m "test: grant recruitment review permission in e2e fixture"
 - Create: `src/backend/tests/test_runtime_identity_authorization.py`
 
 **Interfaces:**
+
 - Consumes: `OrganizationMember`, `Role`, `DepartmentMember`, `MeetingMember`, and `Organization.created_by_id`.
 - Produces: role and access decisions based only on persisted relationships; `verify_password()` accepts only the supplied hash match.
 
@@ -180,11 +184,13 @@ git commit -m "fix: remove runtime identity and authorization shortcuts"
 ### Task 3: Remove synthetic meeting tasks and mock LiveKit transcript metadata
 
 **Files:**
+
 - Modify: `src/backend/api/v1/meeting_content.py`
 - Create: `src/backend/tests/test_meeting_content_integrity.py`
 - Modify: `src/frontend/src/components/meetings/ArchiveTransferModal.tsx`
 
 **Interfaces:**
+
 - Consumes: persisted `TranscriptSegment`, `MeetingChatMessage`, agenda text, and `FollowUpTask` rows.
 - Produces: extraction endpoint that returns real persisted tasks only; LiveKit record payload uses `source: "manual"`; `ArchiveTransferModal` receives typed task/member arrays and requires a real active organization before loading colleagues.
 
@@ -292,11 +298,13 @@ git commit -m "fix: require evidence for meeting task extraction"
 ### Task 4: Implement real knowledge search and recent transcript APIs
 
 **Files:**
+
 - Modify: `src/backend/api/v1/knowledge.py`
 - Create: `src/backend/tests/test_knowledge_search.py`
 - Modify: `src/frontend/src/lib/api.ts`
 
 **Interfaces:**
+
 - Produces backend models:
 
 ```python
@@ -423,9 +431,11 @@ git commit -m "feat: search persisted meeting knowledge"
 ### Task 5: Replace Member Knowledge mock content with real loading, search, empty, and error states
 
 **Files:**
+
 - Modify: `src/frontend/src/components/member/MemberKnowledgeTab.tsx`
 
 **Interfaces:**
+
 - Consumes: `knowledgeApi.search`, `knowledgeApi.recentTranscripts`, `KnowledgeMatch` from Task 4.
 - Produces: no local business-data constants; search requests cancel through `AbortController`; retry reloads recent transcripts.
 
@@ -496,6 +506,7 @@ git commit -m "feat: connect member knowledge to persisted transcripts"
 ### Task 6: Remove admin mock modules, fake organization metrics, and unavailable policy controls
 
 **Files:**
+
 - Create: `src/frontend/src/types/admin.ts`
 - Modify: `src/frontend/src/app/admin/page.tsx`
 - Modify: `src/frontend/src/components/admin/DepartmentsTab.tsx`
@@ -505,6 +516,7 @@ git commit -m "feat: connect member knowledge to persisted transcripts"
 - Delete: `src/frontend/src/lib/workloadProtocolData.ts`
 
 **Interfaces:**
+
 - Produces `DepartmentNode` and `ProtocolPolicySettings` type definitions in `@/types/admin`.
 - Consumes only `OrgAnalytics | null`, real `OrgMemberDetail[]`, real `Department[]`, and real `DepartmentProgressItem[]`.
 
@@ -597,6 +609,7 @@ git commit -m "refactor: replace admin mock state with real progress data"
 ### Task 7: Remove frontend seeded organization and role fallbacks across active workspaces
 
 **Files:**
+
 - Modify: `src/frontend/src/lib/api.ts`
 - Modify: `src/frontend/src/app/(auth)/login/page.tsx`
 - Delete: `src/frontend/src/components/auth/AuthQuickAccess.tsx`
@@ -613,6 +626,7 @@ git commit -m "refactor: replace admin mock state with real progress data"
 - Modify: `src/frontend/src/components/layout/app-sidebar.tsx`
 
 **Interfaces:**
+
 - Consumes: `useAuthStore.user.role`, `user.department_id`, and `activeOrganization.id`.
 - Produces: no role, route, organization, name, or profile behavior based on known seed emails or UUIDs.
 
@@ -682,12 +696,14 @@ git commit -m "fix: derive frontend access from authenticated organization state
 ### Task 8: Start every new CV from real identity plus empty user-owned sections
 
 **Files:**
+
 - Modify: `src/frontend/src/types/cv.ts`
 - Modify: `src/frontend/src/components/cv/CVInteractiveStudio.tsx`
 - Modify: `src/frontend/src/app/(candidate)/candidate/discovery/page.tsx`
 - Modify: `src/frontend/src/components/member/MemberSettingsTab.tsx`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
@@ -779,6 +795,7 @@ git commit -m "refactor: initialize CVs from user-owned data"
 ### Task 9: Decompose and harden Candidate Portal navigation and async states
 
 **Files:**
+
 - Create: `src/frontend/src/lib/candidateNavigation.ts`
 - Create: `src/frontend/src/components/candidate/CandidatePortalTabs.tsx`
 - Create: `src/frontend/src/components/candidate/CandidateJobsPanel.tsx`
@@ -789,6 +806,7 @@ git commit -m "refactor: initialize CVs from user-owned data"
 - Modify: `src/frontend/src/app/(candidate)/candidate/discovery/page.tsx`
 
 **Interfaces:**
+
 - Produces `CandidateTab = 'cv' | 'jobs' | 'applications'` and:
 
 ```ts
@@ -872,6 +890,7 @@ git commit -m "refactor: harden candidate portal navigation and states"
 ### Task 10: Share interview session UI and harden scorecard/archive interactions
 
 **Files:**
+
 - Create: `src/frontend/src/components/recruitment/InterviewSessionsPanel.tsx`
 - Modify: `src/frontend/src/components/admin/RecruitmentTab.tsx`
 - Modify: `src/frontend/src/components/manager/ManagerRecruitmentTab.tsx`
@@ -880,6 +899,7 @@ git commit -m "refactor: harden candidate portal navigation and states"
 - Modify: `src/frontend/src/components/archive/MeetingArchiveRepository.tsx`
 
 **Interfaces:**
+
 - Consumes `InterviewSession` from `recruitment-api.ts` and `InterviewScorecard` from `interviewRubric.ts`.
 - Produces:
 
@@ -955,6 +975,7 @@ git commit -m "refactor: unify interview scorecard experience"
 ### Task 11: Stabilize real-time hooks and eliminate effect-driven render loops
 
 **Files:**
+
 - Modify: `src/frontend/src/hooks/useMeetingEvents.ts`
 - Modify: `src/frontend/src/hooks/useWebSpeech.ts`
 - Modify: `src/frontend/src/components/member/MemberSettingsTab.tsx`
@@ -962,6 +983,7 @@ git commit -m "refactor: unify interview scorecard experience"
 - Modify: `src/frontend/src/app/(auth)/register/page.tsx`
 
 **Interfaces:**
+
 - Produces stable reconnect scheduling through a ref and lazy initial support detection for Web Speech.
 - Consumes `getErrorMessage(error: unknown, fallback)` from Task 5.
 
@@ -1000,7 +1022,9 @@ Use a lazy initializer:
 
 ```ts
 const [isSupported] = useState(
-  () => typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
+  () =>
+    typeof window !== 'undefined' &&
+    Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
 );
 ```
 
@@ -1033,9 +1057,11 @@ git commit -m "fix: stabilize frontend async effects"
 ### Task 12: Add a repository guardrail against runtime mock-data regressions
 
 **Files:**
+
 - Create: `src/backend/tests/test_runtime_data_integrity.py`
 
 **Interfaces:**
+
 - Produces a source-level regression test scoped to production backend/frontend paths.
 - Allows explicit seeds, test fixtures, documentation, visual template assets, and form placeholder text.
 
@@ -1099,10 +1125,12 @@ git commit -m "test: prevent runtime mock data regressions"
 ### Task 13: Final frontend quality gate, production build, and Docker refresh
 
 **Files:**
+
 - Modify only files reported by the focused linters when the error is caused by this implementation.
 - Do not reformat or refactor unrelated legacy files.
 
 **Interfaces:**
+
 - Consumes all prior tasks.
 - Produces a verified frontend container and a clean scoped implementation diff.
 

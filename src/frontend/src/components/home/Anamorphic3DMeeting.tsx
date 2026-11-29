@@ -50,7 +50,10 @@ export default function Anamorphic3DMeeting() {
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/95 dark:bg-neutral-900/90 border border-[#4F7BF7]/25 shadow-[0_2px_12px_rgba(79,123,247,0.12)] text-[#4F7BF7] dark:text-blue-400 text-[11px] sm:text-[12px] font-bold tracking-wide mb-2 backdrop-blur-md"
         >
-          <MaterialIcon name="auto_awesome" className="w-3.5 h-3.5 text-[#4F7BF7] dark:text-blue-400 animate-pulse" />
+          <MaterialIcon
+            name="auto_awesome"
+            className="w-3.5 h-3.5 text-[#4F7BF7] dark:text-blue-400 animate-pulse"
+          />
           <span>{t.landing.anamorphicWelcome}</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
         </motion.div>
@@ -551,8 +554,8 @@ export default function Anamorphic3DMeeting() {
                           🛡️ Air-Gapped Ready
                         </span>
                         <p className="text-slate-500 text-[9.5px] leading-relaxed">
-                          Vận hành hoàn toàn không cần kết nối internet công cộng. Thích hợp cho
-                          các cơ quan ban ngành, ngân hàng và quốc phòng.
+                          Vận hành hoàn toàn không cần kết nối internet công cộng. Thích hợp cho các
+                          cơ quan ban ngành, ngân hàng và quốc phòng.
                         </p>
                       </div>
 
@@ -619,7 +622,10 @@ export default function Anamorphic3DMeeting() {
               href="/docs"
               className="px-3 py-1.5 rounded-xl text-[11.5px] font-semibold text-slate-700 dark:text-neutral-300 bg-slate-100 dark:bg-neutral-800 hover:bg-slate-200 dark:hover:bg-neutral-700 transition-colors flex items-center gap-1.5"
             >
-              <MaterialIcon name="description" className="w-3.5 h-3.5 text-slate-500 dark:text-neutral-400" />
+              <MaterialIcon
+                name="description"
+                className="w-3.5 h-3.5 text-slate-500 dark:text-neutral-400"
+              />
               <span>{t.landing.viewDocs}</span>
             </Link>
 

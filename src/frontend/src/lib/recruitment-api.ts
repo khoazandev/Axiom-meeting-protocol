@@ -204,51 +204,88 @@ export const recruitmentApi = {
       body: JSON.stringify(data),
     }),
 
-  updateOpening: (orgId: string, openingId: string, data: Partial<JobOpening>): Promise<JobOpening> =>
+  updateOpening: (
+    orgId: string,
+    openingId: string,
+    data: Partial<JobOpening>
+  ): Promise<JobOpening> =>
     apiFetch<JobOpening>(`/api/v1/organizations/${orgId}/recruitment/openings/${openingId}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
 
-  deleteOpening: (orgId: string, openingId: string): Promise<{ success: boolean; message: string }> =>
-    apiFetch<{ success: boolean; message: string }>(`/api/v1/organizations/${orgId}/recruitment/openings/${openingId}`, {
-      method: 'DELETE',
-    }),
+  deleteOpening: (
+    orgId: string,
+    openingId: string
+  ): Promise<{ success: boolean; message: string }> =>
+    apiFetch<{ success: boolean; message: string }>(
+      `/api/v1/organizations/${orgId}/recruitment/openings/${openingId}`,
+      {
+        method: 'DELETE',
+      }
+    ),
 
   createAssessmentDefinition: (
     orgId: string,
     data: { title: string; description?: string; duration_minutes: number; questions_json: string }
   ): Promise<{ id: string; title: string }> =>
-    apiFetch<{ id: string; title: string }>(`/api/v1/organizations/${orgId}/recruitment/assessments`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
+    apiFetch<{ id: string; title: string }>(
+      `/api/v1/organizations/${orgId}/recruitment/assessments`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }
+    ),
 
-  listApplications: (orgId: string, openingId?: string, stage?: string): Promise<RecruitmentApplication[]> => {
+  listApplications: (
+    orgId: string,
+    openingId?: string,
+    stage?: string
+  ): Promise<RecruitmentApplication[]> => {
     const params = new URLSearchParams();
     if (openingId) params.append('opening_id', openingId);
     if (stage) params.append('stage', stage);
     const qs = params.toString() ? `?${params.toString()}` : '';
-    return apiFetch<RecruitmentApplication[]>(`/api/v1/organizations/${orgId}/recruitment/applications${qs}`);
+    return apiFetch<RecruitmentApplication[]>(
+      `/api/v1/organizations/${orgId}/recruitment/applications${qs}`
+    );
   },
 
   getApplication: (orgId: string, applicationId: string): Promise<RecruitmentApplication> =>
-    apiFetch<RecruitmentApplication>(`/api/v1/organizations/${orgId}/recruitment/applications/${applicationId}`),
+    apiFetch<RecruitmentApplication>(
+      `/api/v1/organizations/${orgId}/recruitment/applications/${applicationId}`
+    ),
 
-  assignHR: (orgId: string, applicationId: string, assignedHrMemberId: string | null): Promise<RecruitmentApplication> =>
-    apiFetch<RecruitmentApplication>(`/api/v1/organizations/${orgId}/recruitment/applications/${applicationId}/assign-hr`, {
-      method: 'PUT',
-      body: JSON.stringify({ assigned_hr_member_id: assignedHrMemberId }),
-    }),
+  assignHR: (
+    orgId: string,
+    applicationId: string,
+    assignedHrMemberId: string | null
+  ): Promise<RecruitmentApplication> =>
+    apiFetch<RecruitmentApplication>(
+      `/api/v1/organizations/${orgId}/recruitment/applications/${applicationId}/assign-hr`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ assigned_hr_member_id: assignedHrMemberId }),
+      }
+    ),
 
   getReviewGrants: (orgId: string): Promise<Array<{ member_id: string; enabled: boolean }>> =>
-    apiFetch<Array<{ member_id: string; enabled: boolean }>>(`/api/v1/organizations/${orgId}/recruitment/managers/review-grants`),
+    apiFetch<Array<{ member_id: string; enabled: boolean }>>(
+      `/api/v1/organizations/${orgId}/recruitment/managers/review-grants`
+    ),
 
-  toggleReviewGrant: (orgId: string, memberId: string, enabled: boolean): Promise<{ member_id: string; enabled: boolean }> =>
-    apiFetch<{ member_id: string; enabled: boolean }>(`/api/v1/organizations/${orgId}/recruitment/managers/${memberId}/review-grant`, {
-      method: 'PUT',
-      body: JSON.stringify({ enabled }),
-    }),
+  toggleReviewGrant: (
+    orgId: string,
+    memberId: string,
+    enabled: boolean
+  ): Promise<{ member_id: string; enabled: boolean }> =>
+    apiFetch<{ member_id: string; enabled: boolean }>(
+      `/api/v1/organizations/${orgId}/recruitment/managers/${memberId}/review-grant`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ enabled }),
+      }
+    ),
 
   approveCV: (
     orgId: string,
@@ -294,42 +331,53 @@ export const recruitmentApi = {
     application_id: string,
     data: { decision: string; reason: string; ai_diff_reason?: string; expected_version?: number }
   ): Promise<HRReview> =>
-    apiFetch<HRReview>(`/api/v1/organizations/${orgId}/recruitment/applications/${application_id}/hr-review`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
+    apiFetch<HRReview>(
+      `/api/v1/organizations/${orgId}/recruitment/applications/${application_id}/hr-review`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }
+    ),
 
   runEvaluation: (orgId: string, applicationId: string): Promise<AIEvaluation> =>
-    apiFetch<AIEvaluation>(`/api/v1/organizations/${orgId}/recruitment/applications/${applicationId}/ai-evaluations`, {
-      method: 'POST',
-      body: JSON.stringify({}),
-    }),
+    apiFetch<AIEvaluation>(
+      `/api/v1/organizations/${orgId}/recruitment/applications/${applicationId}/ai-evaluations`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    ),
 
   submitOwnerApproval: (
     orgId: string,
     application_id: string,
     data: { decision: string; reason?: string; expected_version?: number }
   ): Promise<OwnerApproval> =>
-    apiFetch<OwnerApproval>(`/api/v1/organizations/${orgId}/recruitment/applications/${application_id}/owner-approval`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
+    apiFetch<OwnerApproval>(
+      `/api/v1/organizations/${orgId}/recruitment/applications/${application_id}/owner-approval`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }
+    ),
 
   issueOnboarding: (
     orgId: string,
     application_id: string,
     idempotencyKey?: string
   ): Promise<IssueOnboardingResponse> =>
-    apiFetch<IssueOnboardingResponse>(`/api/v1/organizations/${orgId}/recruitment/applications/${application_id}/issue-onboarding`, {
-      method: 'POST',
-      body: JSON.stringify({ idempotency_key: idempotencyKey }),
-    }),
+    apiFetch<IssueOnboardingResponse>(
+      `/api/v1/organizations/${orgId}/recruitment/applications/${application_id}/issue-onboarding`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ idempotency_key: idempotencyKey }),
+      }
+    ),
 
-  getApplicationResume: (
-    orgId: string,
-    application_id: string
-  ): Promise<UserResume> =>
-    apiFetch<UserResume>(`/api/v1/organizations/${orgId}/recruitment/applications/${application_id}/resume`),
+  getApplicationResume: (orgId: string, application_id: string): Promise<UserResume> =>
+    apiFetch<UserResume>(
+      `/api/v1/organizations/${orgId}/recruitment/applications/${application_id}/resume`
+    ),
 
   parseQuestionFile: async (
     orgId: string,
@@ -346,13 +394,16 @@ export const recruitmentApi = {
     const formData = new FormData();
     formData.append('file', file);
     const token = typeof window !== 'undefined' ? useAuthStore.getState().token : null;
-    const res = await fetch(`${BASE_URL}/api/v1/organizations/${orgId}/recruitment/parse-question-file`, {
-      method: 'POST',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: formData,
-    });
+    const res = await fetch(
+      `${BASE_URL}/api/v1/organizations/${orgId}/recruitment/parse-question-file`,
+      {
+        method: 'POST',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: formData,
+      }
+    );
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.detail || 'Không thể bóc tách file câu hỏi');
@@ -363,7 +414,15 @@ export const recruitmentApi = {
 
 // ── Candidate Portal API (Uses Candidate JWT without Org ID header) ────────
 export const candidateApi = {
-  exchangeSession: async (token: string): Promise<{ access_token: string; token_type: string; expires_in: number; application_id: string; candidate_id: string }> => {
+  exchangeSession: async (
+    token: string
+  ): Promise<{
+    access_token: string;
+    token_type: string;
+    expires_in: number;
+    application_id: string;
+    candidate_id: string;
+  }> => {
     const res = await fetch(`${BASE_URL}/api/v1/recruitment/candidate/session`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -371,7 +430,9 @@ export const candidateApi = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err?.error?.message || err?.detail || 'Invalid or expired candidate invitation');
+      throw new Error(
+        err?.error?.message || err?.detail || 'Invalid or expired candidate invitation'
+      );
     }
     return res.json();
   },
@@ -408,19 +469,22 @@ export const candidateApi = {
       termination_reason?: string;
     }
   ): Promise<AssessmentAttempt> => {
-    const res = await fetch(`${BASE_URL}/api/v1/recruitment/candidate/assessments/${attemptId}/submit`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${candidateToken}`,
-      },
-      body: JSON.stringify({
-        answers,
-        violations_count: options?.violations_count || 0,
-        is_violation_terminated: options?.is_violation_terminated || false,
-        termination_reason: options?.termination_reason,
-      }),
-    });
+    const res = await fetch(
+      `${BASE_URL}/api/v1/recruitment/candidate/assessments/${attemptId}/submit`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${candidateToken}`,
+        },
+        body: JSON.stringify({
+          answers,
+          violations_count: options?.violations_count || 0,
+          is_violation_terminated: options?.is_violation_terminated || false,
+          termination_reason: options?.termination_reason,
+        }),
+      }
+    );
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err?.error?.message || err?.detail || 'Failed to submit assessment');
@@ -433,14 +497,17 @@ export const candidateApi = {
     consent: { recording: boolean; transcription: boolean; ai_evaluation: boolean },
     candidateToken: string
   ): Promise<InterviewSession> => {
-    const res = await fetch(`${BASE_URL}/api/v1/recruitment/candidate/interviews/${interviewId}/consent`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${candidateToken}`,
-      },
-      body: JSON.stringify(consent),
-    });
+    const res = await fetch(
+      `${BASE_URL}/api/v1/recruitment/candidate/interviews/${interviewId}/consent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${candidateToken}`,
+        },
+        body: JSON.stringify(consent),
+      }
+    );
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err?.error?.message || err?.detail || 'Failed to record consent');
@@ -448,11 +515,17 @@ export const candidateApi = {
     return res.json();
   },
 
-  getGuestAccess: async (interviewId: string, candidateToken: string): Promise<{ token: string; room_name: string; livekit_url: string }> => {
-    const res = await fetch(`${BASE_URL}/api/v1/recruitment/candidate/interviews/${interviewId}/guest-access`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${candidateToken}` },
-    });
+  getGuestAccess: async (
+    interviewId: string,
+    candidateToken: string
+  ): Promise<{ token: string; room_name: string; livekit_url: string }> => {
+    const res = await fetch(
+      `${BASE_URL}/api/v1/recruitment/candidate/interviews/${interviewId}/guest-access`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${candidateToken}` },
+      }
+    );
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err?.error?.message || err?.detail || 'Failed to obtain meeting access');
@@ -607,10 +680,13 @@ export const candidatePortalApi = {
       resume_id?: string;
     }
   ): Promise<CandidateApplication> => {
-    return apiFetch<CandidateApplication>(`/api/v1/recruitment/public/openings/${openingId}/apply`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+    return apiFetch<CandidateApplication>(
+      `/api/v1/recruitment/public/openings/${openingId}/apply`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
   },
 
   getMyApplications: async (): Promise<CandidateApplication[]> => {
@@ -641,17 +717,22 @@ export const candidatePortalApi = {
   },
 
   getCandidateAssessment: async (applicationId: string): Promise<AssessmentAttempt> => {
-    return apiFetch<AssessmentAttempt>(`/api/v1/recruitment/applications/${applicationId}/candidate-assessment`);
+    return apiFetch<AssessmentAttempt>(
+      `/api/v1/recruitment/applications/${applicationId}/candidate-assessment`
+    );
   },
 
   submitCandidateAssessment: async (
     applicationId: string,
     answersJson: string
   ): Promise<AssessmentAttempt> => {
-    return apiFetch<AssessmentAttempt>(`/api/v1/recruitment/applications/${applicationId}/candidate-assessment/submit`, {
-      method: 'POST',
-      body: JSON.stringify({ answers_json: answersJson }),
-    });
+    return apiFetch<AssessmentAttempt>(
+      `/api/v1/recruitment/applications/${applicationId}/candidate-assessment/submit`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ answers_json: answersJson }),
+      }
+    );
   },
 
   // Saved Resumes & Personal CV Vault
@@ -678,9 +759,12 @@ export const candidatePortalApi = {
   },
 
   deleteResume: async (id: string): Promise<{ success: boolean; message: string }> => {
-    return apiFetch<{ success: boolean; message: string }>(`/api/v1/recruitment/candidate/resumes/${id}`, {
-      method: 'DELETE',
-    });
+    return apiFetch<{ success: boolean; message: string }>(
+      `/api/v1/recruitment/candidate/resumes/${id}`,
+      {
+        method: 'DELETE',
+      }
+    );
   },
 
   setPrimaryResume: async (id: string): Promise<UserResume> => {
@@ -804,7 +888,9 @@ export const publicCareersApi = {
     });
   },
 
-  uploadCV: async (file: File): Promise<{
+  uploadCV: async (
+    file: File
+  ): Promise<{
     success: boolean;
     filename: string;
     unique_filename: string;

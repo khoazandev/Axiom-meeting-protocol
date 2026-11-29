@@ -132,7 +132,10 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
   const getNotificationIcon = (type: string) => {
     switch (type) {
       case 'INTERVIEW_SCHEDULED':
-        return { name: 'video_camera_front', color: 'text-emerald-500 bg-emerald-50 dark:bg-emerald-950/60' };
+        return {
+          name: 'video_camera_front',
+          color: 'text-emerald-500 bg-emerald-50 dark:bg-emerald-950/60',
+        };
       case 'CV_APPROVED':
         return { name: 'verified', color: 'text-blue-500 bg-blue-50 dark:bg-blue-950/60' };
       case 'APPLICATION_REJECTED':

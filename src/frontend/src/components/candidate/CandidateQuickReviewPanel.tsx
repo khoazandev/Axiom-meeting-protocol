@@ -202,9 +202,7 @@ export function CandidateQuickReviewPanel({
 
                 {/* Overall Gauge Badge */}
                 <div className="w-24 h-24 rounded-2xl bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 border border-neutral-800 dark:border-neutral-200 flex flex-col items-center justify-center shrink-0 shadow-md">
-                  <span className="text-3xl font-black">
-                    {reviewResult.overall_score}
-                  </span>
+                  <span className="text-3xl font-black">{reviewResult.overall_score}</span>
                   <span className="text-[9px] font-extrabold uppercase tracking-wider opacity-70">
                     ATS INDEX
                   </span>
@@ -246,7 +244,9 @@ export function CandidateQuickReviewPanel({
               <div className="p-5 rounded-3xl bg-neutral-50 dark:bg-neutral-850 border border-neutral-200/90 dark:border-neutral-800 space-y-2">
                 <h4 className="text-xs font-bold text-neutral-900 dark:text-white flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-neutral-900 dark:text-white shrink-0" />
-                  <span>{t.candidate.strengthsTitle} ({reviewResult.strengths.length})</span>
+                  <span>
+                    {t.candidate.strengthsTitle} ({reviewResult.strengths.length})
+                  </span>
                 </h4>
                 <ul className="space-y-1.5 text-xs text-neutral-700 dark:text-neutral-300">
                   {reviewResult.strengths.map((str, idx) => (
@@ -262,7 +262,9 @@ export function CandidateQuickReviewPanel({
               <div className="p-5 rounded-3xl bg-neutral-50 dark:bg-neutral-850 border border-neutral-200/90 dark:border-neutral-800 space-y-2">
                 <h4 className="text-xs font-bold text-neutral-900 dark:text-white flex items-center gap-1.5">
                   <AlertCircle className="w-4 h-4 text-neutral-900 dark:text-white shrink-0" />
-                  <span>{t.candidate.weaknessesTitle} ({reviewResult.weaknesses.length})</span>
+                  <span>
+                    {t.candidate.weaknessesTitle} ({reviewResult.weaknesses.length})
+                  </span>
                 </h4>
                 <ul className="space-y-1.5 text-xs text-neutral-700 dark:text-neutral-300">
                   {reviewResult.weaknesses.map((w, idx) => (

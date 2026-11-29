@@ -166,7 +166,9 @@ export function CandidateApplyDialog({
         return;
       }
       if (sourceType === 'custom' && (!cvUrl.trim() || !cvUrl.includes('.'))) {
-        setValidationError('Vui lòng nhập đường dẫn liên kết CV hợp lệ (Google Drive, LinkedIn...).');
+        setValidationError(
+          'Vui lòng nhập đường dẫn liên kết CV hợp lệ (Google Drive, LinkedIn...).'
+        );
         return;
       }
       setCurrentStep(2);
@@ -202,7 +204,8 @@ export function CandidateApplyDialog({
 
     await onSubmit({
       sourceType,
-      resumeId: (sourceType === 'vault' || sourceType === 'pdf') ? selectedResumeId || undefined : undefined,
+      resumeId:
+        sourceType === 'vault' || sourceType === 'pdf' ? selectedResumeId || undefined : undefined,
       cvUrl:
         sourceType === 'custom'
           ? cvUrl.trim() || undefined
@@ -247,10 +250,17 @@ export function CandidateApplyDialog({
                 >
                   {allOpenings.map((op) => {
                     const optApp = applications?.find((a) => a.opening_id === op.id);
-                    const optRej = optApp ? ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(optApp.stage) : false;
+                    const optRej = optApp
+                      ? ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(optApp.stage)
+                      : false;
                     return (
                       <option key={op.id} value={op.id} disabled={optRej}>
-                        {op.title} — {op.organization_name} ({op.department_name}){optRej ? ' [Đã dừng tuyển - Không thể nộp lại]' : optApp ? ' [Đã nộp]' : ''}
+                        {op.title} — {op.organization_name} ({op.department_name})
+                        {optRej
+                          ? ' [Đã dừng tuyển - Không thể nộp lại]'
+                          : optApp
+                            ? ' [Đã nộp]'
+                            : ''}
                       </option>
                     );
                   })}
@@ -268,7 +278,9 @@ export function CandidateApplyDialog({
                       {activeOpening.organization_name}
                     </span>
                     <span>•</span>
-                    <span className="text-blue-600 dark:text-blue-400">{activeOpening.department_name}</span>
+                    <span className="text-blue-600 dark:text-blue-400">
+                      {activeOpening.department_name}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -288,7 +300,9 @@ export function CandidateApplyDialog({
         {/* Rejection Warning Banner */}
         {(() => {
           const currentApp = applications?.find((a) => a.opening_id === activeOpening.id);
-          const isCurrentRej = currentApp ? ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(currentApp.stage) : false;
+          const isCurrentRej = currentApp
+            ? ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(currentApp.stage)
+            : false;
           if (!isCurrentRej) return null;
           return (
             <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2.5">
@@ -296,7 +310,9 @@ export function CandidateApplyDialog({
               <div>
                 <strong className="block font-bold">Không thể nộp lại hồ sơ cho vị trí này</strong>
                 <span>
-                  Hồ sơ của bạn đã có kết quả dừng tuyển dụng ở vị trí này. Hệ thống không cho phép nộp lại cho cùng một tin tuyển dụng. Bạn hoàn toàn có thể ứng tuyển vào các vị trí tuyển dụng khác của công ty.
+                  Hồ sơ của bạn đã có kết quả dừng tuyển dụng ở vị trí này. Hệ thống không cho phép
+                  nộp lại cho cùng một tin tuyển dụng. Bạn hoàn toàn có thể ứng tuyển vào các vị trí
+                  tuyển dụng khác của công ty.
                 </span>
               </div>
             </div>
@@ -589,7 +605,9 @@ export function CandidateApplyDialog({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200/80 dark:border-blue-800/80 text-xs font-semibold transition-all cursor-pointer shadow-2xs hover:shadow-xs group"
                     title="Tự động trích xuất thông điệp từ hồ sơ CV và gõ chữ tự động vào khung bên dưới"
                   >
-                    <PenLine className={`w-3.5 h-3.5 ${isTypingCoverLetter ? 'animate-bounce text-blue-500' : 'group-hover:rotate-12 transition-transform text-blue-500'}`} />
+                    <PenLine
+                      className={`w-3.5 h-3.5 ${isTypingCoverLetter ? 'animate-bounce text-blue-500' : 'group-hover:rotate-12 transition-transform text-blue-500'}`}
+                    />
                     <span>{isTypingCoverLetter ? 'Đang viết từ CV...' : 'Lấy từ trong CV ra'}</span>
                     {isTypingCoverLetter && (
                       <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-ping ml-0.5" />
@@ -730,11 +748,11 @@ export function CandidateApplyDialog({
                   onClick={handleNextStep}
                   disabled={Boolean(
                     activeOpening &&
-                      applications?.some(
-                        (a) =>
-                          a.opening_id === activeOpening.id &&
-                          ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(a.stage)
-                      )
+                    applications?.some(
+                      (a) =>
+                        a.opening_id === activeOpening.id &&
+                        ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(a.stage)
+                    )
                   )}
                   className="shrink-0 w-36 py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer truncate disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t.candidate.continueBtn}
@@ -750,11 +768,11 @@ export function CandidateApplyDialog({
                     !isConfirmed ||
                     Boolean(
                       activeOpening &&
-                        applications?.some(
-                          (a) =>
-                            a.opening_id === activeOpening.id &&
-                            ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(a.stage)
-                        )
+                      applications?.some(
+                        (a) =>
+                          a.opening_id === activeOpening.id &&
+                          ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(a.stage)
+                      )
                     )
                   }
                   className="shrink-0 w-48 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed truncate"

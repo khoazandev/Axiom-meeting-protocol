@@ -55,6 +55,7 @@ export interface User {
   avatar_url?: string | null;
   role?: string | null;
   phone?: string | null;
+  bio?: string | null;
   job_title?: string | null;
   provider: string;
   is_active: boolean;
@@ -120,6 +121,8 @@ export interface ActionItemResponse {
   speaker_name?: string | null;
   assignee_id?: string | null;
   assignee_name?: string | null;
+  department_id?: string | null;
+  start_date?: string | null;
   due_date?: string | null;
   created_at: string;
 }
@@ -245,9 +248,11 @@ export async function apiFetch<T>(path: string, options?: RequestInit): Promise<
   const url = `${BASE_URL}${path}`;
 
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
     ...(options?.headers as Record<string, string>),
   };
+  if (!(options?.body instanceof FormData)) {
+    headers['Content-Type'] = headers['Content-Type'] || 'application/json';
+  }
 
   // Inject token and active organization header from localStorage / Zustand store
   if (typeof window !== 'undefined') {
@@ -381,6 +386,7 @@ export const authApi = {
     avatar_url?: string;
     email?: string;
     phone?: string;
+    bio?: string;
   }): Promise<User> {
     return apiFetch<User>('/api/v1/auth/me', {
       method: 'PATCH',
@@ -793,6 +799,22 @@ export interface Sprint {
   updated_at: string;
 }
 
+export interface IssueAttachment {
+  id: string;
+  issue_id: string;
+  uploaded_by_id: string;
+  filename: string;
+  file_size: number;
+  content_type?: string | null;
+  created_at: string;
+  uploader_name?: string | null;
+  uploader_avatar?: string | null;
+}
+
+export interface StarredProjectsListResponse {
+  starred_project_ids: string[];
+}
+
 export interface IssueComment {
   id: string;
   issue_id: string;
@@ -822,6 +844,8 @@ export interface Issue {
   reporter_name?: string | null;
   assignee_id?: string | null;
   assignee_name?: string | null;
+  department_id?: string | null;
+  start_date?: string | null;
   due_date?: string | null;
   meeting_id?: string | null;
   transcript_segment_id?: string | null;
@@ -829,6 +853,7 @@ export interface Issue {
   updated_at: string;
   comments?: IssueComment[];
   subtasks?: Issue[];
+  attachments?: IssueAttachment[];
 }
 
 export interface Department {
@@ -969,7 +994,9 @@ export const jiraApi = {
     epic_id?: string;
     sprint_id?: string;
     assignee_id?: string;
+    start_date?: string;
     due_date?: string;
+    department_id?: string;
     meeting_id?: string;
     transcript_segment_id?: string;
   }): Promise<Issue> {
@@ -1024,6 +1051,94 @@ export const jiraApi = {
     return apiFetch<Issue[]>(`/api/v1/jira/meetings/${meetingId}/sync-to-jira`, {
       method: 'POST',
       body: JSON.stringify(data),
+    });
+  },
+
+  uploadAttachment(issueIdOrKey: string, file: File): Promise<IssueAttachment> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiFetch<IssueAttachment>(`/api/v1/jira/issues/${issueIdOrKey}/attachments`, {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  getAttachments(issueIdOrKey: string): Promise<IssueAttachment[]> {
+    return apiFetch<IssueAttachment[]>(`/api/v1/jira/issues/${issueIdOrKey}/attachments`);
+  },
+
+  deleteAttachment(attachmentId: string): Promise<void> {
+    return apiFetch<void>(`/api/v1/jira/attachments/${attachmentId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  getAttachmentDownloadUrl(attachmentId: string): string {
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
+    return `${baseUrl}/api/v1/jira/attachments/${attachmentId}/download`;
+  },
+
+  getStarredProjects(): Promise<StarredProjectsListResponse> {
+    return apiFetch<StarredProjectsListResponse>('/api/v1/jira/user/starred');
+  },
+
+  starProject(projectId: string): Promise<StarredProjectsListResponse> {
+    return apiFetch<StarredProjectsListResponse>(`/api/v1/jira/projects/${projectId}/star`, {
+      method: 'POST',
+    });
+  },
+
+  unstarProject(projectId: string): Promise<StarredProjectsListResponse> {
+    return apiFetch<StarredProjectsListResponse>(`/api/v1/jira/projects/${projectId}/star`, {
+      method: 'DELETE',
+    });
+  },
+};
+
+// ── Governance Policies API ──────────────────────────────
+
+export interface OrganizationPolicy {
+  id: string;
+  organization_id: string;
+  policy_key: string;
+  name: string;
+  description?: string | null;
+  category: string;
+  enabled: boolean;
+  config_json?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BatchPolicyUpdateItem {
+  policy_key: string;
+  enabled: boolean;
+  name?: string;
+  description?: string;
+  category?: string;
+  config_json?: string;
+}
+
+export const organizationPoliciesApi = {
+  list(orgId: string): Promise<OrganizationPolicy[]> {
+    return apiFetch<OrganizationPolicy[]>(`/api/v1/organizations/${orgId}/policies`);
+  },
+
+  update(
+    orgId: string,
+    policyKey: string,
+    data: { enabled?: boolean; config_json?: string }
+  ): Promise<OrganizationPolicy> {
+    return apiFetch<OrganizationPolicy>(`/api/v1/organizations/${orgId}/policies/${policyKey}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  },
+
+  updateBatch(orgId: string, policies: BatchPolicyUpdateItem[]): Promise<OrganizationPolicy[]> {
+    return apiFetch<OrganizationPolicy[]>(`/api/v1/organizations/${orgId}/policies/batch`, {
+      method: 'PUT',
+      body: JSON.stringify({ policies }),
     });
   },
 };
@@ -1345,4 +1460,56 @@ export const knowledgeApi = {
     }),
   recentTranscripts: (limit = 20, signal?: AbortSignal) =>
     apiFetch<KnowledgeMatch[]>(`/api/v1/knowledge/transcripts/recent?limit=${limit}`, { signal }),
+};
+
+export interface AppNotification {
+  id: string;
+  user_id: string;
+  title: string;
+  content: string;
+  type: string;
+  link?: string | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface NotificationListResponse {
+  notifications: AppNotification[];
+  unread_count: number;
+}
+
+export const notificationApi = {
+  list(limit = 20): Promise<NotificationListResponse> {
+    return apiFetch<NotificationListResponse>(`/api/v1/notifications?limit=${limit}`);
+  },
+  markAsRead(id: string): Promise<{ success: boolean; id: string }> {
+    return apiFetch<{ success: boolean; id: string }>(`/api/v1/notifications/${id}/read`, {
+      method: 'PATCH',
+    });
+  },
+  markAllAsRead(): Promise<{ success: boolean }> {
+    return apiFetch<{ success: boolean }>('/api/v1/notifications/mark-all-read', {
+      method: 'POST',
+    });
+  },
+};
+
+export const analyticsApi = {
+  getSummary(orgId: string): Promise<{
+    organization_id: string;
+    total_meetings: number;
+    total_tasks: number;
+    total_audit_events: number;
+    total_members: number;
+  }> {
+    return apiFetch(`/api/v1/analytics/summary?org_id=${orgId}`);
+  },
+  async exportNdjson(orgId: string): Promise<string> {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const res = await fetch(`/api/v1/analytics/export?org_id=${orgId}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error('Không thể xuất dữ liệu phân tích');
+    return res.text();
+  },
 };

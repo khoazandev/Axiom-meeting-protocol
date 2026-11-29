@@ -65,13 +65,15 @@ export const translations = {
       modeCandidate: 'Ứng viên tìm việc',
       founderBadge: 'Dành Cho Nhà Sáng Lập & Chủ Doanh Nghiệp',
       founderTitle: 'Khởi Tạo Không Gian Doanh Nghiệp',
-      founderSubtitle: 'Thành lập Workspace quản trị cuộc họp cấp cao. Bạn sẽ tự động nắm giữ vai trò OWNER.',
+      founderSubtitle:
+        'Thành lập Workspace quản trị cuộc họp cấp cao. Bạn sẽ tự động nắm giữ vai trò OWNER.',
       invitationBadge: 'Bảo Mật Phân Quyền Doanh Nghiệp',
       invitationTitle: 'Gia Nhập Qua Thư Mời',
       invitationSubtitle: 'Nhập mã mời 6 chữ số từ email Quản trị viên để kích hoạt hồ sơ.',
       candidateBadge: 'Dành Cho Ứng Viên & Chuyên Gia',
       candidateTitle: 'Gia Nhập Mạng Lưới Tuyển Dụng',
-      candidateSubtitle: 'Khám phá các doanh nghiệp đang tuyển dụng, phân tích CV bằng AI và phỏng vấn trực tiếp.',
+      candidateSubtitle:
+        'Khám phá các doanh nghiệp đang tuyển dụng, phân tích CV bằng AI và phỏng vấn trực tiếp.',
       strengthWeak: 'Mật khẩu yếu',
       strengthMedium: 'Trung bình',
       strengthStrong: 'Khá an toàn',
@@ -85,7 +87,8 @@ export const translations = {
       heroTag: 'Axiom DX-OS • Digital Enterprise Platform',
       heroTitle1: 'Axiom DX-OS',
       heroTitle2: 'Digital Enterprise Platform',
-      heroDescription: 'Hệ điều hành doanh nghiệp số bảo mật cao: Hạ tầng điều hành on-premise không rò rỉ dữ liệu, hội nghị WebRTC bảo mật, phân rã công việc tự động với AI cục bộ và quản trị phòng ban thông minh.',
+      heroDescription:
+        'Hệ điều hành doanh nghiệp số bảo mật cao: Hạ tầng điều hành on-premise không rò rỉ dữ liệu, hội nghị WebRTC bảo mật, phân rã công việc tự động với AI cục bộ và quản trị phòng ban thông minh.',
       githubBtn: 'GitHub Repo',
       docsBtn: 'Tài liệu & Hướng dẫn',
       enterRoomBtn: 'Vào phòng họp ngay',
@@ -95,17 +98,22 @@ export const translations = {
       myMeetingsMockup: 'Cuộc họp của tôi',
       workspacesMockup: 'Không gian làm việc',
       protocolSectionTitle: 'Hệ Điều Hành Doanh Nghiệp Số (Digital Enterprise)',
-      protocolSectionSubtitle: 'Axiom DX-OS nâng tầm kỷ luật, bảo mật và hiệu suất vận hành toàn diện cho doanh nghiệp.',
+      protocolSectionSubtitle:
+        'Axiom DX-OS nâng tầm kỷ luật, bảo mật và hiệu suất vận hành toàn diện cho doanh nghiệp.',
       uptimeBadge: 'Hoạt động ổn định 24/7',
       layer1Title: 'Chủ quyền dữ liệu On-Premise tuyệt đối',
-      layer1Desc: 'Không phụ thuộc vào bên thứ ba. Toàn bộ hình ảnh, âm thanh và biên bản cuộc họp được truyền tải qua hạ tầng WebRTC LiveKit và lưu trữ trực tiếp trong cơ sở dữ liệu nội bộ của doanh nghiệp, đảm bảo Zero Data Leakage.',
+      layer1Desc:
+        'Không phụ thuộc vào bên thứ ba. Toàn bộ hình ảnh, âm thanh và biên bản cuộc họp được truyền tải qua hạ tầng WebRTC LiveKit và lưu trữ trực tiếp trong cơ sở dữ liệu nội bộ của doanh nghiệp, đảm bảo Zero Data Leakage.',
       layer2Title: 'Tự động hóa chuỗi giá trị cuộc họp',
-      layer2Desc: 'Khép kín từ đầu đến cuối: Faster-Whisper ghi nhận lời thoại và dịch song ngữ thời gian thực, thuật toán khôi phục dấu câu tự động, AI tổng hợp Minutes of Meeting và đẩy 1-click sang Mini Jira.',
+      layer2Desc:
+        'Khép kín từ đầu đến cuối: Faster-Whisper ghi nhận lời thoại và dịch song ngữ thời gian thực, thuật toán khôi phục dấu câu tự động, AI tổng hợp Minutes of Meeting và đẩy 1-click sang Mini Jira.',
       layer3Title: 'Kỷ luật quy trình & Trí tuệ ngữ cảnh',
-      layer3Desc: 'Cơ chế Process Gate yêu cầu nghị trình rõ ràng trước khi khởi tạo cuộc họp. Mô hình AI cục bộ trích xuất công việc chính xác: người thực hiện, thời hạn và độ ưu tiên — như một thư ký mẫn cán.',
+      layer3Desc:
+        'Cơ chế Process Gate yêu cầu nghị trình rõ ràng trước khi khởi tạo cuộc họp. Mô hình AI cục bộ trích xuất công việc chính xác: người thực hiện, thời hạn và độ ưu tiên — như một thư ký mẫn cán.',
       anamorphicWelcome: 'Chào mừng đến với Axiom DX-OS • Digital Enterprise',
       anamorphicTitle: 'Hệ Điều Hành Doanh Nghiệp Số (Digital Enterprise OS)',
-      anamorphicDesc: 'Chuẩn hóa nền tảng điều hành phân tán on-premise, hội nghị WebRTC bảo mật, nhận diện giọng nói VAD thời gian thực và tự động trích xuất biên bản MoM & vé Kanban bằng AI cục bộ.',
+      anamorphicDesc:
+        'Chuẩn hóa nền tảng điều hành phân tán on-premise, hội nghị WebRTC bảo mật, nhận diện giọng nói VAD thời gian thực và tự động trích xuất biên bản MoM & vé Kanban bằng AI cục bộ.',
       tabWebRTC: 'WebRTC & VAD Realtime',
       tabAgenda: 'Agenda Gate Kỷ Luật',
       tabMoM: 'Auto MoM & Mini Jira',
@@ -114,12 +122,14 @@ export const translations = {
       openWorkspace: 'Vào Bàn Làm Việc Ngay',
       chatHello: 'Xin chào!',
       chatGreeting: 'Axiom AI Assistant có thể hỗ trợ gì cho bạn?',
-      chatRole: '# Vai trò: Trợ lý tư vấn giải pháp Axiom DX-OS — Hỗ trợ tìm hiểu về kiến trúc H-P-D-I, nghi thức cuộc họp kỷ luật, LiveKit WebRTC và tự động hóa biên bản hành động.',
+      chatRole:
+        '# Vai trò: Trợ lý tư vấn giải pháp Axiom DX-OS — Hỗ trợ tìm hiểu về kiến trúc H-P-D-I, nghi thức cuộc họp kỷ luật, LiveKit WebRTC và tự động hóa biên bản hành động.',
       chatQuestion1: 'Axiom DX-OS đảm bảo chủ quyền dữ liệu (Data Sovereignty) như thế nào?',
       chatQuestion2: 'Cơ chế Agenda Gate kiểm soát kỷ luật cuộc họp ra sao?',
       chatQuestion3: 'Làm thế nào để đồng bộ Action Items từ cuộc họp sang Mini Jira?',
       chatInputPlaceholder: 'Nhập câu hỏi của bạn...',
-      chatDefaultReply: 'Axiom DX-OS vận hành 100% on-premise với LiveKit WebRTC, Faster-Whisper large-v3 và Qwen LLM. Dữ liệu cuộc họp không bao giờ rời khỏi hạ tầng của doanh nghiệp. Bạn cần tìm hiểu thêm về tính năng nào?',
+      chatDefaultReply:
+        'Axiom DX-OS vận hành 100% on-premise với LiveKit WebRTC, Faster-Whisper large-v3 và Qwen LLM. Dữ liệu cuộc họp không bao giờ rời khỏi hạ tầng của doanh nghiệp. Bạn cần tìm hiểu thêm về tính năng nào?',
     },
     candidate: {
       portalSubtitle: 'CỔNG ỨNG VIÊN',
@@ -129,15 +139,20 @@ export const translations = {
       tabReview: 'AI Review & ATS',
       tabApplications: 'Hồ Sơ Đã Nộp',
       jobsTitle: 'Cơ Hội Việc Làm Trực Tiếp Doanh Nghiệp',
-      jobsSubtitle: 'Khám phá các vị trí tuyển dụng đang mở, lọc theo bộ phận và nộp hồ sơ trực tiếp.',
+      jobsSubtitle:
+        'Khám phá các vị trí tuyển dụng đang mở, lọc theo bộ phận và nộp hồ sơ trực tiếp.',
       cvStudioTitle: 'Canva CV Studio & Thiết Kế Hồ Sơ',
-      cvStudioSubtitle: 'Bàn vẽ thiết kế chuyên nghiệp, bố cục chuẩn A4 vừa vặn toàn màn hình, lưu trữ và thẩm định ATS tự động.',
+      cvStudioSubtitle:
+        'Bàn vẽ thiết kế chuyên nghiệp, bố cục chuẩn A4 vừa vặn toàn màn hình, lưu trữ và thẩm định ATS tự động.',
       vaultTitle: 'Kho CV Cá Nhân & Quản Lý Bản Lưu',
-      vaultSubtitle: 'Quản lý trực quan các bản CV đã lưu, xem trước nhanh từ bên ngoài, theo dõi điểm ATS và nộp ứng tuyển.',
+      vaultSubtitle:
+        'Quản lý trực quan các bản CV đã lưu, xem trước nhanh từ bên ngoài, theo dõi điểm ATS và nộp ứng tuyển.',
       reviewTitle: 'AI Review & Thẩm Định ATS',
-      reviewSubtitle: 'Đối soát nội dung CV với tiêu chuẩn ATS doanh nghiệp, phân tích từ khóa và số liệu định lượng.',
+      reviewSubtitle:
+        'Đối soát nội dung CV với tiêu chuẩn ATS doanh nghiệp, phân tích từ khóa và số liệu định lượng.',
       applicationsTitle: 'Tiến Trình Ứng Tuyển & Phỏng Vấn',
-      applicationsSubtitle: 'Theo dõi tiến trình hồ sơ từ ứng tuyển, đánh giá năng lực đến phỏng vấn và tiếp nhận.',
+      applicationsSubtitle:
+        'Theo dõi tiến trình hồ sơ từ ứng tuyển, đánh giá năng lực đến phỏng vấn và tiếp nhận.',
       searchPlaceholder: 'Tìm theo chức danh, kỹ năng (Python, AI, React, Quản trị...)',
       searchBtn: 'Tìm kiếm',
       refreshBtn: 'Làm mới',
@@ -166,7 +181,8 @@ export const translations = {
       templateCulture: '💼 Phù hợp văn hóa',
       templateImpact: '⚡ Cam kết hiệu quả',
       summaryBeforeSubmit: 'Tổng Quan Hồ Sơ Trước Khi Gửi',
-      confirmCommitment: 'Tôi cam kết các thông tin trong hồ sơ là chính xác, trung thực và đồng ý cho doanh nghiệp liên hệ phỏng vấn.',
+      confirmCommitment:
+        'Tôi cam kết các thông tin trong hồ sơ là chính xác, trung thực và đồng ý cho doanh nghiệp liên hệ phỏng vấn.',
       backBtn: 'Quay lại',
       closeBtn: 'Đóng',
       continueBtn: 'Tiếp tục',
@@ -417,13 +433,16 @@ export const translations = {
       modeCandidate: 'Job Seeker',
       founderBadge: 'For Founders & Business Owners',
       founderTitle: 'Initialize Enterprise Workspace',
-      founderSubtitle: 'Establish an executive meeting workspace. You will automatically hold the highest OWNER role.',
+      founderSubtitle:
+        'Establish an executive meeting workspace. You will automatically hold the highest OWNER role.',
       invitationBadge: 'Enterprise Role-Based Security',
       invitationTitle: 'Join via Official Invitation',
-      invitationSubtitle: 'Enter the 6-digit invitation code sent to your email by the Administrator.',
+      invitationSubtitle:
+        'Enter the 6-digit invitation code sent to your email by the Administrator.',
       candidateBadge: 'For Candidates & Professionals',
       candidateTitle: 'Join Recruitment Network',
-      candidateSubtitle: 'Discover hiring companies, analyze your CV with AI, and join live interviews.',
+      candidateSubtitle:
+        'Discover hiring companies, analyze your CV with AI, and join live interviews.',
       strengthWeak: 'Weak password',
       strengthMedium: 'Moderate',
       strengthStrong: 'Secure',
@@ -437,7 +456,8 @@ export const translations = {
       heroTag: 'Axiom DX-OS • Digital Enterprise Platform',
       heroTitle1: 'Axiom DX-OS',
       heroTitle2: 'Digital Enterprise Platform',
-      heroDescription: 'High-security digital enterprise OS: Zero-leak on-premise infrastructure, secure WebRTC collaboration, automated task extraction with local AI, and smart departmental governance.',
+      heroDescription:
+        'High-security digital enterprise OS: Zero-leak on-premise infrastructure, secure WebRTC collaboration, automated task extraction with local AI, and smart departmental governance.',
       githubBtn: 'GitHub Repo',
       docsBtn: 'Docs & Guides',
       enterRoomBtn: 'Enter Room Now',
@@ -447,17 +467,22 @@ export const translations = {
       myMeetingsMockup: 'My Meetings',
       workspacesMockup: 'Workspaces',
       protocolSectionTitle: 'Digital Enterprise Operating System',
-      protocolSectionSubtitle: 'Axiom DX-OS elevates operational discipline, privacy, and team productivity across enterprise departments.',
+      protocolSectionSubtitle:
+        'Axiom DX-OS elevates operational discipline, privacy, and team productivity across enterprise departments.',
       uptimeBadge: '24/7 Reliable Uptime',
       layer1Title: 'Absolute On-Premise Data Sovereignty',
-      layer1Desc: 'Zero third-party reliance. All audio, video, and meeting records flow through local LiveKit WebRTC and remain directly in your internal database, ensuring Zero Data Leakage.',
+      layer1Desc:
+        'Zero third-party reliance. All audio, video, and meeting records flow through local LiveKit WebRTC and remain directly in your internal database, ensuring Zero Data Leakage.',
       layer2Title: 'Automated Meeting Value Chain',
-      layer2Desc: 'End-to-end pipeline: Faster-Whisper speech recognition with real-time bilingual translation, automatic punctuation recovery, AI MoM synthesis, and 1-click sync to Mini Jira.',
+      layer2Desc:
+        'End-to-end pipeline: Faster-Whisper speech recognition with real-time bilingual translation, automatic punctuation recovery, AI MoM synthesis, and 1-click sync to Mini Jira.',
       layer3Title: 'Process Discipline & Contextual Intelligence',
-      layer3Desc: 'Process Gate mechanism mandates clear agendas before room creation. Local AI accurately extracts action items: assignees, deadlines, and priorities.',
+      layer3Desc:
+        'Process Gate mechanism mandates clear agendas before room creation. Local AI accurately extracts action items: assignees, deadlines, and priorities.',
       anamorphicWelcome: 'Welcome to Axiom DX-OS • Digital Enterprise',
       anamorphicTitle: 'Digital Enterprise Operating System (DX-OS)',
-      anamorphicDesc: 'Standardizing on-premise enterprise collaboration, real-time secure WebRTC, voice intelligence, and automated MoM minutes & Kanban execution with local AI.',
+      anamorphicDesc:
+        'Standardizing on-premise enterprise collaboration, real-time secure WebRTC, voice intelligence, and automated MoM minutes & Kanban execution with local AI.',
       tabWebRTC: 'WebRTC & Real-time VAD',
       tabAgenda: 'Disciplined Agenda Gate',
       tabMoM: 'Auto MoM & Mini Jira',
@@ -466,12 +491,14 @@ export const translations = {
       openWorkspace: 'Open Workspace Now',
       chatHello: 'Hello!',
       chatGreeting: 'How can Axiom AI Assistant assist you today?',
-      chatRole: '# Role: Axiom DX-OS Solutions Advisor — Assisting with H-P-D-I architecture, disciplined meeting protocol, LiveKit WebRTC, and automated minutes.',
+      chatRole:
+        '# Role: Axiom DX-OS Solutions Advisor — Assisting with H-P-D-I architecture, disciplined meeting protocol, LiveKit WebRTC, and automated minutes.',
       chatQuestion1: 'How does Axiom DX-OS guarantee Data Sovereignty?',
       chatQuestion2: 'How does the Agenda Gate mechanism enforce meeting discipline?',
       chatQuestion3: 'How do Action Items sync from meetings to Mini Jira?',
       chatInputPlaceholder: 'Type your question...',
-      chatDefaultReply: 'Axiom DX-OS operates 100% on-premise with LiveKit WebRTC, Faster-Whisper large-v3, and Qwen LLM. Meeting data never leaves enterprise infrastructure. Which feature would you like to explore?',
+      chatDefaultReply:
+        'Axiom DX-OS operates 100% on-premise with LiveKit WebRTC, Faster-Whisper large-v3, and Qwen LLM. Meeting data never leaves enterprise infrastructure. Which feature would you like to explore?',
     },
     candidate: {
       portalSubtitle: 'CANDIDATE PORTAL',
@@ -483,9 +510,11 @@ export const translations = {
       jobsTitle: 'Direct Corporate Career Opportunities',
       jobsSubtitle: 'Explore open positions, filter by department, and apply directly.',
       cvStudioTitle: 'Canva CV Studio & Design Workspace',
-      cvStudioSubtitle: 'Design professional resumes, fit-to-screen A4 canvas, and automatic ATS scoring.',
+      cvStudioSubtitle:
+        'Design professional resumes, fit-to-screen A4 canvas, and automatic ATS scoring.',
       vaultTitle: 'Saved CV Vault & Showcase',
-      vaultSubtitle: 'Visually manage saved resumes, preview directly from outside, check ATS scores, and apply.',
+      vaultSubtitle:
+        'Visually manage saved resumes, preview directly from outside, check ATS scores, and apply.',
       reviewTitle: 'AI Review & ATS Assessment',
       reviewSubtitle: 'Audit CV content against enterprise ATS standards with keyword density.',
       applicationsTitle: 'Application & Interview Pipeline',
@@ -518,7 +547,8 @@ export const translations = {
       templateCulture: '💼 Culture Fit',
       templateImpact: '⚡ Impact & Commitment',
       summaryBeforeSubmit: 'Application Summary Before Submission',
-      confirmCommitment: 'I certify that all information provided is accurate and true, and I consent to being contacted for interviews.',
+      confirmCommitment:
+        'I certify that all information provided is accurate and true, and I consent to being contacted for interviews.',
       backBtn: 'Back',
       closeBtn: 'Close',
       continueBtn: 'Continue',
@@ -578,7 +608,8 @@ export const translations = {
     },
     meetings: {
       title: 'Meetings',
-      subTitle: 'Manage meeting schedule, live real-time subtitles, and automated minutes of meeting (MoM).',
+      subTitle:
+        'Manage meeting schedule, live real-time subtitles, and automated minutes of meeting (MoM).',
       createBtn: 'New Meeting',
       joinBtn: 'Join Meeting',
       searchPlaceholder: 'Search meetings by title or agenda...',

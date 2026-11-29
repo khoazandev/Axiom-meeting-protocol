@@ -645,7 +645,9 @@ export function MeetingPreJoinLobby({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <p className="text-[11px] text-slate-400 font-medium">Tên hiển thị tham gia cuộc họp</p>
+                    <p className="text-[11px] text-slate-400 font-medium">
+                      Tên hiển thị tham gia cuộc họp
+                    </p>
                     {onParticipantNameChange && (
                       <span className="text-[10px] text-blue-600 font-semibold">Tùy chỉnh</span>
                     )}

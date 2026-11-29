@@ -185,7 +185,8 @@ export default function CandidateLayout({ children }: { children: React.ReactNod
             </div>
 
             <p className="text-xs text-neutral-500 leading-relaxed">
-              Dán liên kết cuộc họp (URL) hoặc nhập mã phòng phỏng vấn do Axiom cung cấp để vào phòng họp ngay lập tức.
+              Dán liên kết cuộc họp (URL) hoặc nhập mã phòng phỏng vấn do Axiom cung cấp để vào
+              phòng họp ngay lập tức.
             </p>
 
             <form onSubmit={handleJoinMeeting} className="space-y-3">
@@ -206,9 +207,7 @@ export default function CandidateLayout({ children }: { children: React.ReactNod
                 </div>
               </div>
 
-              {joinError && (
-                <p className="text-[11px] text-rose-500 font-semibold">{joinError}</p>
-              )}
+              {joinError && <p className="text-[11px] text-rose-500 font-semibold">{joinError}</p>}
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
@@ -233,7 +232,8 @@ export default function CandidateLayout({ children }: { children: React.ReactNod
       {/* Minimal Footer */}
       <footer className="w-full border-t border-neutral-200/90 dark:border-neutral-800 py-6 text-center text-xs text-neutral-400 dark:text-neutral-500">
         <p>
-          © 2026 Axiom Protocol • Nền tảng tuyển dụng thông minh On-Premise kết hợp AI Đánh giá CV &amp; Phỏng vấn
+          © 2026 Axiom Protocol • Nền tảng tuyển dụng thông minh On-Premise kết hợp AI Đánh giá CV
+          &amp; Phỏng vấn
         </p>
       </footer>
     </div>

@@ -2,11 +2,7 @@
 
 import React, { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  Sparkles,
-  Loader2,
-  CheckCircle2,
-} from 'lucide-react';
+import { Sparkles, Loader2, CheckCircle2 } from 'lucide-react';
 import {
   candidatePortalApi,
   type PublicJobOpening,
@@ -162,8 +158,6 @@ function CandidateDiscoveryContent() {
     };
   }, [activeTab, fetchSavedResumes]);
 
-
-
   // ──────────────────────────────────────────────
   // State: Apply Modal Dialog
   // ──────────────────────────────────────────────
@@ -252,8 +246,6 @@ function CandidateDiscoveryContent() {
 
         <CandidatePortalTabs activeTab={activeTab} onTabChange={setTab} />
       </div>
-
-
 
       {/* TAB 1: JOB OPENINGS & COMPANY DISCOVERY */}
       {activeTab === 'jobs' && (
@@ -364,8 +356,6 @@ function CandidateDiscoveryContent() {
           setTab('cv');
         }}
       />
-
-
 
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-3 duration-300">

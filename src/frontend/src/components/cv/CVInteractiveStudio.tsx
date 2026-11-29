@@ -221,7 +221,8 @@ export function CVInteractiveStudio({
       phone: (authUser as { phone?: string | null })?.phone,
       title: (authUser as { job_title?: string | null })?.job_title,
     };
-    const sampleData = tplId === 'blank' ? createEmptyCVData(seed) : getTemplateSampleData(tplId, seed);
+    const sampleData =
+      tplId === 'blank' ? createEmptyCVData(seed) : getTemplateSampleData(tplId, seed);
     setCvData(sampleData);
     setResumeTitle(`Bản CV (${tplId.toUpperCase()}) - ${authUser?.full_name || 'Ứng Viên'}`);
     setViewMode('studio');
@@ -243,7 +244,9 @@ export function CVInteractiveStudio({
     if (authUser?.full_name) {
       setResumeTitle(`Bản CV - ${authUser.full_name}`);
     }
-    notify(`✨ Đã tự động điền thông tin cá nhân của bạn (${authUser?.full_name || 'Ứng viên'}) vào mẫu CV!`);
+    notify(
+      `✨ Đã tự động điền thông tin cá nhân của bạn (${authUser?.full_name || 'Ứng viên'}) vào mẫu CV!`
+    );
   };
 
   // Reload standard sample template data
@@ -417,7 +420,9 @@ export function CVInteractiveStudio({
   const handleRunATSReview = async () => {
     const compiledText = compileCVToText(cvData);
     if (compiledText.trim().length < 20) {
-      notify('Hồ sơ CV chưa có đủ thông tin (tối thiểu 20 ký tự). Hãy bổ sung thông tin kinh nghiệm hoặc kỹ năng trước khi chạy AI thẩm định.');
+      notify(
+        'Hồ sơ CV chưa có đủ thông tin (tối thiểu 20 ký tự). Hãy bổ sung thông tin kinh nghiệm hoặc kỹ năng trước khi chạy AI thẩm định.'
+      );
       return;
     }
 
@@ -753,7 +758,7 @@ export function CVInteractiveStudio({
                 type="button"
                 onClick={handleFitToScreen}
                 className={`text-[10px] font-bold px-2 py-1 rounded-lg transition-colors cursor-pointer ${
-                  zoomScale <= 0.60
+                  zoomScale <= 0.6
                     ? 'bg-blue-600 text-white shadow-2xs'
                     : 'hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'
                 }`}
@@ -766,7 +771,7 @@ export function CVInteractiveStudio({
                 type="button"
                 onClick={() => setZoomScale(0.85)}
                 className={`text-[10px] font-bold px-1.5 py-1 rounded-lg transition-colors cursor-pointer ${
-                  zoomScale > 0.80 && zoomScale < 0.90
+                  zoomScale > 0.8 && zoomScale < 0.9
                     ? 'bg-blue-600 text-white shadow-2xs'
                     : 'hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'
                 }`}
@@ -1084,7 +1089,9 @@ export function CVInteractiveStudio({
                         <Plus className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-white">Tự Tạo Mẫu Trắng (Blank)</div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          Tự Tạo Mẫu Trắng (Blank)
+                        </div>
                         <div className="text-[10px] text-slate-500 dark:text-slate-400">
                           Bản vẽ tự do, tùy biến 100%
                         </div>
@@ -1159,7 +1166,9 @@ export function CVInteractiveStudio({
                       >
                         <div className="flex items-center gap-2">
                           <Briefcase className="w-4 h-4 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform" />
-                          <div className="text-xs font-bold text-slate-800 dark:text-white">Thêm Kinh Nghiệm</div>
+                          <div className="text-xs font-bold text-slate-800 dark:text-white">
+                            Thêm Kinh Nghiệm
+                          </div>
                         </div>
                         <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500" />
                       </button>
@@ -1171,7 +1180,9 @@ export function CVInteractiveStudio({
                       >
                         <div className="flex items-center gap-2">
                           <FolderKanban className="w-4 h-4 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform" />
-                          <div className="text-xs font-bold text-slate-800 dark:text-white">Thêm Dự Án Trọng Điểm</div>
+                          <div className="text-xs font-bold text-slate-800 dark:text-white">
+                            Thêm Dự Án Trọng Điểm
+                          </div>
                         </div>
                         <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-500" />
                       </button>
@@ -1183,7 +1194,9 @@ export function CVInteractiveStudio({
                       >
                         <div className="flex items-center gap-2">
                           <GraduationCap className="w-4 h-4 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform" />
-                          <div className="text-xs font-bold text-slate-800 dark:text-white">Thêm Học Vấn</div>
+                          <div className="text-xs font-bold text-slate-800 dark:text-white">
+                            Thêm Học Vấn
+                          </div>
                         </div>
                         <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500" />
                       </button>
@@ -1200,7 +1213,9 @@ export function CVInteractiveStudio({
                       >
                         <div className="flex items-center gap-2">
                           <Zap className="w-4 h-4 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform" />
-                          <div className="text-xs font-bold text-slate-800 dark:text-white">Thêm Kỹ Năng</div>
+                          <div className="text-xs font-bold text-slate-800 dark:text-white">
+                            Thêm Kỹ Năng
+                          </div>
                         </div>
                         <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-500" />
                       </button>
@@ -1399,7 +1414,9 @@ export function CVInteractiveStudio({
                     {activeFormTab === 'personal' && (
                       <div className="space-y-2.5 text-xs">
                         <div>
-                          <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Họ và Tên</label>
+                          <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                            Họ và Tên
+                          </label>
                           <input
                             type="text"
                             value={cvData.personalInfo.fullName}
@@ -1413,7 +1430,9 @@ export function CVInteractiveStudio({
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Chức Danh / Vị Trí</label>
+                          <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                            Chức Danh / Vị Trí
+                          </label>
                           <input
                             type="text"
                             value={cvData.personalInfo.title}
@@ -1427,7 +1446,9 @@ export function CVInteractiveStudio({
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Email</label>
+                          <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                            Email
+                          </label>
                           <input
                             type="email"
                             value={cvData.personalInfo.email}
@@ -1441,7 +1462,9 @@ export function CVInteractiveStudio({
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Số Điện Thoại</label>
+                          <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                            Số Điện Thoại
+                          </label>
                           <input
                             type="text"
                             value={cvData.personalInfo.phone}
@@ -1594,7 +1617,11 @@ export function CVInteractiveStudio({
                     Bản CV Của Bạn Đã Sẵn Sàng!
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                    Bản CV <strong className="text-slate-900 dark:text-white font-bold">&quot;{completedResume?.title || resumeTitle}&quot;</strong> đã được biên tập hoàn chỉnh và lưu trữ an toàn vào Kho CV Cá Nhân.
+                    Bản CV{' '}
+                    <strong className="text-slate-900 dark:text-white font-bold">
+                      &quot;{completedResume?.title || resumeTitle}&quot;
+                    </strong>{' '}
+                    đã được biên tập hoàn chỉnh và lưu trữ an toàn vào Kho CV Cá Nhân.
                   </p>
                 </div>
 
@@ -1663,9 +1690,15 @@ export function CVInteractiveStudio({
                     </div>
                     <h3 className="text-xl font-black text-slate-900 dark:text-white mt-1 flex items-center gap-2">
                       <span>Điểm Hồ Sơ Đạt:</span>
-                      <span className="text-emerald-600 dark:text-emerald-400">{atsReviewResult.overall_score}/100</span>
+                      <span className="text-emerald-600 dark:text-emerald-400">
+                        {atsReviewResult.overall_score}/100
+                      </span>
                       <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">
-                        {atsReviewResult.overall_score >= 80 ? 'Xuất Sắc' : atsReviewResult.overall_score >= 65 ? 'Khá Tốt' : 'Cần Tối Ưu'}
+                        {atsReviewResult.overall_score >= 80
+                          ? 'Xuất Sắc'
+                          : atsReviewResult.overall_score >= 65
+                            ? 'Khá Tốt'
+                            : 'Cần Tối Ưu'}
                       </span>
                     </h3>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">

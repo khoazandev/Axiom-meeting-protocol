@@ -1,15 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import {
-  X,
-  FileText,
-  Printer,
-  Download,
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-} from 'lucide-react';
+import { X, FileText, Printer, Download, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { UserResume } from '@/lib/recruitment-api';
 import { CVData } from '@/types/cv';
 import { CVTemplateRenderer } from '@/components/cv/CVTemplateRenderer';
@@ -51,8 +43,17 @@ export function CandidateResumeViewerModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const pdfInfo = useMemo<{ fileName: string; dataUrl: string; formattedSize?: string } | null>(() => {
-    if (resume?.file_url && (resume.file_url.startsWith('http') || resume.file_url.startsWith('data:') || resume.file_url.startsWith('/'))) {
+  const pdfInfo = useMemo<{
+    fileName: string;
+    dataUrl: string;
+    formattedSize?: string;
+  } | null>(() => {
+    if (
+      resume?.file_url &&
+      (resume.file_url.startsWith('http') ||
+        resume.file_url.startsWith('data:') ||
+        resume.file_url.startsWith('/'))
+    ) {
       return {
         fileName: resume.title || 'CV.pdf',
         dataUrl: resume.file_url,
@@ -61,7 +62,12 @@ export function CandidateResumeViewerModal({
     if (!resume?.cv_data_json) return null;
     try {
       const parsed = JSON.parse(resume.cv_data_json);
-      if (parsed.pdf_data_url || parsed.dataUrl || resume.template_id === 'pdf-upload' || resume.template_id === 'pdf') {
+      if (
+        parsed.pdf_data_url ||
+        parsed.dataUrl ||
+        resume.template_id === 'pdf-upload' ||
+        resume.template_id === 'pdf'
+      ) {
         return {
           fileName: parsed.fileName || resume.title,
           dataUrl: parsed.pdf_data_url || parsed.dataUrl || resume.file_url,
@@ -85,9 +91,17 @@ export function CandidateResumeViewerModal({
       const normalized: CVData = {
         id: parsed.id || resume.id,
         title: parsed.title || resume.title,
-        templateId: parsed.templateId || (resume.template_id && resume.template_id !== 'standard' ? (resume.template_id as any) : 'harvard'),
+        templateId:
+          parsed.templateId ||
+          (resume.template_id && resume.template_id !== 'standard'
+            ? (resume.template_id as any)
+            : 'harvard'),
         personalInfo: {
-          fullName: parsed.personalInfo?.fullName || parsed.personal_info?.full_name || candidateName || 'Ứng viên',
+          fullName:
+            parsed.personalInfo?.fullName ||
+            parsed.personal_info?.full_name ||
+            candidateName ||
+            'Ứng viên',
           title: parsed.personalInfo?.title || parsed.personal_info?.title || jobTitle || '',
           email: parsed.personalInfo?.email || parsed.personal_info?.email || '',
           phone: parsed.personalInfo?.phone || parsed.personal_info?.phone || '',
@@ -95,7 +109,8 @@ export function CandidateResumeViewerModal({
           avatarUrl: parsed.personalInfo?.avatarUrl || parsed.personal_info?.avatar_url,
           socials: Array.isArray(parsed.personalInfo?.socials) ? parsed.personalInfo.socials : [],
         },
-        summary: parsed.summary || parsed.personal_info?.summary || parsed.personalInfo?.summary || '',
+        summary:
+          parsed.summary || parsed.personal_info?.summary || parsed.personalInfo?.summary || '',
         experience: Array.isArray(parsed.experience) ? parsed.experience : [],
         education: Array.isArray(parsed.education) ? parsed.education : [],
         skills: Array.isArray(parsed.skills) ? parsed.skills : [],
@@ -139,7 +154,10 @@ export function CandidateResumeViewerModal({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate max-w-md" title={resume.title}>
+                <h3
+                  className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate max-w-md"
+                  title={resume.title}
+                >
                   {resume.title}
                 </h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 uppercase shrink-0">
@@ -152,7 +170,10 @@ export function CandidateResumeViewerModal({
                 ) : null}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                Ứng viên: <strong className="text-slate-700 dark:text-slate-200">{candidateName || 'Ứng viên'}</strong>
+                Ứng viên:{' '}
+                <strong className="text-slate-700 dark:text-slate-200">
+                  {candidateName || 'Ứng viên'}
+                </strong>
                 {jobTitle ? ` • Ứng tuyển: ${jobTitle}` : ''}
               </p>
             </div>
@@ -165,7 +186,9 @@ export function CandidateResumeViewerModal({
               <div className="hidden sm:flex items-center gap-1.5 bg-white dark:bg-slate-800 px-2 py-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs shadow-2xs">
                 <button
                   type="button"
-                  onClick={() => setZoomScale((prev) => Math.max(0.4, Number((prev - 0.1).toFixed(2))))}
+                  onClick={() =>
+                    setZoomScale((prev) => Math.max(0.4, Number((prev - 0.1).toFixed(2))))
+                  }
                   className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
                   title="Thu nhỏ"
                 >
@@ -176,7 +199,9 @@ export function CandidateResumeViewerModal({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setZoomScale((prev) => Math.min(1.4, Number((prev + 0.1).toFixed(2))))}
+                  onClick={() =>
+                    setZoomScale((prev) => Math.min(1.4, Number((prev + 0.1).toFixed(2))))
+                  }
                   className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
                   title="Phóng to"
                 >
@@ -269,7 +294,9 @@ export function CandidateResumeViewerModal({
           ) : (
             <div className="flex flex-col items-center justify-center py-20 text-center text-slate-400 space-y-3">
               <FileText className="w-12 h-12 text-slate-300 dark:text-slate-700 mb-1" />
-              <p className="text-xs font-semibold">Không tìm thấy nội dung bản vẽ CV hoặc dữ liệu không hợp lệ.</p>
+              <p className="text-xs font-semibold">
+                Không tìm thấy nội dung bản vẽ CV hoặc dữ liệu không hợp lệ.
+              </p>
               <button
                 type="button"
                 onClick={onClose}

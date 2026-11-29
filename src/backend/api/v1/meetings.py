@@ -8,6 +8,7 @@ of the H-P-D-I architecture.
 from datetime import timedelta
 from livekit import api
 from fastapi import APIRouter, Depends
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from src.backend import models
@@ -284,22 +285,31 @@ def translate_sentence(
     to_l = (req.to_lang or "en").lower().split("-")[0]
 
     translated = None
-    if from_l == "vi" and to_l == "en":
-        translated = ct2_translator.translate_vi_to_en(text)
-    elif from_l == "en" and to_l == "vi":
+    actual_from = from_l
+    actual_to = to_l
+
+    if from_l == "en" or (from_l == "en" and to_l == "vi"):
+        actual_from, actual_to = "en", "vi"
         translated = ct2_translator.translate_en_to_vi(text)
-    elif from_l == "vi":
-        translated = ct2_translator.translate_vi_to_en(text)
-    elif from_l == "en":
-        translated = ct2_translator.translate_en_to_vi(text)
+        if (not translated or translated.strip().lower() == text.lower()):
+            alt = ct2_translator.translate_vi_to_en(text)
+            if alt and alt.strip().lower() != text.lower():
+                translated = alt
+                actual_from, actual_to = "vi", "en"
     else:
-        translated = ct2_translator.translate_vi_to_en(text) or text
+        actual_from, actual_to = "vi", "en"
+        translated = ct2_translator.translate_vi_to_en(text)
+        if (not translated or translated.strip().lower() == text.lower()):
+            alt = ct2_translator.translate_en_to_vi(text)
+            if alt and alt.strip().lower() != text.lower():
+                translated = alt
+                actual_from, actual_to = "en", "vi"
 
     return QuickTranslateResponse(
         original_text=text,
         translated_text=translated or text,
-        from_lang=req.from_lang,
-        to_lang=req.to_lang
+        from_lang=actual_from,
+        to_lang=actual_to
     )
 
 from typing import List

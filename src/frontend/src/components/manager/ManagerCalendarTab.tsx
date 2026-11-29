@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Calendar as CalendarIcon,
@@ -12,10 +12,8 @@ import {
   Download,
   FileText,
   CheckCircle2,
-  ExternalLink,
   Play,
   Loader2,
-  Sparkles,
   Grid,
   List,
 } from 'lucide-react';
@@ -28,13 +26,39 @@ interface ManagerCalendarTabProps {
   onNotify: (msg: string) => void;
 }
 
-interface CalendarDayColumn {
-  dayName: string;
-  dayShort: string;
-  dateStr: string;
-  fullDate: Date;
+interface MonthCalendarCell {
+  date: Date;
+  keyStr: string; // YYYY-MM-DD
+  dayNumber: number;
+  dateFormatted: string; // DD/MM
+  isCurrentMonth: boolean;
   isToday: boolean;
 }
+
+const MONTH_NAMES = [
+  'Tháng 1',
+  'Tháng 2',
+  'Tháng 3',
+  'Tháng 4',
+  'Tháng 5',
+  'Tháng 6',
+  'Tháng 7',
+  'Tháng 8',
+  'Tháng 9',
+  'Tháng 10',
+  'Tháng 11',
+  'Tháng 12',
+];
+
+const WEEKDAY_HEADERS = [
+  { short: 'T2', full: 'Thứ Hai' },
+  { short: 'T3', full: 'Thứ Ba' },
+  { short: 'T4', full: 'Thứ Tư' },
+  { short: 'T5', full: 'Thứ Năm' },
+  { short: 'T6', full: 'Thứ Sáu' },
+  { short: 'T7', full: 'Thứ Bảy' },
+  { short: 'CN', full: 'Chủ Nhật' },
+];
 
 export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
   const router = useRouter();
@@ -42,59 +66,29 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
 
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [weekOffset, setWeekOffset] = useState(0);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
-  // Smooth Scroll Refs & Loop for Grid Navigation Arrows
-  const gridScrollRef = useRef<HTMLDivElement>(null);
-  const animFrameRef = useRef<number | null>(null);
+  // Current viewed month (first day of month)
+  const [currentMonthDate, setCurrentMonthDate] = useState<Date>(() => {
+    const d = new Date();
+    d.setDate(1);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
 
   // Selected Meeting Modal State
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
   const [isAgendaExpanded, setIsAgendaExpanded] = useState(false);
 
-  // Auto-scroll loop when hovering on left/right end arrows
-  const startAutoScroll = (direction: 'left' | 'right') => {
-    stopAutoScroll();
-    const speed = direction === 'left' ? -8 : 8;
-    const scrollStep = () => {
-      if (gridScrollRef.current) {
-        gridScrollRef.current.scrollLeft += speed;
-      }
-      animFrameRef.current = requestAnimationFrame(scrollStep);
-    };
-    animFrameRef.current = requestAnimationFrame(scrollStep);
-  };
-
-  const stopAutoScroll = () => {
-    if (animFrameRef.current !== null) {
-      cancelAnimationFrame(animFrameRef.current);
-      animFrameRef.current = null;
-    }
-  };
-
-  const stepScroll = (direction: 'left' | 'right') => {
-    stopAutoScroll();
-    if (gridScrollRef.current) {
-      gridScrollRef.current.scrollBy({
-        left: direction === 'left' ? -380 : 380,
-        behavior: 'smooth',
-      });
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
-    };
-  }, []);
+  const year = currentMonthDate.getFullYear();
+  const month = currentMonthDate.getMonth();
 
   // Fetch real meetings and keep synced
   useEffect(() => {
     loadCalendarMeetings(true);
     const interval = setInterval(() => {
       loadCalendarMeetings(false);
-    }, 4000);
+    }, 5000);
     const onFocus = () => loadCalendarMeetings(false);
     window.addEventListener('focus', onFocus);
 
@@ -117,7 +111,7 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
         setMeetings(fallback);
       }
     } catch (err) {
-      console.error('Failed to load meetings for calendar:', err);
+      console.error('Failed to load meetings for monthly schedule:', err);
     } finally {
       if (showLoadingSpinner) {
         setIsLoading(false);
@@ -125,71 +119,95 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
     }
   };
 
-  // Compute Current Week Days
-  const weekDays: CalendarDayColumn[] = useMemo(() => {
-    const today = new Date();
-    // Monday of current week
-    const dayOfWeek = today.getDay(); // 0 = Sun, 1 = Mon ...
-    const distanceToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-
-    const monday = new Date(today);
-    monday.setDate(today.getDate() + distanceToMonday + weekOffset * 7);
-
-    const dayNames = [
-      { name: 'Thứ Hai', short: 'T2' },
-      { name: 'Thứ Ba', short: 'T3' },
-      { name: 'Thứ Tư', short: 'T4' },
-      { name: 'Thứ Năm', short: 'T5' },
-      { name: 'Thứ Sáu', short: 'T6' },
-      { name: 'Thứ Bảy', short: 'T7' },
-      { name: 'Chủ Nhật', short: 'CN' },
-    ];
-
-    return dayNames.map((d, index) => {
-      const dDate = new Date(monday);
-      dDate.setDate(monday.getDate() + index);
-
-      const isToday =
-        dDate.getDate() === today.getDate() &&
-        dDate.getMonth() === today.getMonth() &&
-        dDate.getFullYear() === today.getFullYear();
-
-      const dateFormatted = `${String(dDate.getDate()).padStart(2, '0')}/${String(
-        dDate.getMonth() + 1
-      ).padStart(2, '0')}`;
-
-      return {
-        dayName: d.name,
-        dayShort: d.short,
-        dateStr: dateFormatted,
-        fullDate: dDate,
-        isToday,
-      };
+  // Month Navigation Handlers
+  const goToPrevMonth = () => {
+    setCurrentMonthDate((prev) => {
+      const d = new Date(prev);
+      d.setMonth(d.getMonth() - 1);
+      return d;
     });
-  }, [weekOffset]);
+  };
 
-  // Group meetings by day of the current week
-  const meetingsByDay = useMemo(() => {
+  const goToNextMonth = () => {
+    setCurrentMonthDate((prev) => {
+      const d = new Date(prev);
+      d.setMonth(d.getMonth() + 1);
+      return d;
+    });
+  };
+
+  const goToCurrentMonth = () => {
+    const d = new Date();
+    d.setDate(1);
+    d.setHours(0, 0, 0, 0);
+    setCurrentMonthDate(d);
+  };
+
+  // Generate 42 cells (6 weeks x 7 days Monday -> Sunday) for Monthly Schedule View
+  const monthCells: MonthCalendarCell[] = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const firstDayOfMonth = new Date(year, month, 1);
+    // Convert Sunday (0) -> 6, Monday (1) -> 0, ... Saturday (6) -> 5
+    const mondayBasedIndex = (firstDayOfMonth.getDay() + 6) % 7;
+
+    const gridStart = new Date(firstDayOfMonth);
+    gridStart.setDate(firstDayOfMonth.getDate() - mondayBasedIndex);
+
+    const cells: MonthCalendarCell[] = [];
+    const cur = new Date(gridStart);
+
+    for (let i = 0; i < 42; i++) {
+      const y = cur.getFullYear();
+      const m = String(cur.getMonth() + 1).padStart(2, '0');
+      const d = String(cur.getDate()).padStart(2, '0');
+      const keyStr = `${y}-${m}-${d}`;
+      const isCurrentMonth = cur.getMonth() === month;
+      const isToday =
+        cur.getDate() === today.getDate() &&
+        cur.getMonth() === today.getMonth() &&
+        cur.getFullYear() === today.getFullYear();
+
+      cells.push({
+        date: new Date(cur),
+        keyStr,
+        dayNumber: cur.getDate(),
+        dateFormatted: `${d}/${m}`,
+        isCurrentMonth,
+        isToday,
+      });
+
+      cur.setDate(cur.getDate() + 1);
+    }
+
+    return cells;
+  }, [year, month]);
+
+  // Group meetings by YYYY-MM-DD key
+  const meetingsByDateKey = useMemo(() => {
     const map: Record<string, Meeting[]> = {};
-    weekDays.forEach((day) => {
-      map[day.dateStr] = [];
+    monthCells.forEach((cell) => {
+      map[cell.keyStr] = [];
     });
 
     meetings.forEach((m) => {
       const rawDate = m.scheduled_at || m.started_at || m.created_at;
       if (!rawDate) return;
       const d = new Date(rawDate);
-      const dateFormatted = `${String(d.getDate()).padStart(2, '0')}/${String(
-        d.getMonth() + 1
-      ).padStart(2, '0')}`;
+      const y = d.getFullYear();
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const keyStr = `${y}-${mo}-${day}`;
 
-      if (map[dateFormatted]) {
-        map[dateFormatted].push(m);
+      if (!map[keyStr]) {
+        map[keyStr] = [];
       }
+      map[keyStr].push(m);
     });
 
     return map;
-  }, [meetings, weekDays]);
+  }, [meetings, monthCells]);
 
   // Handle Download Agenda
   const handleDownloadAgenda = (mtg: Meeting) => {
@@ -212,14 +230,12 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
     onNotify(`Đã tải xuống Agenda cuộc họp: "${mtg.title}"`);
   };
 
-  // Priority order: LIVE (1) -> UPCOMING (2) -> ENDED (3)
   const STATE_ORDER: Record<MeetingState, number> = {
     LIVE: 1,
     UPCOMING: 2,
     ENDED: 3,
   };
 
-  // Sorted meetings for list view
   const sortedMeetings = useMemo(() => {
     return [...meetings].sort((a, b) => {
       const orderA = STATE_ORDER[resolveMeetingState(a)] || 99;
@@ -244,14 +260,14 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
       }
       if (state === 'UPCOMING') {
         return (
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 shrink-0">
+          <span className="px-1.5 py-0.5 rounded text-[8.5px] font-bold tracking-wider bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 shrink-0">
             SẮP TỚI
           </span>
         );
       }
       return (
-        <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/80 shrink-0">
-          KẾT THÚC
+        <span className="px-1.5 py-0.5 rounded text-[8.5px] font-semibold tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/80 shrink-0">
+          XONG
         </span>
       );
     }
@@ -269,29 +285,27 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* ── Top Header Bar ── */}
-      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-5 animate-in fade-in duration-200">
+      {/* ── Top Header Bar (Monthly Schedule) ── */}
+      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
-              Lịch Trình Họp Phòng Ban
+              Lịch Trình Họp Phòng Ban Theo Tháng (Monthly Schedule)
             </h2>
-            <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-              {viewMode === 'grid'
-                ? `${weekDays[0]?.dateStr} - ${weekDays[6]?.dateStr}`
-                : `${sortedMeetings.length} cuộc họp`}
+            <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">
+              {MONTH_NAMES[month]} / {year}
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Theo dõi và điều phối các phiên họp theo tuần hoặc danh sách. Nhấp vào cuộc họp để xem
-            chi tiết hoặc tải Agenda.
+            Tổng quan lịch trình họp toàn bộ các tuần trong tháng. Nhấp vào phiên họp trên từng ô
+            ngày để xem Agenda hoặc tham gia phòng họp.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* Dual View Mode Switcher */}
-          <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700">
+          <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700 shrink-0">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
@@ -302,7 +316,7 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
               }`}
             >
               <Grid size={14} />
-              <span>Lưới Tuần</span>
+              <span>Lịch Tháng</span>
             </button>
             <button
               type="button"
@@ -318,34 +332,78 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
             </button>
           </div>
 
-          {/* Week Navigator Controls (Only in Grid Mode) */}
+          {/* Month & Year Navigator Controls */}
           {viewMode === 'grid' && (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setWeekOffset((prev) => prev - 1)}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
-                title="Tuần trước"
-              >
-                <ChevronLeft size={16} />
-              </button>
+            <div className="flex items-center gap-2">
+              {/* Direct Month Select (Fixed Width) */}
+              <div className="shrink-0 w-28">
+                <select
+                  value={String(month)}
+                  onChange={(e) => {
+                    const m = Number(e.target.value);
+                    setCurrentMonthDate((prev) => {
+                      const d = new Date(prev);
+                      d.setMonth(m);
+                      return d;
+                    });
+                  }}
+                  className="w-full px-2.5 py-1.5 text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-200"
+                >
+                  {MONTH_NAMES.map((name, idx) => (
+                    <option key={idx} value={String(idx)}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => setWeekOffset(0)}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
-              >
-                Tuần Này
-              </button>
+              {/* Direct Year Select (Fixed Width) */}
+              <div className="shrink-0 w-24">
+                <select
+                  value={String(year)}
+                  onChange={(e) => {
+                    const y = Number(e.target.value);
+                    setCurrentMonthDate((prev) => {
+                      const d = new Date(prev);
+                      d.setFullYear(y);
+                      return d;
+                    });
+                  }}
+                  className="w-full px-2.5 py-1.5 text-xs font-bold font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-200"
+                >
+                  <option value="2025">2025</option>
+                  <option value="2026">2026</option>
+                  <option value="2027">2027</option>
+                </select>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => setWeekOffset((prev) => prev + 1)}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
-                title="Tuần sau"
-              >
-                <ChevronRight size={16} />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={goToPrevMonth}
+                  className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                  title="Tháng trước"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={goToCurrentMonth}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                >
+                  Tháng Này
+                </button>
+
+                <button
+                  type="button"
+                  onClick={goToNextMonth}
+                  className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                  title="Tháng sau"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -354,131 +412,107 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
       {isLoading ? (
         <div className="p-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
           <Loader2 className="w-6 h-6 animate-spin text-blue-600 mx-auto mb-2" />
-          <p className="text-xs text-slate-500">Đang đồng bộ dữ liệu lịch họp...</p>
+          <p className="text-xs text-slate-500">Đang đồng bộ lịch họp tháng...</p>
         </div>
       ) : viewMode === 'grid' ? (
-        /* ── DẠNG 1: LƯỚI TUẦN VỚI 2 MŨI TÊN LƯỚT MƯỢT Ở 2 ĐẦU ── */
-        <div className="relative group">
-          {/* Mũi tên lướt lùi ở đầu (đích) */}
-          <button
-            type="button"
-            onMouseEnter={() => startAutoScroll('left')}
-            onMouseLeave={stopAutoScroll}
-            onClick={() => stepScroll('left')}
-            className="opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-all duration-200 hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 shadow-xl text-slate-700 dark:text-slate-200 hover:text-blue-600 hover:scale-110 cursor-pointer backdrop-blur-xs absolute -left-4 top-1/2 -translate-y-1/2 z-20"
-            title="Rê chuột hoặc nhấp để lướt lùi sang trái"
-          >
-            <ChevronLeft size={20} strokeWidth={2.5} />
-          </button>
+        /* ── DẠNG 1: LƯỚI LỊCH THÁNG (42 Ô: 6 TUẦN x 7 NGÀY) ── */
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+          {/* 7 Weekday Header Row */}
+          <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70">
+            {WEEKDAY_HEADERS.map((wd) => (
+              <div
+                key={wd.short}
+                className="py-2.5 px-3 text-center border-r border-slate-200/70 dark:border-slate-800 last:border-r-0"
+              >
+                <span className="text-xs font-black text-slate-700 dark:text-slate-200 hidden sm:inline">
+                  {wd.full}
+                </span>
+                <span className="text-xs font-black text-slate-700 dark:text-slate-200 sm:hidden">
+                  {wd.short}
+                </span>
+              </div>
+            ))}
+          </div>
 
-          {/* Mũi tên lướt tới ở cuối (đuôi) */}
-          <button
-            type="button"
-            onMouseEnter={() => startAutoScroll('right')}
-            onMouseLeave={stopAutoScroll}
-            onClick={() => stepScroll('right')}
-            className="opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-all duration-200 hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 shadow-xl text-slate-700 dark:text-slate-200 hover:text-blue-600 hover:scale-110 cursor-pointer backdrop-blur-xs absolute -right-4 top-1/2 -translate-y-1/2 z-20"
-            title="Rê chuột hoặc nhấp để lướt tới sang phải"
-          >
-            <ChevronRight size={20} strokeWidth={2.5} />
-          </button>
+          {/* 42 Month Day Cells */}
+          <div className="grid grid-cols-7 divide-x divide-y divide-slate-200/70 dark:divide-slate-800">
+            {monthCells.map((cell) => {
+              const dayMeetings = meetingsByDateKey[cell.keyStr] || [];
 
-          {/* Container lưới tuần có cuộn ngang mượt */}
-          <div
-            ref={gridScrollRef}
-            className="overflow-x-auto custom-scrollbar pb-3 scroll-smooth scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800"
-          >
-            <div className="grid grid-cols-7 gap-3 min-w-[1260px]">
-              {weekDays.map((day) => {
-                const dayMeetings = meetingsByDay[day.dateStr] || [];
+              return (
+                <div
+                  key={cell.keyStr}
+                  className={`min-h-[128px] p-2 flex flex-col min-w-0 transition-colors ${
+                    cell.isToday
+                      ? 'bg-blue-50/40 dark:bg-blue-950/25 ring-1 ring-inset ring-blue-400/60'
+                      : cell.isCurrentMonth
+                        ? 'bg-white dark:bg-slate-900'
+                        : 'bg-slate-50/60 dark:bg-slate-950/50 opacity-60'
+                  }`}
+                >
+                  {/* Cell Header: Day Number */}
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span
+                      className={`text-xs font-mono font-black px-1.5 py-0.5 rounded-md ${
+                        cell.isToday
+                          ? 'bg-blue-600 text-white'
+                          : cell.isCurrentMonth
+                            ? 'text-slate-800 dark:text-slate-200'
+                            : 'text-slate-400 dark:text-slate-600'
+                      }`}
+                    >
+                      {cell.dayNumber === 1 ? cell.dateFormatted : cell.dayNumber}
+                    </span>
 
-                return (
-                  <div
-                    key={day.dateStr}
-                    className={`rounded-2xl border p-3 min-h-[380px] flex flex-col transition-all ${
-                      day.isToday
-                        ? 'bg-blue-50/30 dark:bg-blue-950/20 border-blue-300 dark:border-blue-800 ring-1 ring-blue-200 dark:ring-blue-900/40'
-                        : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800'
-                    }`}
-                  >
-                    {/* Column Day Header */}
-                    <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-100 dark:border-slate-800">
-                      <div>
-                        <span className="text-xs font-black text-slate-800 dark:text-slate-100">
-                          {day.dayName}
-                        </span>
-                        <span className="text-[11px] text-slate-400 block font-mono">
-                          {day.dateStr}
-                        </span>
-                      </div>
-
-                      {day.isToday && (
-                        <span className="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded bg-blue-600 text-white uppercase">
-                          Hôm nay
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Day Meetings List */}
-                    <div className="space-y-2.5 flex-1">
-                      {dayMeetings.length === 0 ? (
-                        <div className="h-28 flex items-center justify-center text-slate-400 dark:text-slate-600 text-[11px] italic text-center">
-                          Không có cuộc họp
-                        </div>
-                      ) : (
-                        dayMeetings.map((mtg) => {
-                          const state = resolveMeetingState(mtg);
-                          const isLive = state === 'LIVE';
-                          const timeStr = mtg.scheduled_at
-                            ? new Date(mtg.scheduled_at).toLocaleTimeString('vi-VN', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })
-                            : '14:00';
-
-                          return (
-                            <div
-                              key={mtg.id}
-                              onClick={() => {
-                                setSelectedMeeting(mtg);
-                                setIsAgendaExpanded(false);
-                              }}
-                              className={`p-3 rounded-xl border text-left cursor-pointer transition-all space-y-1.5 ${
-                                isLive
-                                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 hover:shadow-md'
-                                  : 'bg-slate-50/80 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500 hover:shadow-xs'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0">
-                                  <Clock size={10} />
-                                  <span>{timeStr}</span>
-                                </span>
-                                {renderMeetingStateBadge(mtg, true)}
-                              </div>
-
-                              <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-2 leading-tight">
-                                {mtg.title}
-                              </h4>
-
-                              <div className="flex items-center justify-between pt-1 text-[10px] text-slate-400 border-t border-slate-100 dark:border-slate-700/50">
-                                <span className="truncate max-w-[90px]">
-                                  {mtg.host_name || 'Trưởng Phòng'}
-                                </span>
-                                <span className="flex items-center gap-0.5 font-bold">
-                                  <Users size={10} />
-                                  <span>{mtg.participant_count || 1}</span>
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
+                    {cell.isToday && (
+                      <span className="text-[9px] font-extrabold text-blue-600 dark:text-blue-400 uppercase hidden xl:inline">
+                        Hôm nay
+                      </span>
+                    )}
                   </div>
-                );
-              })}
-            </div>
+
+                  {/* Meetings inside this Day Cell */}
+                  <div className="space-y-1.5 flex-1 overflow-y-auto max-h-28 pr-0.5 scrollbar-thin">
+                    {dayMeetings.map((mtg) => {
+                      const state = resolveMeetingState(mtg);
+                      const isLive = state === 'LIVE';
+                      const timeStr = mtg.scheduled_at
+                        ? new Date(mtg.scheduled_at).toLocaleTimeString('vi-VN', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : '09:00';
+
+                      return (
+                        <div
+                          key={mtg.id}
+                          onClick={() => {
+                            setSelectedMeeting(mtg);
+                            setIsAgendaExpanded(false);
+                          }}
+                          title={`${timeStr} - ${mtg.title}`}
+                          className={`p-1.5 rounded-lg border text-left cursor-pointer transition-all ${
+                            isLive
+                              ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-800 hover:shadow-xs'
+                              : 'bg-slate-50/90 dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[9.5px] font-mono font-bold text-blue-600 dark:text-blue-400 shrink-0">
+                              {timeStr}
+                            </span>
+                            {renderMeetingStateBadge(mtg, true)}
+                          </div>
+                          <div className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate mt-0.5">
+                            {mtg.title}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : (
@@ -521,11 +555,10 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
                   key={mtg.id}
                   className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 ${
                     isLive
-                      ? 'border-emerald-300 dark:border-emerald-800/80 shadow-md shadow-emerald-500/5 bg-gradient-to-r from-white via-white to-emerald-50/20 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/20'
+                      ? 'border-emerald-300 dark:border-emerald-800/80 shadow-md shadow-emerald-500/5'
                       : 'border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
                   }`}
                 >
-                  {/* Left: Date & Time Pill */}
                   <div className="flex items-center gap-3 sm:min-w-[200px]">
                     <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-100 dark:border-blue-900/50 flex flex-col items-center justify-center shrink-0">
                       <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase leading-none">
@@ -547,7 +580,6 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
                     </div>
                   </div>
 
-                  {/* Center: Title, Host, Agenda Truncate */}
                   <div className="flex-1 space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
@@ -559,10 +591,6 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
                         {state === 'UPCOMING' && <Clock size={10} />}
                         {isEnded && <CheckCircle2 size={10} />}
                         <span>{badge.label}</span>
-                      </span>
-
-                      <span className="text-[10.5px] font-mono text-slate-400">
-                        {mtg.id.slice(0, 8).toUpperCase()}
                       </span>
 
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
@@ -579,23 +607,19 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
                       {mtg.title}
                     </h3>
 
-                    {/* Agenda Truncate with ... */}
                     <p
                       onClick={() => setSelectedMeeting(mtg)}
-                      className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 cursor-pointer hover:text-slate-700 dark:hover:text-slate-200"
-                      title="Nhấp để xem toàn bộ Agenda"
+                      className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 cursor-pointer"
                     >
                       {mtg.agenda || mtg.description || 'Chưa có tóm tắt nghị quyết...'}
                     </p>
                   </div>
 
-                  {/* Right: Actions */}
                   <div className="flex items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800">
                     <button
                       type="button"
                       onClick={() => handleDownloadAgenda(mtg)}
                       className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-                      title="Tải xuống tài liệu Agenda"
                     >
                       <Download size={13} />
                       <span className="hidden sm:inline">Tải Agenda</span>
@@ -623,7 +647,7 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
                         }}
                         className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-xs cursor-pointer shrink-0 ${
                           isLive
-                            ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20 shadow-md'
+                            ? 'bg-emerald-600 hover:bg-emerald-700'
                             : 'bg-blue-600 hover:bg-blue-700'
                         }`}
                       >
@@ -643,7 +667,6 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
       {selectedMeeting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-xl p-6 shadow-2xl space-y-5 my-8">
-            {/* Header */}
             <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -666,7 +689,6 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
               </button>
             </div>
 
-            {/* Info Grid */}
             <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-xs">
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-bold mb-1">
@@ -681,7 +703,7 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
                     alt={selectedMeeting.host_name || 'Host'}
                     className="w-6 h-6 rounded-full object-cover"
                   />
-                  <span>{selectedMeeting.host_name || 'Trưởng Bộ Phận Kỹ Thuật'}</span>
+                  <span>{selectedMeeting.host_name || 'Trưởng Bộ Phận'}</span>
                 </div>
               </div>
 
@@ -700,7 +722,6 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
               </div>
             </div>
 
-            {/* Agenda Section with Truncate & Download */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-black uppercase text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
@@ -712,22 +733,21 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
                   type="button"
                   onClick={() => handleDownloadAgenda(selectedMeeting)}
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
-                  title="Tải xuống tệp Agenda (.md)"
                 >
                   <Download size={13} />
                   <span>Tải Xuống Agenda</span>
                 </button>
               </div>
 
-              {/* Agenda Content Display */}
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 font-mono leading-relaxed whitespace-pre-wrap">
-                {selectedMeeting.agenda ? (
+                {selectedMeeting.agenda || selectedMeeting.description ? (
                   <>
-                    {selectedMeeting.agenda.length > 250 && !isAgendaExpanded
-                      ? `${selectedMeeting.agenda.slice(0, 250)}...`
-                      : selectedMeeting.agenda}
+                    {(selectedMeeting.agenda || selectedMeeting.description || '').length > 250 &&
+                    !isAgendaExpanded
+                      ? `${(selectedMeeting.agenda || selectedMeeting.description || '').slice(0, 250)}...`
+                      : selectedMeeting.agenda || selectedMeeting.description}
 
-                    {selectedMeeting.agenda.length > 250 && (
+                    {(selectedMeeting.agenda || selectedMeeting.description || '').length > 250 && (
                       <div className="pt-2">
                         <button
                           type="button"
@@ -747,7 +767,6 @@ export function ManagerCalendarTab({ onNotify }: ManagerCalendarTabProps) {
               </div>
             </div>
 
-            {/* Actions Footer */}
             <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"

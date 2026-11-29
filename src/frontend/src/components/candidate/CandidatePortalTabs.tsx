@@ -45,7 +45,9 @@ export function CandidatePortalTabs({ activeTab, onTabChange }: CandidatePortalT
             >
               <Icon
                 className={`w-3.5 h-3.5 shrink-0 transition-colors ${
-                  isActive ? 'text-neutral-900 dark:text-white' : 'text-neutral-400 dark:text-neutral-500'
+                  isActive
+                    ? 'text-neutral-900 dark:text-white'
+                    : 'text-neutral-400 dark:text-neutral-500'
                 }`}
               />
               <span className="truncate">{tab.label}</span>

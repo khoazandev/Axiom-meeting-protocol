@@ -51,7 +51,9 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: var(--font-be-vietnam), var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-sans:
+    var(--font-be-vietnam), var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-serif: var(--font-be-vietnam), Georgia, Cambria, 'Times New Roman', Times, serif;
   --font-mono: var(--font-geist-mono);
 

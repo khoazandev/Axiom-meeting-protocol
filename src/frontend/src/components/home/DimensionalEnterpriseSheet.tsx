@@ -23,10 +23,7 @@ import {
   ChevronRight,
   Filter,
 } from 'lucide-react';
-import {
-  publicCareersApi,
-  PublicJobOpeningItem,
-} from '@/lib/recruitment-api';
+import { publicCareersApi, PublicJobOpeningItem } from '@/lib/recruitment-api';
 import { PublicApplyModal } from './PublicApplyModal';
 import { PublicTrackerModal } from './PublicTrackerModal';
 
@@ -39,8 +36,10 @@ const FALLBACK_OPENINGS: PublicJobOpeningItem[] = [
     department_id: 'dept-tech',
     department_name: 'Kỹ Thuật & Công Nghệ',
     title: 'Senior Fullstack Engineer (Next.js & Python)',
-    description: 'Xây dựng kiến trúc điều hành doanh nghiệp phân tán, tối ưu hóa WebRTC mesh và tích hợp mô hình AI agent cục bộ.',
-    requirements: 'Tối thiểu 3 năm kinh nghiệm với React/Next.js, FastAPI hoặc Django, kiến trúc Microservices và WebSockets.',
+    description:
+      'Xây dựng kiến trúc điều hành doanh nghiệp phân tán, tối ưu hóa WebRTC mesh và tích hợp mô hình AI agent cục bộ.',
+    requirements:
+      'Tối thiểu 3 năm kinh nghiệm với React/Next.js, FastAPI hoặc Django, kiến trúc Microservices và WebSockets.',
     salary_range: '35 - 55 Triệu VNĐ',
     level: 'Senior',
     work_type: 'Full-time / Hybrid',
@@ -56,8 +55,10 @@ const FALLBACK_OPENINGS: PublicJobOpeningItem[] = [
     department_id: 'dept-tech',
     department_name: 'Kỹ Thuật & Công Nghệ',
     title: 'AI / LLM Systems Engineer',
-    description: 'Nghiên cứu và tinh chỉnh các mô hình ngôn ngữ lớn (SLM/LLM) chạy on-premise phục vụ trích xuất biên bản họp và trợ lý điều hành.',
-    requirements: 'Kinh nghiệm với PyTorch, vLLM, LangChain, RAG pipelines và tối ưu hóa suy luận mô hình trên GPU.',
+    description:
+      'Nghiên cứu và tinh chỉnh các mô hình ngôn ngữ lớn (SLM/LLM) chạy on-premise phục vụ trích xuất biên bản họp và trợ lý điều hành.',
+    requirements:
+      'Kinh nghiệm với PyTorch, vLLM, LangChain, RAG pipelines và tối ưu hóa suy luận mô hình trên GPU.',
     salary_range: '40 - 65 Triệu VNĐ',
     level: 'Middle / Senior',
     work_type: 'Full-time',
@@ -73,8 +74,10 @@ const FALLBACK_OPENINGS: PublicJobOpeningItem[] = [
     department_id: 'dept-hr',
     department_name: 'Tài Chính & Nhân Sự',
     title: 'Talent Acquisition & HR Operations Specialist',
-    description: 'Vận hành quy trình tuyển dụng thông minh, điều phối phỏng vấn trực tuyến và quản trị trải nghiệm ứng viên.',
-    requirements: 'Kinh nghiệm 2+ năm trong tuyển dụng ngành công nghệ, am hiểu các công cụ ATS và đánh giá năng lực theo khung rubric.',
+    description:
+      'Vận hành quy trình tuyển dụng thông minh, điều phối phỏng vấn trực tuyến và quản trị trải nghiệm ứng viên.',
+    requirements:
+      'Kinh nghiệm 2+ năm trong tuyển dụng ngành công nghệ, am hiểu các công cụ ATS và đánh giá năng lực theo khung rubric.',
     salary_range: '18 - 28 Triệu VNĐ',
     level: 'Middle',
     work_type: 'Full-time',
@@ -90,8 +93,10 @@ const FALLBACK_OPENINGS: PublicJobOpeningItem[] = [
     department_id: 'dept-biz',
     department_name: 'Kinh Doanh & Tiếp Thị',
     title: 'Enterprise Solution Consultant (B2B)',
-    description: 'Tư vấn giải pháp chuyển đổi số và triển khai Axiom OS cho các tập đoàn và cơ quan chính phủ.',
-    requirements: 'Kỹ năng thuyết trình xuất sắc, am hiểu kiến trúc phần mềm doanh nghiệp và an toàn thông tin.',
+    description:
+      'Tư vấn giải pháp chuyển đổi số và triển khai Axiom OS cho các tập đoàn và cơ quan chính phủ.',
+    requirements:
+      'Kỹ năng thuyết trình xuất sắc, am hiểu kiến trúc phần mềm doanh nghiệp và an toàn thông tin.',
     salary_range: '25 - 45 Triệu + Thưởng KPI',
     level: 'Senior',
     work_type: 'Full-time',
@@ -139,8 +144,12 @@ export function DimensionalEnterpriseSheet() {
 
   // Filtered Openings
   const filteredOpenings = openings.filter((item) => {
-    const matchDept = selectedDept === 'ALL' || item.department_name?.includes(selectedDept) || item.department_id === selectedDept;
-    const matchLevel = selectedLevel === 'ALL' || item.level?.toLowerCase().includes(selectedLevel.toLowerCase());
+    const matchDept =
+      selectedDept === 'ALL' ||
+      item.department_name?.includes(selectedDept) ||
+      item.department_id === selectedDept;
+    const matchLevel =
+      selectedLevel === 'ALL' || item.level?.toLowerCase().includes(selectedLevel.toLowerCase());
     const matchSearch =
       !searchQuery.trim() ||
       item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -234,7 +243,9 @@ export function DimensionalEnterpriseSheet() {
             >
               <div className="absolute top-0 right-0 w-0 h-0 border-t-[80px] border-t-blue-600/90 border-l-[80px] border-l-transparent group-hover:border-t-blue-500 transition-all drop-shadow-md" />
               <div className="absolute top-3 right-2 text-[10px] font-black text-white uppercase tracking-tighter rotate-45 select-none text-right leading-3">
-                Tuyển dụng<br />2026 ↗
+                Tuyển dụng
+                <br />
+                2026 ↗
               </div>
             </div>
 
@@ -257,7 +268,9 @@ export function DimensionalEnterpriseSheet() {
               </h1>
 
               <p className="text-sm sm:text-base text-slate-600 dark:text-neutral-300 max-w-2xl mx-auto leading-relaxed">
-                Hợp nhất hội nghị truyền hình WebRTC bảo mật cao, trợ lý AI trích xuất biên bản tự động, quản trị phân quyền ma trận phòng ban và quản lý dự án Kanban trên một hạ tầng duy nhất.
+                Hợp nhất hội nghị truyền hình WebRTC bảo mật cao, trợ lý AI trích xuất biên bản tự
+                động, quản trị phân quyền ma trận phòng ban và quản lý dự án Kanban trên một hạ tầng
+                duy nhất.
               </p>
 
               {/* Action Buttons on Front */}
@@ -292,7 +305,9 @@ export function DimensionalEnterpriseSheet() {
                   Sovereign WebRTC Mesh Conference
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-neutral-400 leading-relaxed">
-                  Hạ tầng hội nghị truyền hình thời gian thực độ trễ dưới 100ms. Dữ liệu âm thanh và hình ảnh được mã hóa đầu cuối (E2EE), vận hành 100% tự chủ trên hạ tầng của doanh nghiệp mà không qua máy chủ bên thứ ba.
+                  Hạ tầng hội nghị truyền hình thời gian thực độ trễ dưới 100ms. Dữ liệu âm thanh và
+                  hình ảnh được mã hóa đầu cuối (E2EE), vận hành 100% tự chủ trên hạ tầng của doanh
+                  nghiệp mà không qua máy chủ bên thứ ba.
                 </p>
                 <div className="pt-1 flex items-center gap-2 text-[11px] font-bold text-blue-600 dark:text-blue-400">
                   <span>100% On-Premise Sovereignty</span>
@@ -309,7 +324,9 @@ export function DimensionalEnterpriseSheet() {
                   AI Meeting Co-Pilot & Real-time MoM
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-neutral-400 leading-relaxed">
-                  Tự động chuyển âm thanh thành văn bản đa ngữ, định danh người phát biểu và trích xuất biên bản họp tức thì. Tự động phát hiện cam kết và chuyển hóa thành nhiệm vụ có deadline cụ thể.
+                  Tự động chuyển âm thanh thành văn bản đa ngữ, định danh người phát biểu và trích
+                  xuất biên bản họp tức thì. Tự động phát hiện cam kết và chuyển hóa thành nhiệm vụ
+                  có deadline cụ thể.
                 </p>
                 <div className="pt-1 flex items-center gap-2 text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
                   <span>Automated Minutes & Action Items</span>
@@ -326,7 +343,9 @@ export function DimensionalEnterpriseSheet() {
                   Phân Quyền Ma Trận & Quản Trị Bộ Phận
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-neutral-400 leading-relaxed">
-                  Mô hình kiểm soát truy cập dựa trên vai trò nghiêm ngặt (OWNER, ADMIN, MANAGER, MEMBER). Đảm bảo từng phòng ban chỉ xem và quản lý dữ liệu thuộc phạm vi thẩm quyền được phân định.
+                  Mô hình kiểm soát truy cập dựa trên vai trò nghiêm ngặt (OWNER, ADMIN, MANAGER,
+                  MEMBER). Đảm bảo từng phòng ban chỉ xem và quản lý dữ liệu thuộc phạm vi thẩm
+                  quyền được phân định.
                 </p>
                 <div className="pt-1 flex items-center gap-2 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                   <span>Strict Zero-Trust RBAC</span>
@@ -343,7 +362,9 @@ export function DimensionalEnterpriseSheet() {
                   Bảng Điều Phối Kanban & Sprint Trực Tuyến
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-neutral-400 leading-relaxed">
-                  Tích hợp liền mạch giữa cuộc họp và tiến độ dự án. Kéo thả công việc, phân bổ người phụ trách, liên kết bằng chứng âm thanh trực tiếp vào từng issue để kiểm tra nguồn gốc quyết định.
+                  Tích hợp liền mạch giữa cuộc họp và tiến độ dự án. Kéo thả công việc, phân bổ
+                  người phụ trách, liên kết bằng chứng âm thanh trực tiếp vào từng issue để kiểm tra
+                  nguồn gốc quyết định.
                 </p>
                 <div className="pt-1 flex items-center gap-2 text-[11px] font-bold text-amber-600 dark:text-amber-400">
                   <span>Agile & Meeting-Driven Tasks</span>
@@ -387,7 +408,9 @@ export function DimensionalEnterpriseSheet() {
             >
               <div className="absolute top-0 right-0 w-0 h-0 border-t-[80px] border-t-slate-800 dark:border-t-neutral-700 border-l-[80px] border-l-transparent group-hover:border-t-slate-900 transition-all drop-shadow-md" />
               <div className="absolute top-3 right-2 text-[10px] font-black text-white uppercase tracking-tighter rotate-45 select-none text-right leading-3">
-                Axiom OS<br />Mặt trước ↖
+                Axiom OS
+                <br />
+                Mặt trước ↖
               </div>
             </div>
 
@@ -403,7 +426,8 @@ export function DimensionalEnterpriseSheet() {
                     Cơ Hội Nghề Nghiệp & Gia Nhập Axiom
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-neutral-400 mt-1">
-                    Ứng tuyển trực tiếp bằng biểu mẫu dưới đây (không cần tạo tài khoản). Kết quả đánh giá và tài khoản làm việc sẽ được chuyển giao qua Gmail.
+                    Ứng tuyển trực tiếp bằng biểu mẫu dưới đây (không cần tạo tài khoản). Kết quả
+                    đánh giá và tài khoản làm việc sẽ được chuyển giao qua Gmail.
                   </p>
                 </div>
 
@@ -505,7 +529,9 @@ export function DimensionalEnterpriseSheet() {
 
                       {/* Snippet Description */}
                       <p className="text-xs text-slate-600 dark:text-neutral-400 line-clamp-2 leading-relaxed">
-                        {job.description || job.requirements || 'Cơ hội phát triển nghề nghiệp cùng Axiom Digital Enterprise.'}
+                        {job.description ||
+                          job.requirements ||
+                          'Cơ hội phát triển nghề nghiệp cùng Axiom Digital Enterprise.'}
                       </p>
 
                       {/* Meta Pills (Salary, Location, Type) */}
@@ -572,7 +598,8 @@ export function DimensionalEnterpriseSheet() {
             {/* Bottom Sub-footer on Back */}
             <div className="pt-4 border-t border-slate-200/80 dark:border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-neutral-400">
               <span>
-                Axiom Careers • Mọi thông tin ứng viên được mã hóa bảo mật và chỉ sử dụng cho mục đích thẩm định tuyển dụng.
+                Axiom Careers • Mọi thông tin ứng viên được mã hóa bảo mật và chỉ sử dụng cho mục
+                đích thẩm định tuyển dụng.
               </span>
               <button
                 type="button"

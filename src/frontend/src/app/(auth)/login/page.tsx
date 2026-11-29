@@ -173,7 +173,8 @@ function LoginContent() {
             </h1>
 
             <p className="mt-3 text-slate-600 dark:text-neutral-400 text-sm max-w-lg leading-relaxed">
-              Hệ thống dành riêng cho nhân viên và ban lãnh đạo Axiom. Mọi tài khoản nhân viên mới được tự động cấp phát qua Gmail sau khi trúng tuyển tại Cổng Tuyển Dụng.
+              Hệ thống dành riêng cho nhân viên và ban lãnh đạo Axiom. Mọi tài khoản nhân viên mới
+              được tự động cấp phát qua Gmail sau khi trúng tuyển tại Cổng Tuyển Dụng.
             </p>
 
             <div className="hidden sm:block mt-6">
@@ -311,8 +312,12 @@ function LoginContent() {
                     className="flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 dark:border-neutral-700 hover:border-blue-500 bg-slate-50/80 dark:bg-neutral-800/80 hover:bg-blue-50/50 dark:hover:bg-neutral-700 text-slate-700 dark:text-neutral-200 hover:text-blue-600 dark:hover:text-blue-400 transition-all cursor-pointer group shadow-2xs"
                     title="Owner / Quản trị tối cao: admin [at] axiom.com"
                   >
-                    <span className="text-xl mb-0.5 group-hover:scale-110 transition-transform">👑</span>
-                    <span className="text-[10px] font-bold tracking-tight truncate max-w-full">Owner</span>
+                    <span className="text-xl mb-0.5 group-hover:scale-110 transition-transform">
+                      👑
+                    </span>
+                    <span className="text-[10px] font-bold tracking-tight truncate max-w-full">
+                      Owner
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -323,8 +328,12 @@ function LoginContent() {
                     className="flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 dark:border-neutral-700 hover:border-purple-500 bg-slate-50/80 dark:bg-neutral-800/80 hover:bg-purple-50/50 dark:hover:bg-neutral-700 text-slate-700 dark:text-neutral-200 hover:text-purple-700 dark:hover:text-purple-400 transition-all cursor-pointer group shadow-2xs"
                     title="Manager (Bộ Phận Nhân Sự): manager [at] axiom.com"
                   >
-                    <span className="text-xl mb-0.5 group-hover:scale-110 transition-transform">💼</span>
-                    <span className="text-[10px] font-bold tracking-tight truncate max-w-full">Manager</span>
+                    <span className="text-xl mb-0.5 group-hover:scale-110 transition-transform">
+                      💼
+                    </span>
+                    <span className="text-[10px] font-bold tracking-tight truncate max-w-full">
+                      Manager
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -335,8 +344,12 @@ function LoginContent() {
                     className="flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 dark:border-neutral-700 hover:border-emerald-500 bg-slate-50/80 dark:bg-neutral-800/80 hover:bg-emerald-50/50 dark:hover:bg-neutral-700 text-slate-700 dark:text-neutral-200 hover:text-emerald-700 dark:hover:text-emerald-400 transition-all cursor-pointer group shadow-2xs"
                     title="Member (Bộ Phận Nhân Sự): member [at] axiom.com"
                   >
-                    <span className="text-xl mb-0.5 group-hover:scale-110 transition-transform">👤</span>
-                    <span className="text-[10px] font-bold tracking-tight truncate max-w-full">Member</span>
+                    <span className="text-xl mb-0.5 group-hover:scale-110 transition-transform">
+                      👤
+                    </span>
+                    <span className="text-[10px] font-bold tracking-tight truncate max-w-full">
+                      Member
+                    </span>
                   </button>
                 </div>
               </div>
@@ -344,7 +357,9 @@ function LoginContent() {
               {/* Bottom Security Note */}
               <div className="mt-4 pt-3 border-t border-slate-100 dark:border-neutral-800 flex items-center justify-center gap-1.5 text-[11px] text-slate-400 dark:text-neutral-500 text-center">
                 <MaterialIcon name="lock" className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>Hệ thống nội bộ khép kín. Ứng viên ứng tuyển vui lòng nộp hồ sơ tại trang chủ.</span>
+                <span>
+                  Hệ thống nội bộ khép kín. Ứng viên ứng tuyển vui lòng nộp hồ sơ tại trang chủ.
+                </span>
               </div>
             </div>
           </div>

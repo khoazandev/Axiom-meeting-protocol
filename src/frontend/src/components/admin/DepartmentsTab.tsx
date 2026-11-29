@@ -120,7 +120,8 @@ export function DepartmentsTab({
                 <span>Quản Lý Công Việc & Tiến Độ</span>
               </h1>
               <p className="text-xs text-slate-300 max-w-xl mt-1 leading-relaxed">
-                Theo dõi tiến độ thực thi nhiệm vụ, sơ đồ phân bổ nguồn lực và lộ trình dự án các bộ phận chức năng.
+                Theo dõi tiến độ thực thi nhiệm vụ, sơ đồ phân bổ nguồn lực và lộ trình dự án các bộ
+                phận chức năng.
               </p>
             </div>
 

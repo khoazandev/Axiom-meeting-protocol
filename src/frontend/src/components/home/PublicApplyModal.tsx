@@ -192,7 +192,9 @@ export function PublicApplyModal({
     const validExtensions = ['.pdf', '.docx', '.doc'];
     const hasValidExt = validExtensions.some((ext) => file.name.toLowerCase().endsWith(ext));
     if (!hasValidExt) {
-      setError('Định dạng tệp không được hỗ trợ. Vui lòng chọn tệp PDF (.pdf) hoặc Word (.docx, .doc).');
+      setError(
+        'Định dạng tệp không được hỗ trợ. Vui lòng chọn tệp PDF (.pdf) hoặc Word (.docx, .doc).'
+      );
       return;
     }
 
@@ -425,7 +427,9 @@ export function PublicApplyModal({
         earliest_start_date: startDate,
         skills: selectedSkills.length > 0 ? selectedSkills : undefined,
         cv_url: activeCvUrl,
-        cv_text: uploadedFile ? `Tệp CV: ${uploadedFile.fileName} (${uploadedFile.formattedSize})` : undefined,
+        cv_text: uploadedFile
+          ? `Tệp CV: ${uploadedFile.fileName} (${uploadedFile.formattedSize})`
+          : undefined,
         cover_letter: coverLetter.trim() || undefined,
         portfolio_url: portfolioUrl.trim() || undefined,
         linkedin_url: linkedinUrl.trim() || undefined,
@@ -518,7 +522,13 @@ export function PublicApplyModal({
               <p className="text-xs text-slate-500 dark:text-neutral-400 truncate flex items-center gap-1.5 mt-0.5">
                 <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
                   <MatIcon
-                    name={job.department_icon || getDepartmentIcon({ name: job.department_name || undefined, description: job.department_description || undefined })}
+                    name={
+                      job.department_icon ||
+                      getDepartmentIcon({
+                        name: job.department_name || undefined,
+                        description: job.department_description || undefined,
+                      })
+                    }
                     size={13}
                     className="text-blue-500 shrink-0"
                   />
@@ -627,8 +637,9 @@ export function PublicApplyModal({
                   Tiếp Nhận Hồ Sơ Thành Công!
                 </h4>
                 <p className="text-xs text-slate-500 dark:text-neutral-400 mt-1.5 max-w-md mx-auto leading-relaxed">
-                  Đơn ứng tuyển vị trí <strong>{job.title}</strong> đã được chuyển tới Ban Tuyển Dụng{' '}
-                  <strong>{job.organization_name}</strong>. Hướng dẫn chi tiết và thông báo đã được gửi về Gmail của bạn.
+                  Đơn ứng tuyển vị trí <strong>{job.title}</strong> đã được chuyển tới Ban Tuyển
+                  Dụng <strong>{job.organization_name}</strong>. Hướng dẫn chi tiết và thông báo đã
+                  được gửi về Gmail của bạn.
                 </p>
               </div>
 
@@ -647,11 +658,16 @@ export function PublicApplyModal({
                     className="p-2 rounded-xl border border-slate-200 dark:border-neutral-700 hover:bg-slate-200 dark:hover:bg-neutral-700 text-slate-600 dark:text-neutral-300 transition-colors cursor-pointer"
                     title="Sao chép mã tra cứu"
                   >
-                    {copied ? <Check className="w-5 h-5 text-emerald-600" /> : <Copy className="w-5 h-5" />}
+                    {copied ? (
+                      <Check className="w-5 h-5 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-5 h-5" />
+                    )}
                   </button>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-neutral-400 text-center mt-1">
-                  Dùng mã này tại tính năng <strong>&quot;Tra cứu hồ sơ&quot;</strong> trên trang chủ hoặc Cổng thông tin Tuyển dụng để cập nhật kết quả từng vòng.
+                  Dùng mã này tại tính năng <strong>&quot;Tra cứu hồ sơ&quot;</strong> trên trang
+                  chủ hoặc Cổng thông tin Tuyển dụng để cập nhật kết quả từng vòng.
                 </p>
               </div>
 
@@ -663,7 +679,9 @@ export function PublicApplyModal({
                     Vị trí này yêu cầu Bài Kiểm Tra Đánh Giá Năng Lực
                   </div>
                   <p className="text-xs text-amber-800/90 dark:text-amber-300/80 leading-relaxed">
-                    Hệ thống đã chuẩn bị bài kiểm tra trực tuyến cho bạn. Bạn có thể tiến hành làm bài ngay bây giờ hoặc truy cập qua đường dẫn đã gửi về hộp thư <strong>{email}</strong>.
+                    Hệ thống đã chuẩn bị bài kiểm tra trực tuyến cho bạn. Bạn có thể tiến hành làm
+                    bài ngay bây giờ hoặc truy cập qua đường dẫn đã gửi về hộp thư{' '}
+                    <strong>{email}</strong>.
                   </p>
                 </div>
               ) : null}
@@ -680,7 +698,12 @@ export function PublicApplyModal({
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
-                    <span>2. {result.requires_assessment ? 'Chấm điểm bài test trực tuyến' : 'Gửi thư mời phỏng vấn trực tiếp cùng Hội đồng Chuyên môn'}</span>
+                    <span>
+                      2.{' '}
+                      {result.requires_assessment
+                        ? 'Chấm điểm bài test trực tuyến'
+                        : 'Gửi thư mời phỏng vấn trực tiếp cùng Hội đồng Chuyên môn'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
@@ -841,7 +864,8 @@ export function PublicApplyModal({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="space-y-1.5">
                       <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                        Chức danh / Vị trí chuyên môn hiện tại <span className="text-rose-500">*</span>
+                        Chức danh / Vị trí chuyên môn hiện tại{' '}
+                        <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative">
                         <Briefcase className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -1130,7 +1154,8 @@ export function PublicApplyModal({
                                 : 'Kéo thả file CV vào đây hoặc bấm để chọn tệp'}
                             </div>
                             <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                              Hỗ trợ định dạng PDF (.pdf), Microsoft Word (.docx, .doc). Dung lượng tối đa 15MB.
+                              Hỗ trợ định dạng PDF (.pdf), Microsoft Word (.docx, .doc). Dung lượng
+                              tối đa 15MB.
                             </p>
                           </div>
 
@@ -1149,7 +1174,8 @@ export function PublicApplyModal({
                     /* Online URL Box */
                     <div className="space-y-1.5">
                       <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                        Đường dẫn CV trực tuyến (Google Drive, LinkedIn, Portfolio) <span className="text-rose-500">*</span>
+                        Đường dẫn CV trực tuyến (Google Drive, LinkedIn, Portfolio){' '}
+                        <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative">
                         <Globe className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -1163,7 +1189,8 @@ export function PublicApplyModal({
                         />
                       </div>
                       <span className="text-[10px] text-slate-400 dark:text-neutral-500 block">
-                        Lưu ý mở quyền truy cập công khai (&quot;Bất kỳ ai có đường liên kết đều có thể xem&quot;) nếu sử dụng Google Drive.
+                        Lưu ý mở quyền truy cập công khai (&quot;Bất kỳ ai có đường liên kết đều có
+                        thể xem&quot;) nếu sử dụng Google Drive.
                       </span>
                     </div>
                   )}
@@ -1224,8 +1251,12 @@ export function PublicApplyModal({
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200/80 dark:border-blue-800/80 text-xs font-semibold transition-all cursor-pointer shadow-2xs hover:shadow-xs group"
                         title="Tự động trích xuất điểm nhấn từ hồ sơ CV và gõ chữ tự động vào khung bên dưới"
                       >
-                        <PenLine className={`w-3.5 h-3.5 ${isTypingCoverLetter ? 'animate-bounce text-blue-500' : 'group-hover:rotate-12 transition-transform text-blue-500'}`} />
-                        <span>{isTypingCoverLetter ? 'Đang viết từ CV...' : 'Lấy từ trong CV ra'}</span>
+                        <PenLine
+                          className={`w-3.5 h-3.5 ${isTypingCoverLetter ? 'animate-bounce text-blue-500' : 'group-hover:rotate-12 transition-transform text-blue-500'}`}
+                        />
+                        <span>
+                          {isTypingCoverLetter ? 'Đang viết từ CV...' : 'Lấy từ trong CV ra'}
+                        </span>
                         {isTypingCoverLetter && (
                           <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-ping ml-0.5" />
                         )}
@@ -1272,7 +1303,8 @@ export function PublicApplyModal({
                         className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                       />
                       <span className="text-[11px] text-slate-600 dark:text-neutral-300 leading-relaxed">
-                        Tôi cam kết mọi thông tin khai báo trong hồ sơ ứng tuyển là hoàn toàn trung thực, chính xác và đồng ý để Axiom liên hệ phục vụ công tác tuyển dụng.
+                        Tôi cam kết mọi thông tin khai báo trong hồ sơ ứng tuyển là hoàn toàn trung
+                        thực, chính xác và đồng ý để Axiom liên hệ phục vụ công tác tuyển dụng.
                       </span>
                     </label>
                   </div>

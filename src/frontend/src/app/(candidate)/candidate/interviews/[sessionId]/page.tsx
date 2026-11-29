@@ -3,11 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  candidateApi,
-  RecruitmentApplication,
-  InterviewSession,
-} from '@/lib/recruitment-api';
+import { candidateApi, RecruitmentApplication, InterviewSession } from '@/lib/recruitment-api';
 import { useCandidateStore } from '@/lib/store/useCandidateStore';
 import {
   LiveKitRoom,
@@ -56,7 +52,12 @@ export default function CandidateInterviewPage() {
   const router = useRouter();
   const { token } = useCandidateStore();
 
-  const sessionId = typeof params?.sessionId === 'string' ? params.sessionId : Array.isArray(params?.sessionId) ? params.sessionId[0] : '';
+  const sessionId =
+    typeof params?.sessionId === 'string'
+      ? params.sessionId
+      : Array.isArray(params?.sessionId)
+        ? params.sessionId[0]
+        : '';
 
   const [application, setApplication] = useState<RecruitmentApplication | null>(null);
   const [session, setSession] = useState<InterviewSession | null>(null);
@@ -139,7 +140,9 @@ export default function CandidateInterviewPage() {
   const handleGrantConsentAndJoin = async () => {
     if (!token || !session) return;
     if (!consentRecording || !consentTranscription || !consentAiEvaluation) {
-      alert('Vui lòng chọn đủ cả 3 điều khoản đồng ý bảo mật và xử lý dữ liệu trước khi vào phòng phỏng vấn.');
+      alert(
+        'Vui lòng chọn đủ cả 3 điều khoản đồng ý bảo mật và xử lý dữ liệu trước khi vào phòng phỏng vấn.'
+      );
       return;
     }
 
@@ -160,7 +163,9 @@ export default function CandidateInterviewPage() {
       setGuestAccess(access);
     } catch (err: unknown) {
       console.error('Failed to get guest access', err);
-      alert('Không thể kết nối vào phòng phỏng vấn lúc này. Vui lòng kiểm tra lại thời gian bắt đầu hoặc liên hệ HR.');
+      alert(
+        'Không thể kết nối vào phòng phỏng vấn lúc này. Vui lòng kiểm tra lại thời gian bắt đầu hoặc liên hệ HR.'
+      );
     } finally {
       setSubmittingConsent(false);
     }
@@ -223,7 +228,8 @@ export default function CandidateInterviewPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
-              Phỏng Vấn Kỹ Thuật: {application?.opening?.title || application?.job_opening?.title || 'Ứng Viên'}
+              Phỏng Vấn Kỹ Thuật:{' '}
+              {application?.opening?.title || application?.job_opening?.title || 'Ứng Viên'}
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
               <span className="flex items-center gap-1.5">
@@ -232,7 +238,12 @@ export default function CandidateInterviewPage() {
               </span>
               <span className="flex items-center gap-1.5">
                 <Clock size={14} className="text-indigo-500" />
-                <span>Dự kiến: {new Date(new Date(session.scheduled_at).getTime() + 45 * 60000).toLocaleTimeString('vi-VN')}</span>
+                <span>
+                  Dự kiến:{' '}
+                  {new Date(
+                    new Date(session.scheduled_at).getTime() + 45 * 60000
+                  ).toLocaleTimeString('vi-VN')}
+                </span>
               </span>
             </div>
           </div>
@@ -249,7 +260,8 @@ export default function CandidateInterviewPage() {
             Phiên Phỏng Vấn Đã Hoàn Thành
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto mt-2 leading-relaxed">
-            Hệ thống đã ghi nhận nội dung cuộc họp và chuyển giao cho bộ phận chuyên môn đánh giá. Bạn có thể theo dõi tiến độ tại trang tổng quan hồ sơ.
+            Hệ thống đã ghi nhận nội dung cuộc họp và chuyển giao cho bộ phận chuyên môn đánh giá.
+            Bạn có thể theo dõi tiến độ tại trang tổng quan hồ sơ.
           </p>
           <div className="mt-6">
             <Link
@@ -343,7 +355,8 @@ export default function CandidateInterviewPage() {
                   1. Đồng ý ghi âm & ghi hình phiên phỏng vấn
                 </span>
                 <span className="text-slate-500 dark:text-slate-400 text-[11px] block mt-0.5">
-                  Dữ liệu được lưu trữ an toàn trong nội bộ hệ thống phục vụ công tác đối chiếu chất lượng phỏng vấn.
+                  Dữ liệu được lưu trữ an toàn trong nội bộ hệ thống phục vụ công tác đối chiếu chất
+                  lượng phỏng vấn.
                 </span>
               </div>
             </label>
@@ -360,7 +373,8 @@ export default function CandidateInterviewPage() {
                   2. Đồng ý chuyển đổi giọng nói thành văn bản (Speech-to-Text)
                 </span>
                 <span className="text-slate-500 dark:text-slate-400 text-[11px] block mt-0.5">
-                  Tự động lập biên bản phỏng vấn trực tiếp nhằm phục vụ đối chiếu các câu hỏi và câu trả lời chuyên môn.
+                  Tự động lập biên bản phỏng vấn trực tiếp nhằm phục vụ đối chiếu các câu hỏi và câu
+                  trả lời chuyên môn.
                 </span>
               </div>
             </label>
@@ -377,7 +391,8 @@ export default function CandidateInterviewPage() {
                   3. Đồng ý phân tích trích xuất bằng chứng năng lực qua AI
                 </span>
                 <span className="text-slate-500 dark:text-slate-400 text-[11px] block mt-0.5">
-                  Hệ thống AI hỗ trợ trích dẫn các đoạn phát biểu thực tế đối chiếu với ma trận kỹ năng để người phỏng vấn đánh giá công tâm.
+                  Hệ thống AI hỗ trợ trích dẫn các đoạn phát biểu thực tế đối chiếu với ma trận kỹ
+                  năng để người phỏng vấn đánh giá công tâm.
                 </span>
               </div>
             </label>
@@ -399,7 +414,9 @@ export default function CandidateInterviewPage() {
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Video size={14} />
-              <span>{submittingConsent ? 'Đang Kết Nối...' : 'Xác Nhận & Vào Phòng Phỏng Vấn'}</span>
+              <span>
+                {submittingConsent ? 'Đang Kết Nối...' : 'Xác Nhận & Vào Phòng Phỏng Vấn'}
+              </span>
             </button>
           </div>
         </div>

@@ -77,9 +77,7 @@ export function SwingingLightPullCord() {
       <motion.div
         animate={isDragging ? { rotate: 0 } : { rotate: [-3.5, 3.5, -3.5] }}
         transition={
-          isDragging
-            ? { duration: 0.1 }
-            : { repeat: Infinity, duration: 3.2, ease: 'easeInOut' }
+          isDragging ? { duration: 0.1 } : { repeat: Infinity, duration: 3.2, ease: 'easeInOut' }
         }
         style={{ transformOrigin: 'top center' }}
         className="flex flex-col items-center origin-top"
