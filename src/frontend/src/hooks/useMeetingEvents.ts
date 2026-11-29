@@ -15,7 +15,8 @@ export interface MeetingEvent {
     | 'tasks_preview'
     | 'tasks_extracting'
     | 'decisions_preview'
-    | 'task_realtime_detected';
+    | 'task_realtime_detected'
+    | 'live_subtitle';
   data: Record<string, unknown>;
 }
 
@@ -26,6 +27,7 @@ interface UseMeetingEventsOptions {
   onTasksExtracting?: (data: Record<string, unknown>) => void;
   onDecisionsPreview?: (data: Record<string, unknown>) => void;
   onTaskRealtimeDetected?: (task: Record<string, unknown>) => void;
+  onLiveSubtitle?: (data: Record<string, unknown>) => void;
   enabled?: boolean;
 }
 
@@ -36,6 +38,7 @@ export function useMeetingEvents({
   onTasksExtracting,
   onDecisionsPreview,
   onTaskRealtimeDetected,
+  onLiveSubtitle,
   enabled = true,
 }: UseMeetingEventsOptions) {
   const wsRef = useRef<WebSocket | null>(null);
@@ -50,6 +53,7 @@ export function useMeetingEvents({
     onTasksExtracting,
     onDecisionsPreview,
     onTaskRealtimeDetected,
+    onLiveSubtitle,
   });
 
   useEffect(() => {
@@ -59,6 +63,7 @@ export function useMeetingEvents({
       onTasksExtracting,
       onDecisionsPreview,
       onTaskRealtimeDetected,
+      onLiveSubtitle,
     };
   }, [
     onMeetingEnded,
@@ -66,6 +71,7 @@ export function useMeetingEvents({
     onTasksExtracting,
     onDecisionsPreview,
     onTaskRealtimeDetected,
+    onLiveSubtitle,
   ]);
 
   const connect = useCallback(() => {
@@ -134,6 +140,9 @@ export function useMeetingEvents({
             case 'tasks_extracting':
               console.log('[MeetingEvents] Tasks extracting event:', parsed.data);
               callbacksRef.current.onTasksExtracting?.(parsed.data);
+              break;
+            case 'live_subtitle':
+              callbacksRef.current.onLiveSubtitle?.(parsed.data);
               break;
             default:
               console.log('[MeetingEvents] Unknown event type:', parsed.type);

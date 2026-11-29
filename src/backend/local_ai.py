@@ -27,8 +27,8 @@ def preload_models():
         from livekit.plugins import silero
         _global_vad = silero.VAD.load(
             min_speech_duration=0.05,
-            min_silence_duration=0.35,
-            activation_threshold=0.30,
+            min_silence_duration=0.45,
+            activation_threshold=0.28,
             prefix_padding_duration=0.5,
         )
 
@@ -81,7 +81,15 @@ class FasterWhisperSTT(stt.STT):
         pcm_s16 = np.frombuffer(audio_data, dtype=np.int16)
         audio_float32 = pcm_s16.astype(np.float32) / 32768.0
 
-        lang_code = language or self._language
+        lang_code = (
+            language
+            if isinstance(language, str) and language in ("vi", "en")
+            else (
+                self._language
+                if isinstance(self._language, str) and self._language in ("vi", "en")
+                else "vi"
+            )
+        )
         
         import logging
         logger = logging.getLogger("local-ai")
@@ -92,31 +100,37 @@ class FasterWhisperSTT(stt.STT):
             dur_sec = len(audio_float32) / 16000.0
             rms = float(np.sqrt(np.mean(audio_float32**2))) if len(audio_float32) > 0 else 0.0
             peak = float(np.max(np.abs(audio_float32))) if len(audio_float32) > 0 else 0.0
-            if rms < 0.00005 or dur_sec < 0.20 or peak < 0.0003:
-                logger.info(f"Audio energy too low (RMS={rms:.5f}, peak={peak:.4f}, dur={dur_sec:.2f}s), skipping silence.")
-                return "", "vi"
+            if rms < 0.00002 or dur_sec < 0.25 or peak < 0.00008:
+                logger.info(f"Audio energy too low (RMS={rms:.5f}, peak={peak:.5f}, dur={dur_sec:.2f}s), skipping silence.")
+                return "", lang_code
 
-            # Normalize audio with max 60.0x gain to properly amplify quiet laptop mics
-            gain = min(0.85 / peak, 60.0) if peak > 0 else 1.0
-            normalized_audio = audio_float32 * gain
+            # Normalize audio with max 80.0x gain to properly amplify quiet laptop mics
+            gain = min(0.85 / peak, 80.0) if peak > 0 else 1.0
+            normalized_audio = np.clip(audio_float32 * gain, -1.0, 1.0)
 
-            # Strictly recognize Vietnamese (Tiếng Việt)
-            detected = "vi"
+            # Recognize using requested language (vi or en)
+            detected = lang_code if lang_code in ("vi", "en") else "vi"
+            prompt_text = (
+                "Online business meeting discussion in English."
+                if detected == "en"
+                else self._initial_prompt
+            )
             try:
-                logger.info(f"Vietnamese STT processing: dur={dur_sec:.2f}s, RMS={rms:.4f}, peak={peak:.4f}")
+                logger.info(f"STT processing ({detected}): dur={dur_sec:.2f}s, RMS={rms:.5f}, peak={peak:.5f}, gain={gain:.1f}x")
                 segments, info = self._model.transcribe(
                     normalized_audio,
                     beam_size=1,
                     best_of=1,
                     temperature=0.0,
-                    language="vi",
+                    language=detected,
                     task="transcribe",
+                    without_timestamps=True,
                     condition_on_previous_text=False,
                     vad_filter=False,
-                    no_speech_threshold=0.85,
+                    no_speech_threshold=0.60,
                     log_prob_threshold=-1.0,
                     compression_ratio_threshold=2.4,
-                    initial_prompt=self._initial_prompt
+                    initial_prompt=prompt_text
                 )
 
                 raw_segments = []
@@ -124,11 +138,14 @@ class FasterWhisperSTT(stt.STT):
                     no_speech = getattr(segment, "no_speech_prob", 0.0)
                     avg_logprob = getattr(segment, "avg_logprob", 0.0)
                     logger.info(f"Whisper raw segment: text='{segment.text}', no_speech_prob={no_speech:.4f}, avg_logprob={avg_logprob:.4f}")
+                    if no_speech > 0.68 or (no_speech > 0.45 and avg_logprob < -0.75):
+                        logger.info(f"Skipped high no_speech_prob segment ({no_speech:.2f}, logprob={avg_logprob:.2f}): '{segment.text}'")
+                        continue
                     raw_segments.append(segment.text)
                 res = " ".join(raw_segments).strip()
             except Exception as e:
                 logger.error(f"Error in transcribe: {e}", exc_info=True)
-                return "", "vi"
+                return "", detected
 
             if not res:
                 logger.info("Transcribe returned empty text")
@@ -141,6 +158,8 @@ class FasterWhisperSTT(stt.STT):
                 r'để không bỏ lỡ[^\.\!\?]*[\.\!\?]?',
                 r'like và chia sẻ[^\.\!\?]*[\.\!\?]?',
                 r'chúc các bạn xem video[^\.\!\?]*[\.\!\?]?',
+                r'cảm ơn các bạn đã đón[^\.\!\?]*[\.\!\?]?',
+                r'cảm ơn các bạn đã theo dõi[^\.\!\?]*[\.\!\?]?',
                 r'ghiền mì gõ[^\.\!\?]*[\.\!\?]?',
                 r'la la school[^\.\!\?]*[\.\!\?]?',
                 r'subtitles by[^\.\!\?]*[\.\!\?]?',
@@ -169,6 +188,8 @@ class FasterWhisperSTT(stt.STT):
                 "ghiền mì gõ",
                 "subscribe",
                 "cảm ơn các bạn đã theo dõi",
+                "cảm ơn các bạn đã đón",
+                "đón tìm thấy video",
                 "chúc các bạn xem video",
                 "thank you for watching",
                 "thanks for watching",
@@ -185,9 +206,11 @@ class FasterWhisperSTT(stt.STT):
             ]
             lower_res = res.lower().strip()
             clean_token = re.sub(r'[^\w\s]', '', lower_res).strip()
-            if any(h in lower_res for h in hallucinations) or clean_token in ["thank you", "good day", "you", "bye"]:
-                if rms < 0.005:
-                    logger.info(f"Suppressed silence hallucination: '{res}' (RMS={rms:.4f})")
+            if any(h in lower_res for h in hallucinations) or clean_token in [
+                "thank you", "good day", "you", "bye", "cảm ơn các bạn", "cảm ơn"
+            ]:
+                if rms < 0.0005:
+                    logger.info(f"Suppressed silence hallucination: '{res}' (RMS={rms:.5f})")
                     return "", detected
 
             logger.info(f"Transcribe thread finished (detected={detected}): '{res}'")
@@ -246,12 +269,30 @@ class RealtimeStreamAdapterWrapper(RecognizeStream):
         vad_stream = self._vad.stream()
 
         async def _forward_input() -> None:
-            """forward input to vad and accumulate speech buffer"""
+            """forward input to vad (with AGC boost for quiet laptop mics) and accumulate speech buffer"""
             async for input in self._input_ch:
                 if isinstance(input, self._FlushSentinel):
                     vad_stream.flush()
                     continue
-                vad_stream.push_frame(input)
+
+                vad_frame = input
+                try:
+                    pcm = np.frombuffer(input.data, dtype=np.int16)
+                    if len(pcm) > 0:
+                        peak = int(np.max(np.abs(pcm)))
+                        if peak > 100 and peak < 6000:
+                            gain = min(6000.0 / float(peak), 3.5)
+                            boosted = np.clip(pcm.astype(np.float32) * gain, -32767.0, 32767.0).astype(np.int16)
+                            vad_frame = rtc.AudioFrame(
+                                data=boosted.tobytes(),
+                                sample_rate=input.sample_rate,
+                                num_channels=input.num_channels,
+                                samples_per_channel=input.samples_per_channel,
+                            )
+                except Exception:
+                    pass
+
+                vad_stream.push_frame(vad_frame)
                 
                 if self._is_speaking:
                     self._speech_buffer.append(input)
@@ -265,7 +306,7 @@ class RealtimeStreamAdapterWrapper(RecognizeStream):
             import logging
             interim_logger = logging.getLogger("local-ai.interim")
             while True:
-                await asyncio.sleep(0.25)
+                await asyncio.sleep(0.60)
                 if not self._is_speaking or not self._speech_buffer:
                     continue
 
@@ -275,10 +316,15 @@ class RealtimeStreamAdapterWrapper(RecognizeStream):
                 total_samples = sum(f.samples_per_channel for f in self._speech_buffer)
                 sample_rate = self._speech_buffer[0].sample_rate if self._speech_buffer else 16000
                 dur_sec = total_samples / float(sample_rate) if sample_rate > 0 else 0
-                if dur_sec < 0.35:
+                if dur_sec < 1.0:
                     continue
 
                 # 1. Check 5-second forced segmentation cap (prevents audio buffer bloat on long speech)
+                active_lang = (
+                    self._language
+                    if isinstance(self._language, str) and self._language in ("vi", "en")
+                    else getattr(self._wrapped_stt, "_language", "vi")
+                )
                 if dur_sec >= 5.0:
                     async with self._stt_lock:
                         try:
@@ -286,7 +332,7 @@ class RealtimeStreamAdapterWrapper(RecognizeStream):
                             merged = utils.merge_frames(frames_to_finalize)
                             t_event = await self._wrapped_stt.recognize(
                                 buffer=merged,
-                                language=self._language,
+                                language=active_lang,
                                 conn_options=self._wrapped_stt_conn_options,
                             )
                             if t_event.alternatives and t_event.alternatives[0].text.strip():
@@ -319,7 +365,7 @@ class RealtimeStreamAdapterWrapper(RecognizeStream):
                         merged = utils.merge_frames(frames_to_use)
                         t_event = await self._wrapped_stt.recognize(
                             buffer=merged,
-                            language=self._language,
+                            language=active_lang,
                             conn_options=self._wrapped_stt_conn_options,
                         )
                         if t_event.alternatives and t_event.alternatives[0].text.strip():
@@ -379,10 +425,15 @@ class RealtimeStreamAdapterWrapper(RecognizeStream):
 
                     async with self._stt_lock:
                         try:
+                            active_lang = (
+                                self._language
+                                if isinstance(self._language, str) and self._language in ("vi", "en")
+                                else getattr(self._wrapped_stt, "_language", "vi")
+                            )
                             merged_frames = utils.merge_frames(frames_to_finalize)
                             t_event = await self._wrapped_stt.recognize(
                                 buffer=merged_frames,
-                                language=self._language,
+                                language=active_lang,
                                 conn_options=self._wrapped_stt_conn_options,
                             )
 

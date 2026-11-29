@@ -482,6 +482,79 @@ def add_transcript_segment(
     return res
 
 
+@router.post("/agent-subtitle", status_code=status.HTTP_200_OK)
+async def relay_agent_subtitle(
+    meeting_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+):
+    """
+    Internal endpoint called by babel-fish-agent to relay live subtitles & translations
+    over /ws/meeting-events/{meeting_id} and persist finalized agent transcripts to DB.
+    """
+    from src.backend.services.meeting_events import meeting_events_manager
+
+    # 1. Broadcast over FastAPI WebSocket /ws/meeting-events/{meeting_id}
+    try:
+        await meeting_events_manager.broadcast(
+            meeting_id,
+            {"type": "live_subtitle", "data": payload},
+        )
+    except Exception as exc:
+        logger.debug("WS broadcast notice for agent_subtitle: %s", exc)
+
+    # 2. If finalized original_transcript, save to DB with deduplication
+    if payload.get("type") == "original_transcript" and payload.get("is_final"):
+        clean_content = str(payload.get("original_text") or "").strip()
+        if clean_content:
+            raw_identity = str(payload.get("participant_identity") or "")
+            clean_uid = raw_identity.replace("user_", "").split("___")[0] if raw_identity else None
+            speaker_user = (
+                db.query(User).filter(User.id == clean_uid).first()
+                if clean_uid
+                else None
+            )
+            speaker_id = speaker_user.id if speaker_user else None
+
+            recent_dup = (
+                db.query(TranscriptSegment)
+                .filter(
+                    TranscriptSegment.meeting_id == meeting_id,
+                    TranscriptSegment.content == clean_content,
+                )
+                .order_by(TranscriptSegment.created_at.desc())
+                .first()
+            )
+            is_dup = False
+            if recent_dup and recent_dup.created_at:
+                c_time = recent_dup.created_at
+                if c_time.tzinfo is None:
+                    c_time = c_time.replace(tzinfo=datetime.timezone.utc)
+                if abs((datetime.datetime.now(datetime.timezone.utc) - c_time).total_seconds()) < 4.0:
+                    is_dup = True
+
+            if not is_dup:
+                max_seq = (
+                    db.query(func.max(TranscriptSegment.sequence))
+                    .filter(TranscriptSegment.meeting_id == meeting_id)
+                    .scalar()
+                    or 0
+                )
+                now_str = datetime.datetime.now().strftime("%H:%M:%S")
+                seg = TranscriptSegment(
+                    meeting_id=meeting_id,
+                    speaker_id=speaker_id,
+                    content=clean_content,
+                    start_time=now_str,
+                    end_time=now_str,
+                    sequence=int(max_seq) + 1,
+                )
+                db.add(seg)
+                db.commit()
+
+    return {"status": "ok"}
+
+
 @router.get("/transcripts", response_model=list[TranscriptSegmentResponse])
 def list_transcript_segments(
     meeting_id: str,

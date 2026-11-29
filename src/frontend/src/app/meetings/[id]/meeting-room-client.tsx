@@ -98,12 +98,13 @@ function SpeechTranslationControl() {
 
   useEffect(() => {
     if (connectionState === ConnectionState.Connected) {
-      // Sync to LiveKit participant attributes
+      // Sync to LiveKit participant attributes while preserving existing client_stt state
+      const currentAttrs = room.localParticipant.attributes || {};
       room.localParticipant
         .setAttributes({
+          ...currentAttrs,
           translation_enabled: enabled ? 'true' : 'false',
           translation_source: 'auto',
-          client_stt: 'true',
         })
         .catch((e) => console.warn('Failed to set attributes', e));
     }
@@ -139,23 +140,32 @@ function LanguageToggleControl({
   selectedLanguage: string;
   onToggle: (newLang: string) => void;
 }) {
+  const { enabled, setEnabled, setSourceLang } = useTranslationStore();
   const isVi = selectedLanguage === 'vi';
   const nextLang = isVi ? 'en' : 'vi';
+
+  const handleClick = () => {
+    setSourceLang(nextLang);
+    if (!enabled) {
+      setEnabled(true);
+    }
+    onToggle(nextLang);
+  };
 
   return (
     <button
       type="button"
-      onClick={() => onToggle(nextLang)}
-      className="h-10 px-3 shrink-0 relative transition-all duration-150 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold shadow-2xs select-none cursor-pointer"
+      onClick={handleClick}
+      className="w-24 h-10 px-2.5 shrink-0 relative transition-all duration-150 flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold shadow-2xs select-none cursor-pointer"
       title={
         isVi
           ? 'Đang nhận diện Tiếng Việt (Dịch ➔ Anh) — Bấm để đổi sang nói Tiếng Anh (Dịch ➔ Việt)'
-          : 'Listening in English (Translate ➔ Vietnamese) — Click to switch to Vietnamese'
+          : 'Đang nhận diện Tiếng Anh (Dịch ➔ Việt) — Bấm để đổi sang nói Tiếng Việt (Dịch ➔ Anh)'
       }
     >
       <span className="text-sm shrink-0">{isVi ? '🇻🇳' : '🇬🇧'}</span>
-      <span className="font-bold tracking-tight text-slate-900">{isVi ? 'VI' : 'EN'}</span>
-      <span className="text-[10px] text-slate-500 font-medium">➔ {isVi ? 'EN' : 'VI'}</span>
+      <span className="font-bold tracking-tight text-slate-900 truncate">{isVi ? 'VI' : 'EN'}</span>
+      <span className="text-[10px] text-slate-500 font-medium shrink-0">➔ {isVi ? 'EN' : 'VI'}</span>
     </button>
   );
 }
@@ -362,12 +372,14 @@ function RecordsListener({
   const room = useRoomContext();
   const callbacksRef = useRef({
     onNewRecord,
+    onTranscriptFinalized,
     onLiveSubtitleUpdate,
     onRealtimeTaskDetected,
   });
   useEffect(() => {
     callbacksRef.current = {
       onNewRecord,
+      onTranscriptFinalized,
       onLiveSubtitleUpdate,
       onRealtimeTaskDetected,
     };
@@ -393,11 +405,13 @@ function RecordsListener({
           second: '2-digit',
         });
 
-        // Filter out self-broadcast messages (local participant already handled their own transcripts in WebSpeechPublisher)
-        if (
-          room?.localParticipant?.identity &&
-          data.participant_identity === room.localParticipant.identity
-        ) {
+        const isSelf =
+          Boolean(room?.localParticipant?.identity) &&
+          data.participant_identity === room?.localParticipant?.identity;
+
+        // Filter out self-broadcast messages originating from the local browser's own WebSpeechPublisher.
+        // Allow server-side agent transcripts/translations (data.source === 'agent') through so the speaker sees their own subtitles!
+        if (isSelf && data.source === 'client') {
           return;
         }
 
@@ -410,17 +424,22 @@ function RecordsListener({
             participant_name: data.participant_name,
             original_text: data.original_text,
             language: data.language || 'vi',
+            to_language: data.to_language || (data.language === 'en' ? 'vi' : 'en'),
             is_final: !!data.is_final,
           };
 
           callbacksRef.current.onLiveSubtitleUpdate?.({
             ...entry,
             text: data.original_text,
-            to_language: (data.language === 'en' ? 'vi' : 'en').toUpperCase(),
+            to_language: (data.to_language || (data.language === 'en' ? 'vi' : 'en')).toUpperCase(),
           });
 
           callbacksRef.current.onNewRecord(entry);
-          // Note: No onTranscriptFinalized here. Only the speaker's own browser saves their speech to DB.
+
+          // If the server-side Faster-Whisper agent finalized the local speaker's speech, save to DB
+          if (isSelf && data.is_final && data.source === 'agent') {
+            callbacksRef.current.onTranscriptFinalized?.(data.original_text, timeStr);
+          }
         } else if (data.type === 'translation_record' || data.type === 'translation') {
           const fromLang = data.from_language || 'vi';
           const toLang = data.to_language || (fromLang === 'en' ? 'vi' : 'en');
@@ -457,6 +476,7 @@ function RecordsListener({
     const onDataReceived = (payload: Uint8Array, participant?: any, kind?: any, topic?: string) => {
       try {
         const text = new TextDecoder().decode(payload);
+        console.warn('[RecordsListener-Diag] DataReceived topic:', topic, 'from:', participant?.identity, 'len:', text.length, 'preview:', text.slice(0, 120));
         processIncomingMessage(topic || 'records', text);
       } catch (err) {
         console.warn('Failed to decode DataReceived payload', err);
@@ -488,14 +508,51 @@ function WebSpeechPublisher({
   const room = useRoomContext();
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const connectionState = useConnectionState();
+  const clientSttStateRef = useRef<'standby' | 'active'>('standby');
+  const activeWatchdogRef = useRef<number | null>(null);
+  const selectedLanguageRef = useRef(selectedLanguage);
+  selectedLanguageRef.current = selectedLanguage;
+
+  const syncClientSttState = useCallback(
+    (state: 'standby' | 'active', langOverride?: string) => {
+      const targetSpokenLang = langOverride || selectedLanguageRef.current || 'vi';
+      clientSttStateRef.current = state;
+      if (connectionState === ConnectionState.Connected && localParticipant) {
+        const currentAttrs = localParticipant.attributes || {};
+        if (
+          currentAttrs.client_stt !== state ||
+          currentAttrs.spoken_language !== targetSpokenLang
+        ) {
+          localParticipant
+            .setAttributes({
+              ...currentAttrs,
+              client_stt: state,
+              spoken_language: targetSpokenLang,
+            })
+            .catch(() => {});
+        }
+      }
+    },
+    [connectionState, localParticipant]
+  );
+
+  // Whenever selectedLanguage changes, immediately reset client_stt to 'standby'
+  // so server-side Faster-Whisper agent is unpaused and switches spoken_language immediately
+  useEffect(() => {
+    if (activeWatchdogRef.current) {
+      window.clearTimeout(activeWatchdogRef.current);
+      activeWatchdogRef.current = null;
+    }
+    syncClientSttState('standby', selectedLanguage);
+  }, [connectionState, localParticipant, selectedLanguage, syncClientSttState]);
 
   useEffect(() => {
-    if (connectionState === ConnectionState.Connected && localParticipant) {
-      localParticipant
-        .setAttributes({ client_stt: 'true', spoken_language: selectedLanguage })
-        .catch(() => {});
-    }
-  }, [connectionState, localParticipant, selectedLanguage]);
+    return () => {
+      if (activeWatchdogRef.current) {
+        window.clearTimeout(activeWatchdogRef.current);
+      }
+    };
+  }, []);
 
   const langMap: Record<string, string> = {
     vi: 'vi-VN',
@@ -512,14 +569,15 @@ function WebSpeechPublisher({
         second: '2-digit',
       });
 
-      const targetLang = selectedLanguage === 'vi' ? 'en' : 'vi';
+      const currentSpeakLang = selectedLanguageRef.current || 'vi';
+      const targetLang = currentSpeakLang === 'vi' ? 'en' : 'vi';
 
       const payload = {
         type: 'original_transcript',
         participant_identity: localParticipant.identity,
         participant_name: localParticipant.name || participantName,
         original_text: text,
-        language: selectedLanguage,
+        language: currentSpeakLang,
         to_language: targetLang,
         is_final: isFinal,
         source: 'client',
@@ -530,7 +588,7 @@ function WebSpeechPublisher({
         participant_identity: localParticipant.identity,
         participant_name: localParticipant.name || participantName,
         original_text: text,
-        language: selectedLanguage,
+        language: currentSpeakLang,
         to_language: targetLang,
         is_final: isFinal,
       };
@@ -540,6 +598,7 @@ function WebSpeechPublisher({
         ...entry,
         text,
         speaker: participantName,
+        to_language: targetLang.toUpperCase(),
       });
 
       // 2. Only add to records history on finalization to prevent high-frequency re-render lag
@@ -553,15 +612,21 @@ function WebSpeechPublisher({
           onTranscriptFinalized(text, timeStr);
         }
 
-        const targetLang = selectedLanguage === 'vi' ? 'en' : 'vi';
         meetingsApi
-          .translate(text, selectedLanguage, targetLang)
+          .translate(text, currentSpeakLang, targetLang)
           .then((res) => {
-            if (res && res.translated_text && res.translated_text !== text) {
+            if (
+              res &&
+              res.translated_text &&
+              res.translated_text.trim().toLowerCase() !== text.trim().toLowerCase()
+            ) {
+              const actualFrom = (res.from_lang || currentSpeakLang).toLowerCase();
+              const actualTo = (res.to_lang || targetLang).toLowerCase();
               const transEntry: RecordEntry = {
                 ...entry,
+                language: actualFrom,
                 translated_text: res.translated_text,
-                to_language: targetLang,
+                to_language: actualTo,
               };
 
               // Update local subtitle with translation
@@ -569,6 +634,7 @@ function WebSpeechPublisher({
                 ...transEntry,
                 text,
                 speaker: participantName,
+                to_language: actualTo.toUpperCase(),
               });
 
               // Update records history with translation
@@ -581,9 +647,10 @@ function WebSpeechPublisher({
                 participant_name: localParticipant.name || participantName,
                 original_text: text,
                 translated_text: res.translated_text,
-                from_language: selectedLanguage,
-                to_language: targetLang,
+                from_language: actualFrom,
+                to_language: actualTo,
                 is_final: true,
+                source: 'client',
               };
 
               try {
@@ -620,7 +687,6 @@ function WebSpeechPublisher({
       room,
       localParticipant,
       participantName,
-      selectedLanguage,
       onLocalSubtitleUpdate,
       onLocalRecord,
       onTranscriptFinalized,
@@ -630,6 +696,26 @@ function WebSpeechPublisher({
   useWebSpeech({
     enabled: !!isMicrophoneEnabled,
     lang: currentLang,
+    onSpeechActive: () => {
+      if (clientSttStateRef.current !== 'active') {
+        syncClientSttState('active');
+      }
+      if (activeWatchdogRef.current) {
+        window.clearTimeout(activeWatchdogRef.current);
+      }
+      activeWatchdogRef.current = window.setTimeout(() => {
+        syncClientSttState('standby');
+      }, 6000);
+    },
+    onSpeechError: () => {
+      if (activeWatchdogRef.current) {
+        window.clearTimeout(activeWatchdogRef.current);
+        activeWatchdogRef.current = null;
+      }
+      if (clientSttStateRef.current !== 'standby') {
+        syncClientSttState('standby');
+      }
+    },
     onInterimTranscript: (interim) => {
       sendDataPacket(interim, false);
     },
@@ -699,11 +785,57 @@ function LiveKitContent({
   isHost?: boolean;
   onExitClick?: () => void;
 }) {
+  const room = useRoomContext();
   const { enabled: subtitlesEnabled } = useTranslationStore();
   const { localParticipant, isMicrophoneEnabled, microphoneTrack } = useLocalParticipant();
   const roomState = useConnectionState();
   const micVolume = useTrackVolume((microphoneTrack?.track as any) || undefined);
   const [isControlBarVisible, setIsControlBarVisible] = useState(true);
+  const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
+  const [activeMicId, setActiveMicId] = useState<string>('');
+  const [activeMicLabel, setActiveMicLabel] = useState<string>('');
+  const [showMicDropdown, setShowMicDropdown] = useState(false);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) return;
+    const loadAudioInputs = async () => {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const inputs = devices.filter((d) => d.kind === 'audioinput');
+        setAudioDevices(inputs);
+
+        const mediaTrack = (microphoneTrack?.track as any)?.mediaStreamTrack as
+          | MediaStreamTrack
+          | undefined;
+        const currentLabel = mediaTrack?.label || '';
+        const currentSettingsId = mediaTrack?.getSettings?.()?.deviceId || '';
+        if (currentLabel) setActiveMicLabel(currentLabel);
+        if (currentSettingsId) setActiveMicId(currentSettingsId);
+
+        console.warn(
+          '[Mic-Diag] Active Mic:',
+          currentLabel || 'none',
+          '| Available audioinputs:',
+          inputs.map((i) => `${i.label || i.deviceId}`).join(' ; ')
+        );
+      } catch (err) {
+        console.warn('[Mic-Diag] enumerateDevices error:', err);
+      }
+    };
+    loadAudioInputs();
+  }, [microphoneTrack, isMicrophoneEnabled]);
+
+  const handleSelectMicDevice = async (deviceId: string, label: string) => {
+    try {
+      await room.switchActiveDevice('audioinput', deviceId);
+      setActiveMicId(deviceId);
+      setActiveMicLabel(label);
+      setShowMicDropdown(false);
+      console.warn('[Mic-Diag] Switched active microphone to:', label, deviceId);
+    } catch (err) {
+      console.warn('[Mic-Diag] Failed to switch microphone:', err);
+    }
+  };
 
   // LiveKit real-time participant roster
   const participants = useParticipants();
@@ -738,25 +870,75 @@ function LiveKitContent({
           />
         )}
 
-        {/* Live Audio Volume Visualizer when Mic is ON */}
+        {/* Live Audio Volume Visualizer & Mic Device Selector when Mic is ON */}
         {isMicrophoneEnabled && (
-          <div className="absolute top-4 left-4 z-40 px-3 py-1.5 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/10 text-emerald-300 text-xs font-medium flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="shrink-0">Micro đang bật</span>
-            <div className="flex items-center gap-0.5 h-3 w-8">
-              <div
-                className="bg-emerald-400 w-1.5 rounded-full transition-all duration-75"
-                style={{ height: `${Math.min(100, Math.max(20, (micVolume || 0) * 250))}%` }}
-              />
-              <div
-                className="bg-emerald-400 w-1.5 rounded-full transition-all duration-75"
-                style={{ height: `${Math.min(100, Math.max(20, (micVolume || 0) * 350))}%` }}
-              />
-              <div
-                className="bg-emerald-400 w-1.5 rounded-full transition-all duration-75"
-                style={{ height: `${Math.min(100, Math.max(20, (micVolume || 0) * 180))}%` }}
-              />
-            </div>
+          <div className="absolute top-4 left-4 z-40">
+            <button
+              type="button"
+              onClick={() => setShowMicDropdown((prev) => !prev)}
+              title={
+                activeMicLabel
+                  ? `Micro đang dùng: ${activeMicLabel} (Nhấp để đổi thiết bị thu âm)`
+                  : 'Nhấp để chọn thiết bị Micro thu âm'
+              }
+              className="w-56 px-3 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-900 backdrop-blur-md border border-white/15 text-emerald-300 text-xs font-medium flex items-center justify-between gap-2 cursor-pointer shadow-lg transition-all"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                <span className="truncate">
+                  {activeMicLabel ? activeMicLabel : 'Micro đang bật'}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-0.5 h-3 w-6">
+                  <div
+                    className="bg-emerald-400 w-1.5 rounded-full transition-all duration-75"
+                    style={{ height: `${Math.min(100, Math.max(20, (micVolume || 0) * 250))}%` }}
+                  />
+                  <div
+                    className="bg-emerald-400 w-1.5 rounded-full transition-all duration-75"
+                    style={{ height: `${Math.min(100, Math.max(20, (micVolume || 0) * 350))}%` }}
+                  />
+                  <div
+                    className="bg-emerald-400 w-1.5 rounded-full transition-all duration-75"
+                    style={{ height: `${Math.min(100, Math.max(20, (micVolume || 0) * 180))}%` }}
+                  />
+                </div>
+                <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+              </div>
+            </button>
+
+            {showMicDropdown && audioDevices.length > 0 && (
+              <div className="mt-2 w-72 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-white/15 shadow-2xl p-2.5 text-white space-y-1.5 z-50">
+                <div className="px-2 py-1 text-[11px] font-bold text-slate-300 border-b border-white/10">
+                  Chọn thiết bị Micro thu âm
+                </div>
+                <div className="max-h-48 overflow-y-auto space-y-1">
+                  {audioDevices.map((dev, idx) => {
+                    const label = dev.label || `Microphone ${idx + 1}`;
+                    const isSelected =
+                      (activeMicId && dev.deviceId === activeMicId) ||
+                      (activeMicLabel && dev.label === activeMicLabel);
+                    return (
+                      <button
+                        key={dev.deviceId || idx}
+                        type="button"
+                        onClick={() => handleSelectMicDevice(dev.deviceId, label)}
+                        title={label}
+                        className={`w-full px-2.5 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold'
+                            : 'text-slate-200 hover:bg-white/10'
+                        }`}
+                      >
+                        <span className="truncate">{label}</span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1579,29 +1761,6 @@ export function MeetingRoomClient() {
     setAlertSuccessMsg(null);
   };
 
-  // WebSocket meeting events for realtime updates
-  useMeetingEvents({
-    meetingId,
-    enabled: Boolean(meetingId),
-    onTaskRealtimeDetected: handleTaskRealtimeDetected,
-    onTasksPreview: (data) => {
-      const tasks = data?.tasks;
-      if (Array.isArray(tasks) && tasks.length > 0) {
-        setActionItems((prev) => {
-          const map = new Map(prev.map((it) => [it.id, it]));
-          tasks.forEach((t) => {
-            if (t.id) map.set(t.id, { ...map.get(t.id), ...t });
-          });
-          return Array.from(map.values());
-        });
-      }
-    },
-    onMeetingEnded: () => {
-      setMeetingEndedNotice(true);
-      setTimeout(() => handleExitMeeting(), 2500);
-    },
-  });
-
   const handleStartEdit = (item: any) => {
     setEditingTaskId(item.id);
     let defaultDeadline = '';
@@ -1924,12 +2083,16 @@ export function MeetingRoomClient() {
           record.participant_identity &&
           prev.participant_identity === record.participant_identity
         ) {
+          const isSameUtterance =
+            prev.original_text?.trim().toLowerCase() === record.original_text?.trim().toLowerCase();
           return {
             ...prev,
             ...record,
             speaker: speakerName,
-            translated_text: record.translated_text || prev.translated_text,
-            to_language: record.to_language || prev.to_language,
+            translated_text:
+              record.translated_text ?? (isSameUtterance ? prev.translated_text : undefined),
+            to_language:
+              record.to_language ?? (isSameUtterance ? prev.to_language : undefined),
           };
         }
         return {
@@ -1957,6 +2120,176 @@ export function MeetingRoomClient() {
     };
   }, []);
 
+  const upsertIncomingRecord = useCallback((r: RecordEntry) => {
+    setRecordsHistory((prev) => {
+      const newArr = [...prev];
+      if (r.translated_text) {
+        for (let i = newArr.length - 1; i >= 0; i--) {
+          if (
+            newArr[i].participant_identity === r.participant_identity &&
+            (newArr[i].original_text.trim().toLowerCase() ===
+              r.original_text.trim().toLowerCase() ||
+              !newArr[i].translated_text)
+          ) {
+            newArr[i] = {
+              ...newArr[i],
+              participant_name: r.participant_name || newArr[i].participant_name,
+              language: r.language || newArr[i].language,
+              translated_text: r.translated_text,
+              to_language: r.to_language || newArr[i].to_language,
+            };
+            return newArr;
+          }
+        }
+      }
+
+      let found = false;
+      for (let i = newArr.length - 1; i >= 0; i--) {
+        if (
+          newArr[i].participant_identity === r.participant_identity &&
+          (!newArr[i].is_final ||
+            newArr[i].original_text.trim().toLowerCase() === r.original_text.trim().toLowerCase())
+        ) {
+          newArr[i] = {
+            ...newArr[i],
+            participant_name: r.participant_name || newArr[i].participant_name,
+            original_text: r.original_text,
+            language: r.language || newArr[i].language,
+            translated_text: r.translated_text || newArr[i].translated_text,
+            to_language: r.to_language || newArr[i].to_language,
+            is_final: r.is_final,
+          };
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        newArr.push(r);
+      }
+      return newArr;
+    });
+  }, []);
+
+  // WebSocket meeting events for realtime updates (including agent live_subtitle fallback channel)
+  useMeetingEvents({
+    meetingId,
+    enabled: Boolean(meetingId),
+    onTaskRealtimeDetected: handleTaskRealtimeDetected,
+    onTasksPreview: (data) => {
+      const tasks = data?.tasks;
+      if (Array.isArray(tasks) && tasks.length > 0) {
+        setActionItems((prev) => {
+          const map = new Map(prev.map((it) => [it.id, it]));
+          tasks.forEach((t) => {
+            if (t.id) map.set(t.id, { ...map.get(t.id), ...t });
+          });
+          return Array.from(map.values());
+        });
+      }
+    },
+    onLiveSubtitle: (data) => {
+      if (!data) return;
+      const timeStr = new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      const pIdentity = String(data.participant_identity || '');
+      const pName = data.participant_name ? String(data.participant_name) : undefined;
+      const origText = String(data.original_text || '').trim();
+      if (!origText) return;
+
+      if (data.type === 'original_transcript') {
+        const lang = String(data.language || 'vi');
+        const toLang = String(data.to_language || (lang === 'en' ? 'vi' : 'en'));
+        const isFinal = Boolean(data.is_final);
+        const entry: RecordEntry = {
+          timestamp: timeStr,
+          participant_identity: pIdentity,
+          participant_name: pName,
+          original_text: origText,
+          language: lang,
+          to_language: toLang,
+          is_final: isFinal,
+        };
+        handleLiveSubtitleUpdate({
+          ...entry,
+          text: origText,
+          to_language: toLang.toUpperCase(),
+        });
+        upsertIncomingRecord(entry);
+      } else if (data.type === 'translation_record' || data.type === 'translation') {
+        const fromLang = String(data.from_language || 'vi');
+        const toLang = String(data.to_language || (fromLang === 'en' ? 'vi' : 'en'));
+        const transText = data.translated_text ? String(data.translated_text) : undefined;
+        const entry: RecordEntry = {
+          timestamp: timeStr,
+          participant_identity: pIdentity,
+          participant_name: pName,
+          original_text: origText,
+          translated_text: transText,
+          language: fromLang,
+          to_language: toLang,
+          is_final: true,
+        };
+        handleLiveSubtitleUpdate({
+          ...entry,
+          text: origText,
+          to_language: toLang.toUpperCase(),
+        });
+        upsertIncomingRecord(entry);
+      }
+    },
+    onMeetingEnded: () => {
+      setMeetingEndedNotice(true);
+      setTimeout(() => handleExitMeeting(), 2500);
+    },
+  });
+
+  // Cache for auto-backfilling bilingual translations on historical DB transcripts
+  const [dbTranslations, setDbTranslations] = useState<
+    Record<string, { translated_text: string; from_lang: string; to_lang: string }>
+  >({});
+  const pendingDbTransRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!dbTranscripts || dbTranscripts.length === 0) return;
+    dbTranscripts.forEach((dt) => {
+      const text = (dt.content || '').trim();
+      if (!text) return;
+      const key = text.toLowerCase();
+      if (pendingDbTransRef.current.has(key)) return;
+      pendingDbTransRef.current.add(key);
+
+      // Heuristic: if text has Vietnamese diacritics, translate vi->en; otherwise let backend auto-fallback
+      const hasViDiacritics = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(
+        text
+      );
+      const hintFrom = hasViDiacritics ? 'vi' : 'en';
+      const hintTo = hasViDiacritics ? 'en' : 'vi';
+
+      meetingsApi
+        .translate(text, hintFrom, hintTo)
+        .then((res) => {
+          if (
+            res &&
+            res.translated_text &&
+            res.translated_text.trim().toLowerCase() !== key
+          ) {
+            setDbTranslations((prev) => ({
+              ...prev,
+              [key]: {
+                translated_text: res.translated_text,
+                from_lang: (res.from_lang || hintFrom).toUpperCase(),
+                to_lang: (res.to_lang || hintTo).toUpperCase(),
+              },
+            }));
+          }
+        })
+        .catch(() => {});
+    });
+  }, [dbTranscripts]);
+
   const displayedRecords = useMemo(() => {
     const merged: Array<{
       id: string;
@@ -1973,21 +2306,31 @@ export function MeetingRoomClient() {
     dbTranscripts.forEach((dt, idx) => {
       const dtText = (dt.content || '').trim();
       if (!dtText) return;
+      const dtKey = dtText.toLowerCase();
 
       // Skip duplicate if previous record has identical content
       if (merged.length > 0) {
         const last = merged[merged.length - 1];
-        if (last.text.trim().toLowerCase() === dtText.toLowerCase()) {
+        if (last.text.trim().toLowerCase() === dtKey) {
           return;
         }
       }
+
+      const cachedTrans = dbTranslations[dtKey];
+      const hasViDiacritics = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(
+        dtText
+      );
+      const defaultLang = cachedTrans?.from_lang || (hasViDiacritics ? 'VI' : 'EN');
+      const defaultToLang = cachedTrans?.to_lang || (defaultLang === 'EN' ? 'VI' : 'EN');
 
       merged.push({
         id: `db-${dt.id || idx}`,
         timestamp: dt.start_time || '',
         speaker: dt.speaker_name || getSpeakerDisplayName((dt as any).user_id),
         text: dtText,
-        language: 'VI',
+        translated_text: cachedTrans?.translated_text,
+        language: defaultLang,
+        to_language: defaultToLang,
         is_final: true,
       });
     });
@@ -1996,29 +2339,35 @@ export function MeetingRoomClient() {
     recordsHistory.forEach((rh, idx) => {
       const rhText = rh.original_text.trim();
       if (!rhText) return;
+      const rhLower = rhText.toLowerCase();
 
       const speakerName = getSpeakerDisplayName(rh.participant_identity, rh.participant_name);
+      const langUpper = (rh.language || 'vi').toUpperCase();
+      const toLangUpper = (
+        rh.to_language || (langUpper === 'EN' ? 'vi' : 'en')
+      ).toUpperCase();
+      const cachedTrans = dbTranslations[rhLower];
 
-      // Check if this record already exists in merged (from DB transcripts or earlier entries)
-      const existingIdx = merged.findIndex((m) => {
-        const mText = m.text.trim().toLowerCase();
-        const rhLower = rhText.toLowerCase();
-        return (
-          mText === rhLower ||
-          (mText.length > 6 &&
-            rhLower.length > 6 &&
-            (mText.includes(rhLower) || rhLower.includes(mText)))
-        );
-      });
+      // Search backwards so we match the most recent utterance with identical text
+      let existingIdx = -1;
+      for (let i = merged.length - 1; i >= 0; i--) {
+        const mText = merged[i].text.trim().toLowerCase();
+        if (mText === rhLower || (!merged[i].is_final && (mText.includes(rhLower) || rhLower.includes(mText)))) {
+          existingIdx = i;
+          break;
+        }
+      }
 
       if (existingIdx !== -1) {
-        // Update the existing record with translation, correct speaker name, and language
         merged[existingIdx] = {
           ...merged[existingIdx],
           speaker: speakerName || merged[existingIdx].speaker,
-          translated_text: rh.translated_text || merged[existingIdx].translated_text,
-          language: (rh.language || 'vi').toUpperCase(),
-          to_language: (rh.to_language || 'en').toUpperCase(),
+          translated_text:
+            rh.translated_text ||
+            merged[existingIdx].translated_text ||
+            cachedTrans?.translated_text,
+          language: langUpper,
+          to_language: toLangUpper,
           is_final: rh.is_final,
         };
       } else {
@@ -2027,16 +2376,16 @@ export function MeetingRoomClient() {
           timestamp: rh.timestamp,
           speaker: speakerName,
           text: rh.original_text,
-          translated_text: rh.translated_text,
-          language: (rh.language || 'vi').toUpperCase(),
-          to_language: (rh.to_language || 'en').toUpperCase(),
+          translated_text: rh.translated_text || cachedTrans?.translated_text,
+          language: langUpper,
+          to_language: toLangUpper,
           is_final: rh.is_final,
         });
       }
     });
 
     return merged;
-  }, [dbTranscripts, recordsHistory, getSpeakerDisplayName]);
+  }, [dbTranscripts, recordsHistory, dbTranslations, getSpeakerDisplayName]);
 
   // Auto-scroll Records view when new records arrive
   useEffect(() => {
@@ -2424,88 +2773,14 @@ export function MeetingRoomClient() {
               <RecordsListener
                 onLiveSubtitleUpdate={handleLiveSubtitleUpdate}
                 onRealtimeTaskDetected={handleTaskRealtimeDetected}
-                onNewRecord={(r) => {
-                  setRecordsHistory((prev) => {
-                    const newArr = [...prev];
-                    // If this is a translation, merge into existing record
-                    if (r.translated_text) {
-                      for (let i = newArr.length - 1; i >= 0; i--) {
-                        if (
-                          newArr[i].participant_identity === r.participant_identity &&
-                          (newArr[i].original_text.trim().toLowerCase() ===
-                            r.original_text.trim().toLowerCase() ||
-                            !newArr[i].translated_text)
-                        ) {
-                          newArr[i] = {
-                            ...newArr[i],
-                            participant_name: r.participant_name || newArr[i].participant_name,
-                            translated_text: r.translated_text,
-                            to_language: r.to_language,
-                          };
-                          return newArr;
-                        }
-                      }
-                    }
-
-                    let found = false;
-                    // Try to find an existing interim or identical record from this participant
-                    for (let i = newArr.length - 1; i >= 0; i--) {
-                      if (
-                        newArr[i].participant_identity === r.participant_identity &&
-                        (!newArr[i].is_final ||
-                          newArr[i].original_text.trim().toLowerCase() ===
-                            r.original_text.trim().toLowerCase())
-                      ) {
-                        newArr[i] = {
-                          ...newArr[i],
-                          participant_name: r.participant_name || newArr[i].participant_name,
-                          original_text: r.original_text,
-                          translated_text: r.translated_text || newArr[i].translated_text,
-                          is_final: r.is_final,
-                        };
-                        found = true;
-                        break;
-                      }
-                    }
-                    if (!found) {
-                      newArr.push(r);
-                    }
-                    return newArr;
-                  });
-                }}
+                onTranscriptFinalized={handleTranscriptFinalized}
+                onNewRecord={upsertIncomingRecord}
               />
               <WebSpeechPublisher
                 participantName={participantName}
                 selectedLanguage={selectedLanguage}
                 onLocalSubtitleUpdate={handleLiveSubtitleUpdate}
-                onLocalRecord={(r) => {
-                  setRecordsHistory((prev) => {
-                    const newArr = [...prev];
-                    let found = false;
-                    for (let i = newArr.length - 1; i >= 0; i--) {
-                      if (
-                        newArr[i].participant_identity === r.participant_identity &&
-                        (!newArr[i].is_final ||
-                          newArr[i].original_text.trim().toLowerCase() ===
-                            r.original_text.trim().toLowerCase())
-                      ) {
-                        newArr[i] = {
-                          ...newArr[i],
-                          original_text: r.original_text,
-                          translated_text: r.translated_text || newArr[i].translated_text,
-                          to_language: r.to_language || newArr[i].to_language,
-                          is_final: r.is_final,
-                        };
-                        found = true;
-                        break;
-                      }
-                    }
-                    if (!found) {
-                      newArr.push(r);
-                    }
-                    return newArr;
-                  });
-                }}
+                onLocalRecord={upsertIncomingRecord}
                 onTranscriptFinalized={handleTranscriptFinalized}
               />
               <div className="flex-1 relative w-full h-full min-h-0 min-w-0">
@@ -2749,14 +3024,36 @@ export function MeetingRoomClient() {
                   }`}
                 >
                   {/* Subheader bar */}
-                  <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0 text-[11px] text-slate-500">
-                    <span className="flex items-center gap-1.5 font-medium text-slate-700">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      Nhận diện giọng nói STT & Dịch song ngữ
+                  <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0 text-[11px] text-slate-500">
+                    <span className="flex items-center gap-1.5 font-medium text-slate-700 truncate">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                      <span className="truncate">STT & Dịch song ngữ</span>
                     </span>
-                    <span className="text-slate-400 font-mono text-[10px]">
-                      {displayedRecords.length} đoạn
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextLang = selectedLanguage === 'vi' ? 'en' : 'vi';
+                          useTranslationStore.getState().setSourceLang(nextLang);
+                          useTranslationStore.getState().setEnabled(true);
+                          setSelectedLanguage(nextLang);
+                        }}
+                        title={
+                          selectedLanguage === 'vi'
+                            ? 'Đang nhận diện Tiếng Việt (Dịch ➔ Anh) — Nhấp để đổi sang Tiếng Anh (Dịch ➔ Việt)'
+                            : 'Đang nhận diện Tiếng Anh (Dịch ➔ Việt) — Nhấp để đổi sang Tiếng Việt (Dịch ➔ Anh)'
+                        }
+                        className="w-24 h-6 px-2 shrink-0 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[10px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer select-none"
+                      >
+                        <span className="shrink-0">{selectedLanguage === 'vi' ? '🇻🇳' : '🇬🇧'}</span>
+                        <span className="truncate">
+                          {selectedLanguage === 'vi' ? 'VI ➔ EN' : 'EN ➔ VI'}
+                        </span>
+                      </button>
+                      <span className="text-slate-400 font-mono text-[10px] shrink-0">
+                        {displayedRecords.length} đoạn
+                      </span>
+                    </div>
                   </div>
 
                   {/* Scrollable Records Feed */}
