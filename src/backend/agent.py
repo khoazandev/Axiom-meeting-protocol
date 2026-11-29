@@ -174,6 +174,23 @@ async def entrypoint(ctx: JobContext):
     
     # Connect immediately to prevent LiveKit 10s watchdog timeout
     await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
+
+    existing_agents = [
+        p.identity
+        for p in ctx.room.remote_participants.values()
+        if (
+            p.identity.startswith("agent-")
+            or "agent" in p.identity.lower()
+            or getattr(p, "kind", None) == rtc.ParticipantKind.PARTICIPANT_KIND_AGENT
+        )
+    ]
+    if existing_agents:
+        logger.warning(
+            f"Duplicate agent detected in {ctx.room.name} (existing: {existing_agents}); this job will exit."
+        )
+        ctx.shutdown(reason="duplicate agent")
+        return
+
     state = AgentState(ctx)
 
     models_ready = asyncio.Event()

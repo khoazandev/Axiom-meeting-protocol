@@ -970,28 +970,33 @@ def get_meeting_token(
                     http_url = settings.livekit_url.replace("ws://", "http://").replace("wss://", "https://")
                     lk = livekit_api.LiveKitAPI(http_url, settings.livekit_api_key, settings.livekit_api_secret)
                     room_name = f"meeting-{meeting_id}"
+                    await asyncio.sleep(20)
                     try:
-                        participants = await lk.room.list_participants(livekit_api.ListParticipantsRequest(room=room_name))
+                        participants = await lk.room.list_participants(
+                            livekit_api.ListParticipantsRequest(room=room_name)
+                        )
+                        p_list = getattr(participants, "participants", []) or []
                         has_agent = any(
                             p.identity.startswith("agent-")
                             or "agent" in p.identity.lower()
                             or getattr(p, "kind", None) == livekit_api.ParticipantKind.PARTICIPANT_KIND_AGENT
-                            for p in participants.participants
+                            for p in p_list
                         )
-                    except Exception:
-                        has_agent = False
+                        has_human = any(
+                            not (
+                                p.identity.startswith("agent-")
+                                or "agent" in p.identity.lower()
+                                or getattr(p, "kind", None) == livekit_api.ParticipantKind.PARTICIPANT_KIND_AGENT
+                            )
+                            for p in p_list
+                        )
+                    except Exception as list_err:
+                        logger.debug("Skipping dispatch for %s (room not ready): %s", room_name, list_err)
+                        has_agent = True
+                        has_human = False
 
-                    if not has_agent:
-                        try:
-                            dispatches = await lk.agent_dispatch.list_dispatch(room_name)
-                            for d in dispatches:
-                                try:
-                                    await lk.agent_dispatch.delete_dispatch(d.id, room_name)
-                                except Exception:
-                                    pass
-                        except Exception:
-                            pass
-
+                    if has_human and not has_agent:
+                        logger.info("Agent missing after grace period, creating dispatch for %s", room_name)
                         req = livekit_api.CreateAgentDispatchRequest(room=room_name, agent_name="")
                         await lk.agent_dispatch.create_dispatch(req)
                     await lk.aclose()
@@ -1075,7 +1080,7 @@ async def rag_query(
                 "title": t.title,
                 "assignee": t.assignee_name or "Chưa phân công",
                 "deadline": t.deadline.strftime("%d/%m/%Y") if t.deadline else "Theo tiến độ",
-                "status": t.status or "TODO"
+                "status": (t.status.value if hasattr(t.status, "value") else str(t.status)) if t.status else "TODO",
             }
             for t in db_tasks
         ]

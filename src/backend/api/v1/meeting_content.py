@@ -196,91 +196,21 @@ async def _broadcast_to_livekit(meeting_id: str, participant_identity: str, text
     except Exception as e:
         logger.error(f"Failed to broadcast mock transcript to LiveKit: {e}")
 
-@router.post(
-    "/transcripts", response_model=TranscriptSegmentResponse, status_code=status.HTTP_201_CREATED
-)
-def add_transcript_segment(
-    meeting_id: str,
-    payload: TranscriptSegmentCreate,
+def _schedule_realtime_task_extraction(
+    db: Session,
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db),
-    current_user: User | None = Depends(deps.get_optional_current_user),
-):
-    meeting = _get_meeting_or_404(db, meeting_id)
-    is_interview = str(getattr(meeting, "meeting_type", "") or "").upper() in ("INTERVIEW", "RECRUITMENT_INTERVIEW")
-
-    if current_user is None:
-        if not is_interview:
-            raise AuthenticationException("Could not validate credentials")
-        from src.backend import models
-        interview_session = (
-            db.query(models.InterviewSession)
-            .filter(models.InterviewSession.meeting_id == meeting.id)
-            .first()
-        )
-        cand_user = None
-        if interview_session and interview_session.application and interview_session.application.candidate:
-            cand_email = interview_session.application.candidate.email
-            cand_user = db.query(models.User).filter(func.lower(models.User.email) == func.lower(cand_email)).first()
-        speaker_id = cand_user.id if cand_user else None
-        speaker_name = cand_user.full_name if cand_user else "Ứng viên"
-    else:
-        _require_meeting_member(db, meeting_id, current_user.id)
-        speaker_id = current_user.id
-        speaker_name = current_user.full_name or current_user.email or "Thành viên"
-
-    from src.backend.models import Topic, TopicStatusEnum
-    current_topic = db.query(Topic).filter(
-        Topic.meeting_id == meeting_id, 
-        Topic.status == TopicStatusEnum.IN_PROGRESS
-    ).first()
-
-    clean_content = payload.content.strip()
-    if not clean_content:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=400, detail="Empty transcript")
-
-    # Deduplication guard: return existing segment if exact same transcript from same speaker within 3s
-    recent_dup = (
-        db.query(TranscriptSegment)
-        .filter(
-            TranscriptSegment.meeting_id == meeting_id,
-            TranscriptSegment.speaker_id == speaker_id,
-            TranscriptSegment.content == clean_content,
-        )
-        .order_by(TranscriptSegment.created_at.desc())
-        .first()
-    )
-    if recent_dup and recent_dup.created_at:
-        c_time = recent_dup.created_at
-        if c_time.tzinfo is None:
-            c_time = c_time.replace(tzinfo=datetime.timezone.utc)
-        diff = abs((datetime.datetime.now(datetime.timezone.utc) - c_time).total_seconds())
-        if diff < 3.0:
-            logger.info("Ignored duplicate transcript segment within %.2fs: %s", diff, clean_content)
-            res = TranscriptSegmentResponse.model_validate(recent_dup)
-            res.speaker_name = speaker_name
-            return res
-
-    seg = TranscriptSegment(
-        meeting_id=meeting_id,
-        topic_id=current_topic.id if current_topic else None,
-        speaker_id=speaker_id,
-        content=clean_content,
-        start_time=payload.start_time,
-        end_time=payload.end_time,
-        sequence=payload.sequence,
-        confidence=payload.confidence,
-    )
-    db.add(seg)
-    db.commit()
-    db.refresh(seg)
-
+    meeting_id: str,
+    seg: TranscriptSegment,
+    content: str,
+    speaker_name: str,
+    topic_id: str | None,
+) -> list[dict]:
+    """Run fast heuristic realtime task extraction and schedule micro-batch LLM extraction."""
     fast_detected_tasks = []
 
     # ── Instant Realtime Fast-Path Task Extraction (< 15ms) ──
     has_action_kw = any(
-        kw in payload.content.lower()
+        kw in content.lower()
         for kw in [
             "hãy", "cần", "phải", "nhớ", "sẽ", "báo cáo", "kế hoạch", "hoàn thành",
             "deadline", "chốt", "giao", "làm", "viết", "chuẩn bị", "kiểm tra",
@@ -297,7 +227,7 @@ def add_transcript_segment(
             from src.backend.services.meeting_events import meeting_events_manager
 
             fast_items = task_extractor_service._heuristic_rule_extraction(
-                f"[{speaker_name}]: {payload.content}",
+                f"[{speaker_name}]: {content}",
                 host_manager_names=None,
             )
             if fast_items:
@@ -307,7 +237,7 @@ def add_transcript_segment(
                     fast_items,
                     source=FollowUpTaskSourceEnum.AI_REALTIME,
                     segment_ids=[seg.id],
-                    topic_id=current_topic.id if current_topic else None,
+                    topic_id=topic_id,
                 )
                 if synced_fast:
                     for t in synced_fast:
@@ -324,7 +254,7 @@ def add_transcript_segment(
                             "assignee_name": a_name,
                             "deadline": t.deadline.isoformat() if t.deadline else None,
                             "source": t.source.value if t.source else "AI_REALTIME",
-                            "evidence_quote": payload.content,
+                            "evidence_quote": content,
                             "speaker_name": speaker_name,
                             "transcript_segment_id": t.transcript_segment_id,
                         }
@@ -344,7 +274,10 @@ def add_transcript_segment(
 
                     async def broadcast_livekit_fast_task(tasks_list):
                         try:
+                            import json
                             from livekit.api import LiveKitAPI, SendDataRequest, DataPacket
+                            from src.backend.core.config import get_settings
+                            settings = get_settings()
                             url = settings.livekit_url
                             if url.startswith("ws://"):
                                 url = url.replace("ws://", "http://")
@@ -471,6 +404,99 @@ def add_transcript_segment(
                     _log.debug("Could not broadcast extraction done event")
 
         background_tasks.add_task(run_extraction)
+
+    return fast_detected_tasks
+
+
+@router.post(
+    "/transcripts", response_model=TranscriptSegmentResponse, status_code=status.HTTP_201_CREATED
+)
+def add_transcript_segment(
+    meeting_id: str,
+    payload: TranscriptSegmentCreate,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(deps.get_optional_current_user),
+):
+    meeting = _get_meeting_or_404(db, meeting_id)
+    is_interview = str(getattr(meeting, "meeting_type", "") or "").upper() in ("INTERVIEW", "RECRUITMENT_INTERVIEW")
+
+    if current_user is None:
+        if not is_interview:
+            raise AuthenticationException("Could not validate credentials")
+        from src.backend import models
+        interview_session = (
+            db.query(models.InterviewSession)
+            .filter(models.InterviewSession.meeting_id == meeting.id)
+            .first()
+        )
+        cand_user = None
+        if interview_session and interview_session.application and interview_session.application.candidate:
+            cand_email = interview_session.application.candidate.email
+            cand_user = db.query(models.User).filter(func.lower(models.User.email) == func.lower(cand_email)).first()
+        speaker_id = cand_user.id if cand_user else None
+        speaker_name = cand_user.full_name if cand_user else "Ứng viên"
+    else:
+        _require_meeting_member(db, meeting_id, current_user.id)
+        speaker_id = current_user.id
+        speaker_name = current_user.full_name or current_user.email or "Thành viên"
+
+    from src.backend.models import Topic, TopicStatusEnum
+    current_topic = db.query(Topic).filter(
+        Topic.meeting_id == meeting_id, 
+        Topic.status == TopicStatusEnum.IN_PROGRESS
+    ).first()
+
+    clean_content = payload.content.strip()
+    if not clean_content:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail="Empty transcript")
+
+    # Deduplication guard: return existing segment if exact same transcript from same speaker within 3s
+    recent_dup = (
+        db.query(TranscriptSegment)
+        .filter(
+            TranscriptSegment.meeting_id == meeting_id,
+            TranscriptSegment.speaker_id == speaker_id,
+            TranscriptSegment.content == clean_content,
+        )
+        .order_by(TranscriptSegment.created_at.desc())
+        .first()
+    )
+    if recent_dup and recent_dup.created_at:
+        c_time = recent_dup.created_at
+        if c_time.tzinfo is None:
+            c_time = c_time.replace(tzinfo=datetime.timezone.utc)
+        diff = abs((datetime.datetime.now(datetime.timezone.utc) - c_time).total_seconds())
+        if diff < 3.0:
+            logger.info("Ignored duplicate transcript segment within %.2fs: %s", diff, clean_content)
+            res = TranscriptSegmentResponse.model_validate(recent_dup)
+            res.speaker_name = speaker_name
+            return res
+
+    seg = TranscriptSegment(
+        meeting_id=meeting_id,
+        topic_id=current_topic.id if current_topic else None,
+        speaker_id=speaker_id,
+        content=clean_content,
+        start_time=payload.start_time,
+        end_time=payload.end_time,
+        sequence=payload.sequence,
+        confidence=payload.confidence,
+    )
+    db.add(seg)
+    db.commit()
+    db.refresh(seg)
+
+    fast_detected_tasks = _schedule_realtime_task_extraction(
+        db,
+        background_tasks,
+        meeting_id,
+        seg,
+        payload.content,
+        speaker_name,
+        current_topic.id if current_topic else None,
+    )
     # Note: Client already streams live subtitles directly via WebRTC data channel.
     # We do NOT re-broadcast to LiveKit here to prevent infinite transcript echo loops.
 
@@ -486,6 +512,7 @@ def add_transcript_segment(
 async def relay_agent_subtitle(
     meeting_id: str,
     payload: dict,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
     """
@@ -534,6 +561,15 @@ async def relay_agent_subtitle(
                     is_dup = True
 
             if not is_dup:
+                current_topic = (
+                    db.query(Topic)
+                    .filter(
+                        Topic.meeting_id == meeting_id,
+                        Topic.status == TopicStatusEnum.IN_PROGRESS,
+                    )
+                    .first()
+                )
+                topic_id = current_topic.id if current_topic else None
                 max_seq = (
                     db.query(func.max(TranscriptSegment.sequence))
                     .filter(TranscriptSegment.meeting_id == meeting_id)
@@ -543,6 +579,7 @@ async def relay_agent_subtitle(
                 now_str = datetime.datetime.now().strftime("%H:%M:%S")
                 seg = TranscriptSegment(
                     meeting_id=meeting_id,
+                    topic_id=topic_id,
                     speaker_id=speaker_id,
                     content=clean_content,
                     start_time=now_str,
@@ -551,6 +588,25 @@ async def relay_agent_subtitle(
                 )
                 db.add(seg)
                 db.commit()
+                db.refresh(seg)
+
+                speaker_name = (
+                    speaker_user.full_name
+                    if speaker_user and speaker_user.full_name
+                    else None
+                ) or str(payload.get("participant_name") or "") or "Thành viên"
+                try:
+                    _schedule_realtime_task_extraction(
+                        db,
+                        background_tasks,
+                        meeting_id,
+                        seg,
+                        clean_content,
+                        speaker_name,
+                        topic_id,
+                    )
+                except Exception as exc:
+                    logger.warning("Realtime task extraction for agent subtitle failed: %s", exc)
 
     return {"status": "ok"}
 

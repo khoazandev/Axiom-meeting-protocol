@@ -61,6 +61,17 @@ export function InviteMembersModal({ meetingId, isOpen, onClose }: InviteMembers
     };
   }, [isOpen, meetingId]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   // Debounced search
   useEffect(() => {
     const query = searchQuery.trim();
@@ -226,50 +237,65 @@ export function InviteMembersModal({ meetingId, isOpen, onClose }: InviteMembers
                 Chưa có thành viên nào
               </p>
             ) : (
-              members.map((member) => (
-                <div
-                  key={member.id}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-muted/60 group border border-transparent hover:border-border transition-colors"
-                >
-                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold shrink-0 shadow-sm">
-                    {member.role === 'HOST' ? '👑' : '👤'}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-foreground font-medium truncate">
-                      {member.user_id.slice(0, 8)}...
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                          member.role === 'HOST'
-                            ? 'bg-warning/20 text-warning-foreground'
-                            : 'bg-primary/10 text-primary'
-                        }`}
-                      >
-                        {member.role}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
-                        <CheckCircle2 className="w-2.5 h-2.5" />
-                        {member.status}
-                      </span>
+              members.map((member) => {
+                const displayName =
+                  member.user_name || member.user_email || `${member.user_id.slice(0, 8)}...`;
+                return (
+                  <div
+                    key={member.id}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-muted/60 group border border-transparent hover:border-border transition-colors"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold shrink-0 shadow-sm">
+                      {member.role === 'HOST' ? '👑' : '👤'}
                     </div>
-                  </div>
-                  {member.role !== 'HOST' && (
-                    <button
-                      onClick={() => handleRemoveMember(member)}
-                      disabled={removingMemberId === member.id}
-                      className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50"
-                      title="Xóa thành viên"
-                    >
-                      {removingMemberId === member.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-3.5 h-3.5" />
+                    <div className="flex-1 min-w-0">
+                      <p
+                        className="text-sm text-foreground font-medium truncate"
+                        title={displayName}
+                      >
+                        {displayName}
+                      </p>
+                      {member.user_name && member.user_email && (
+                        <p
+                          className="text-xs text-muted-foreground truncate"
+                          title={member.user_email}
+                        >
+                          {member.user_email}
+                        </p>
                       )}
-                    </button>
-                  )}
-                </div>
-              ))
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                            member.role === 'HOST'
+                              ? 'bg-warning/20 text-warning-foreground'
+                              : 'bg-primary/10 text-primary'
+                          }`}
+                        >
+                          {member.role}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                          <CheckCircle2 className="w-2.5 h-2.5" />
+                          {member.status}
+                        </span>
+                      </div>
+                    </div>
+                    {member.role !== 'HOST' && (
+                      <button
+                        onClick={() => handleRemoveMember(member)}
+                        disabled={removingMemberId === member.id}
+                        className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50"
+                        title="Xóa thành viên"
+                      >
+                        {removingMemberId === member.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                );
+              })
             )}
           </div>
         </div>
