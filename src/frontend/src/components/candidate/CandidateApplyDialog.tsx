@@ -748,11 +748,11 @@ export function CandidateApplyDialog({
                   onClick={handleNextStep}
                   disabled={Boolean(
                     activeOpening &&
-                      applications?.some(
-                        (a) =>
-                          a.opening_id === activeOpening.id &&
-                          ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(a.stage)
-                      )
+                    applications?.some(
+                      (a) =>
+                        a.opening_id === activeOpening.id &&
+                        ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(a.stage)
+                    )
                   )}
                   className="shrink-0 w-36 py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer truncate disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t.candidate.continueBtn}
@@ -768,11 +768,11 @@ export function CandidateApplyDialog({
                     !isConfirmed ||
                     Boolean(
                       activeOpening &&
-                        applications?.some(
-                          (a) =>
-                            a.opening_id === activeOpening.id &&
-                            ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(a.stage)
-                        )
+                      applications?.some(
+                        (a) =>
+                          a.opening_id === activeOpening.id &&
+                          ['REJECTED', 'WITHDRAWN', 'CANCELLED', 'EXPIRED'].includes(a.stage)
+                      )
                     )
                   }
                   className="shrink-0 w-48 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed truncate"

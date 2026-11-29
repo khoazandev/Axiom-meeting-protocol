@@ -72,7 +72,7 @@
 | ----------------------- | ---------- | ---------------------------------------------- | ----------------------------------------------- |
 | Whisper Model           | ✅ Loaded  | Docker container                               | `faster-whisper large-v3` on CPU (int8)         |
 | STT WebSocket           | ✅ Tested  | `src/backend/realtime_stt.py`                  | `/ws/realtime-stt` — E2E tested with real audio |
-| CTranslate2 Translation | ✅ Loaded  | `src/backend/ct2_translator.py`                | EN↔VI bidirectional translation engine         |
+| CTranslate2 Translation | ✅ Loaded  | `src/backend/ct2_translator.py`                | EN↔VI bidirectional translation engine          |
 | LiveSubtitle Component  | ✅ Working | `src/frontend/src/components/LiveSubtitle.tsx` | Realtime display of transcripts                 |
 
 ---

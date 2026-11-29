@@ -1809,7 +1809,7 @@ export function RecruitmentTab({
                       const aJson = JSON.parse(latestAttempt.answers_json);
                       hasAiEssayEval = Boolean(
                         aJson._ai_essay_evaluations &&
-                          Object.keys(aJson._ai_essay_evaluations).length > 0
+                        Object.keys(aJson._ai_essay_evaluations).length > 0
                       );
                     }
                   } catch {
@@ -2477,7 +2477,7 @@ export function RecruitmentTab({
 
             const selectedMember = sortedDelegable.find((m) => m.id === quickSelectMemberId);
             const isSelectedGranted = quickSelectMemberId
-              ? hrGrantStates[quickSelectMemberId] ?? false
+              ? (hrGrantStates[quickSelectMemberId] ?? false)
               : false;
 
             return (

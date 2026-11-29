@@ -816,8 +816,7 @@ function LiveKitContent({
         setAudioDevices(inputs);
 
         const mediaTrack = (microphoneTrack?.track as any)?.mediaStreamTrack as
-          | MediaStreamTrack
-          | undefined;
+          MediaStreamTrack | undefined;
         const currentLabel = mediaTrack?.label || '';
         const currentSettingsId = mediaTrack?.getSettings?.()?.deviceId || '';
         if (currentLabel) setActiveMicLabel(currentLabel);

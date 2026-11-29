@@ -18,13 +18,7 @@ import { useAuthStore } from '@/lib/store/useAuthStore';
 import { generateInitialsAvatar } from '@/components/profile/UserProfileModal';
 
 export type ManagerNavKey =
-  | 'meetings'
-  | 'timeline'
-  | 'kanban'
-  | 'calendar'
-  | 'team'
-  | 'archives'
-  | 'recruitment';
+  'meetings' | 'timeline' | 'kanban' | 'calendar' | 'team' | 'archives' | 'recruitment';
 
 export interface ManagerNavSectionItem {
   id: ManagerNavKey;

@@ -130,8 +130,8 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
               (m as any).meeting_type === 'EXECUTIVE' ||
               Boolean(
                 m.title &&
-                  (m.title.toLowerCase().includes('cấp cao') ||
-                    m.title.toLowerCase().includes('ban điều hành'))
+                (m.title.toLowerCase().includes('cấp cao') ||
+                  m.title.toLowerCase().includes('ban điều hành'))
               )
             );
           })

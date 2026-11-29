@@ -190,8 +190,8 @@ function PublicAssessmentContent() {
 
         const isAlreadySubmitted = Boolean(
           (data.status === 'SUBMITTED' && data.submitted_at) ||
-            (data as any).is_submitted ||
-            data.status === 'FAILED'
+          (data as any).is_submitted ||
+          data.status === 'FAILED'
         );
         if (isAlreadySubmitted) {
           setSubmitted(true);

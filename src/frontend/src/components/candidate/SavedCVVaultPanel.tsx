@@ -568,13 +568,13 @@ export function SavedCVVaultPanel({
           const viewingParsed = parseCVData(viewingResume.cv_data_json);
           const isViewingPdf = Boolean(
             viewingResume.template_id === 'pdf' ||
-              viewingResume.template_id === 'pdf-upload' ||
-              viewingResume.template_id?.startsWith('pdf') ||
-              (viewingResume as any).file_type === 'application/pdf' ||
-              Boolean(
-                (viewingParsed as any)?.pdf_data_url ||
-                  (viewingParsed as any)?.source === 'PDF_UPLOAD'
-              )
+            viewingResume.template_id === 'pdf-upload' ||
+            viewingResume.template_id?.startsWith('pdf') ||
+            (viewingResume as any).file_type === 'application/pdf' ||
+            Boolean(
+              (viewingParsed as any)?.pdf_data_url ||
+              (viewingParsed as any)?.source === 'PDF_UPLOAD'
+            )
           );
           const viewingPdfUrl =
             (viewingParsed as any)?.pdf_data_url ||
@@ -582,9 +582,9 @@ export function SavedCVVaultPanel({
             (viewingResume as any).file_url;
           const hasValidViewingPersonalInfo = Boolean(
             !isViewingPdf &&
-              viewingParsed &&
-              viewingParsed.personalInfo &&
-              typeof viewingParsed.personalInfo === 'object'
+            viewingParsed &&
+            viewingParsed.personalInfo &&
+            typeof viewingParsed.personalInfo === 'object'
           );
 
           return (
