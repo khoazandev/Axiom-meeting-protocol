@@ -28,6 +28,34 @@ from src.backend.models import (
 
 logger = logging.getLogger("axiom.task_extractor")
 
+_NON_PERSON_TOKENS = {
+    "we", "i", "you", "they", "he", "she", "it", "to", "the", "a", "an",
+    "please", "let", "lets", "let's", "everyone", "team", "today", "tomorrow",
+    "this", "that", "finish", "assign", "will", "would", "should", "must",
+    "need", "can", "could", "hello", "hi", "so", "and", "then", "also",
+    "now", "ok", "okay", "yes", "no", "mọi", "người", "chúng", "ta", "tôi",
+    "hôm", "nay", "cả",
+}
+_HONORIFIC_RE = re.compile(r"^(?:anh|chị|em|bạn|ông|bà|cô|chú)\s+", re.IGNORECASE)
+
+
+def _is_valid_person_name(name: str | None, require_capital: bool = True) -> bool:
+    """Validate that a captured assignee candidate looks like an actual person name."""
+    if not name:
+        return False
+    cleaned = _HONORIFIC_RE.sub("", name.strip()).strip()
+    if not cleaned:
+        return False
+    tokens = [t.strip(".,;:!?\"'()[]") for t in cleaned.split() if t.strip(".,;:!?\"'()[]")]
+    if not (1 <= len(tokens) <= 4):
+        return False
+    for tok in tokens:
+        if require_capital and not tok[0].isupper():
+            return False
+        if tok.lower() in _NON_PERSON_TOKENS:
+            return False
+    return True
+
 
 # ---------------------------------------------------------------------------
 # Query Pending Tasks
@@ -327,6 +355,7 @@ class TaskExtractorService:
         t = raw.strip()
         t = re.sub(r"^(?:em\s+|anh\s+|chị\s+)?(?:hãy|cần|phải|nhớ|sẽ|lo việc|giúp anh|giúp sếp|vui lòng|please)\s+", "", t, flags=re.IGNORECASE)
         t = re.sub(r"\s+(?:trước|vào|trong|đến|hạn|deadline)?\s*(?:thứ\s+[2-7]|thứ\s+[a-zà-ỹ]+|chủ nhật|ngày mai|hôm nay|chiều nay|sáng mai|tuần sau|tuần tới|ngày\s+\d+|cuối\s+tuần|cuối\s+tháng).*$", "", t, flags=re.IGNORECASE)
+        t = re.sub(r"\s+(?:by|before|on|until|due)\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|next\s+week|end\s+of\s+(?:the\s+)?(?:week|month)).*$", "", t, flags=re.IGNORECASE)
         t = re.sub(r"\s+(?:nhé|nha|ạ|nhé\s+ạ|nhé\s+em|cho\s+anh|cho\s+sếp|đúng\s+hạn\s+ạ|đúng\s+hạn).*$", "", t, flags=re.IGNORECASE)
         t = t.strip(" ,;:.()")
         if t:
@@ -396,15 +425,30 @@ class TaskExtractorService:
             raw_task = None
             is_confirmed = False
 
-            # 1. Vocative directive with action verbs: "Khoa ơi, em viết...", "Alice, check giúp...", "Nam, triển khai..."
-            m_voc = re.search(
-                r"([A-ZÀ-Ỹ][a-zà-ỹ]+(?:\s+[A-ZÀ-Ỹ][a-zà-ỹ]+)*?)\s*(?:,\s*|\s+)(?:ơi|nè|nhé)?\s*[,\s]*(?:em|anh|chị|bạn)?\s*(?:hãy|cần|phải|nhớ|chịu trách nhiệm|lo việc|giúp anh|giúp sếp|vui lòng)?\s*((?:làm|viết|chuẩn bị|tạo|sửa|cập nhật|update|deploy|kiểm tra|check|báo cáo|report|gửi|phụ trách|triển khai|lập|hỗ trợ|cấu hình|setup|hoàn thiện|soạn|review|tổng hợp).+?)(?=[.!?]|$)",
+            # 0. English explicit assignment: "Please assign Long to finish the report by Friday"
+            m_assign = re.search(
+                r"\bassign\s+([A-Za-zÀ-ỹ]+(?:\s+[A-Za-zÀ-ỹ]+)?)\s+to\s+(.+?)(?=[.!?]|$)",
                 content,
                 re.IGNORECASE,
             )
-            if m_voc:
-                target_assignee = m_voc.group(1).strip()
-                raw_task = m_voc.group(2).strip()
+            if m_assign and _is_valid_person_name(m_assign.group(1), require_capital=False):
+                target_assignee = " ".join(
+                    t[:1].upper() + t[1:] for t in m_assign.group(1).strip().split()
+                )
+                raw_task = m_assign.group(2).strip()
+
+            # 1. Vocative directive with action verbs: "Khoa ơi, em viết...", "Alice, check giúp...", "Nam, triển khai..."
+            if not raw_task:
+                m_voc = re.search(
+                    r"([A-ZÀ-Ỹ][a-zà-ỹ]+(?:\s+[A-ZÀ-Ỹ][a-zà-ỹ]+)*?)\s*(?:,\s*|\s+)(?:ơi|nè|nhé)?\s*[,\s]*(?:em|anh|chị|bạn)?\s*(?:hãy|cần|phải|nhớ|chịu trách nhiệm|lo việc|giúp anh|giúp sếp|vui lòng)?\s*((?:làm|viết|chuẩn bị|tạo|sửa|cập nhật|update|deploy|kiểm tra|check|báo cáo|report|gửi|phụ trách|triển khai|lập|hỗ trợ|cấu hình|setup|hoàn thiện|soạn|review|tổng hợp).+?)(?=[.!?]|$)",
+                    content,
+                    re.IGNORECASE,
+                )
+                if m_voc:
+                    cand_assignee = m_voc.group(1).strip()
+                    if _is_valid_person_name(cand_assignee):
+                        target_assignee = cand_assignee
+                        raw_task = m_voc.group(2).strip()
 
             # 1b. Vocative directive: "Alice, em hãy...", "Bob, em hãy...", "Anh Nam cần..."
             if not raw_task:
@@ -414,8 +458,10 @@ class TaskExtractorService:
                     re.IGNORECASE,
                 )
                 if m_voc2:
-                    target_assignee = m_voc2.group(1).strip()
-                    raw_task = m_voc2.group(2).strip()
+                    cand_assignee = m_voc2.group(1).strip()
+                    if _is_valid_person_name(cand_assignee):
+                        target_assignee = cand_assignee
+                        raw_task = m_voc2.group(2).strip()
 
             if target_assignee:
                 target_assignee = re.sub(r"^(?:còn|và|nhờ|giao cho|phần|bên)\s+", "", target_assignee, flags=re.IGNORECASE).strip()

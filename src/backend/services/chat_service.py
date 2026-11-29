@@ -74,6 +74,11 @@ _DECISION_PATTERNS = re.compile(
     re.IGNORECASE | re.UNICODE,
 )
 
+_OVERVIEW_PATTERNS = re.compile(
+    r"(bàn\s*về\s*gì|bàn\s*gì|nói\s*về\s*gì|đang\s*nói\s*gì|thảo\s*luận\s*gì|nội\s*dung\s*(chính|gì)|chủ\s*đề|tóm\s*tắt|tổng\s*quan|diễn\s*biến|discuss|about\s+what|what.*about|summary|summari[sz]e)",
+    re.IGNORECASE | re.UNICODE,
+)
+
 
 def _detect_intent(question: str) -> str:
     """Classify user intent accurately."""
@@ -106,6 +111,8 @@ def _detect_intent(question: str) -> str:
         return "meeting_decisions"
     if _AGENDA_PATTERNS.search(q):
         return "meeting_agenda"
+    if _OVERVIEW_PATTERNS.search(q):
+        return "meeting_overview"
     return "meeting"
 
 
@@ -153,7 +160,7 @@ async def build_rag_answer(
     Generate natural, context-aware answers for the meeting archive chatbot.
     Zero-latency local fallback ensures sub-50ms responses with full conversational intelligence.
     """
-    meeting_info = meeting_info or {}
+    meeting_info = {**(meeting_info or {}), "live_transcript": live_transcript or ""}
     meeting_title = meeting_info.get("title") or "Cuộc họp"
     intent = _detect_intent(question)
 
@@ -231,6 +238,62 @@ async def build_rag_answer(
 
 # ── Intelligent Synthesizer Functions ────────────────────────────────────────
 
+def _build_live_overview(meeting_info: Dict[str, Any]) -> Optional[str]:
+    """Synthesize a clean multi-section live overview when no post-meeting summary exists."""
+    meeting_title = meeting_info.get("title") or "Cuộc họp"
+    agenda = (meeting_info.get("agenda") or meeting_info.get("description") or "").strip()
+    segments = meeting_info.get("transcript_segments") or []
+    live_transcript = (meeting_info.get("live_transcript") or "").strip()
+    tasks = meeting_info.get("tasks") or []
+
+    sections: list[str] = []
+
+    if agenda:
+        agenda_lines = [line.strip() for line in agenda.replace("\r\n", "\n").split("\n") if line.strip()][:5]
+        bullets = []
+        for line in agenda_lines:
+            clean_item = re.sub(r"^[0-9]+[\.\)]\s*", "", line).lstrip("•-* ").strip()
+            if clean_item:
+                bullets.append(f"   • {clean_item}")
+        if bullets:
+            sections.append("1. **Chương trình nghị sự:**\n" + "\n".join(bullets))
+
+    transcript_bullets: list[str] = []
+    if segments:
+        for seg in segments[-6:]:
+            spk = (seg.get("speaker") or "Đại biểu").strip()
+            cnt = (seg.get("content") or "").strip()
+            if cnt:
+                transcript_bullets.append(f"   • **{spk}:** {cnt}")
+    elif live_transcript:
+        raw_lines = [line.strip() for line in live_transcript.replace("\r\n", "\n").split("\n") if line.strip()][-6:]
+        for line in raw_lines:
+            transcript_bullets.append(f"   • {line}")
+    if transcript_bullets:
+        sec_num = len(sections) + 1
+        sections.append(f"{sec_num}. **Nội dung thảo luận gần đây:**\n" + "\n".join(transcript_bullets))
+
+    if tasks:
+        task_bullets: list[str] = []
+        for t in tasks[:5]:
+            title = (t.get("title") or "").strip()
+            assignee = (t.get("assignee") or "Chưa phân công").strip()
+            if title:
+                task_bullets.append(f"   • {title} — {assignee}")
+        if task_bullets:
+            sec_num = len(sections) + 1
+            sections.append(f"{sec_num}. **Nhiệm vụ đã ghi nhận:**\n" + "\n".join(task_bullets))
+
+    if not sections:
+        return None
+
+    return (
+        f"📝 **Diễn biến cuộc họp {meeting_title}:**\n\n"
+        + "\n\n".join(sections)
+        + f"\n\n💡 *Bạn có muốn mình làm rõ thêm chi tiết từng mục thảo luận hoặc kiểm tra danh sách nhiệm vụ không?*"
+    )
+
+
 def _handle_ambiguous_query(question: str, meeting_info: Dict[str, Any]) -> str:
     """Handle vague or underspecified queries with a structured multi-point overview and follow-up options."""
     q_lower = question.lower()
@@ -278,6 +341,11 @@ def _handle_ambiguous_query(question: str, meeting_info: Dict[str, Any]) -> str:
         )
 
     # Ambiguous general summary ("tóm tắt", "nói gì", "kết quả")
+    if not meeting_info.get("summary"):
+        live_overview = _build_live_overview(meeting_info)
+        if live_overview:
+            return live_overview
+
     overview = summary if summary else "Cuộc họp đã tiến hành thảo luận toàn diện các nội dung theo chương trình đề ra."
     if len(overview) > 280:
         overview = overview[:275].rstrip() + "..."
@@ -404,6 +472,13 @@ def _synthesize_meeting_answer(
         )
 
     # ── General Query Matching (Summary & Key Points) ─────────────────────────
+    if (intent == "meeting_overview" and not summary) or (
+        intent in ("meeting", "meeting_overview") and not summary and not key_points
+    ):
+        live_overview = _build_live_overview(meeting_info)
+        if live_overview:
+            return live_overview
+
     matched_points = []
     if summary:
         matched_points.append(f"📝 **Tóm tắt điều hành (Executive Summary):**\n\n{summary}")
