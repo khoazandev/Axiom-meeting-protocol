@@ -8,5 +8,5 @@ RUN npm install
 # Mã nguồn sẽ được mount trực tiếp qua volumes trong docker-compose
 EXPOSE 3000
 
-# Chạy Next.js ở chế độ dev
-CMD ["npm", "run", "dev"]
+# Dọn cache bên trong volume .next mỗi lần khởi động container để tránh lỗi Turbopack 404 do cache lệch
+CMD ["sh", "-c", "rm -rf /app/.next/* && npm run dev"]

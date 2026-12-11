@@ -55,7 +55,13 @@ export interface CandidateApplyDialogProps {
 
 type ApplyStep = 1 | 2 | 3;
 
-export function CandidateApplyDialog({
+export function CandidateApplyDialog(props: CandidateApplyDialogProps) {
+  if (!props.isOpen) return null;
+  const dialogKey = `${props.opening?.id || 'none'}-${props.initialResumeId || ''}-${props.initialPhone || ''}`;
+  return <CandidateApplyDialogContent key={dialogKey} {...props} />;
+}
+
+function CandidateApplyDialogContent({
   isOpen,
   opening,
   savedResumes,
@@ -75,26 +81,20 @@ export function CandidateApplyDialog({
   const { t } = useLanguageStore();
   const [currentStep, setCurrentStep] = useState<ApplyStep>(1);
   const [sourceType, setSourceType] = useState<'vault' | 'pdf' | 'custom'>('vault');
-  const [userSelectedResumeId, setUserSelectedResumeId] = useState<string | null>(null);
+  const [userSelectedResumeId, setUserSelectedResumeId] = useState<string | null>(
+    initialResumeId || null
+  );
   const [cvUrl, setCvUrl] = useState('');
   const [coverLetter, setCoverLetter] = useState('');
-  const [userPhone, setUserPhone] = useState<string | null>(null);
+  const [userPhone, setUserPhone] = useState<string | null>(initialPhone || null);
   const [isConfirmed, setIsConfirmed] = useState(true);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   React.useEffect(() => {
-    if (isOpen) {
-      setCurrentStep(1);
-      setUserSelectedResumeId(initialResumeId || null);
-      setValidationError(null);
-      if (initialPhone) {
-        setUserPhone(initialPhone);
-      }
-      if (onRefreshResumes) {
-        void onRefreshResumes();
-      }
+    if (isOpen && onRefreshResumes) {
+      void onRefreshResumes();
     }
-  }, [isOpen, initialResumeId, initialPhone, onRefreshResumes]);
+  }, [isOpen, onRefreshResumes]);
 
   const activeOpening = opening || (allOpenings && allOpenings.length > 0 ? allOpenings[0] : null);
 

@@ -41,7 +41,7 @@ export function CVAestheticDevTemplate({
     onUpdate({ ...data, summary: val });
   };
 
-  const updateExp = (id: string, field: string, val: any) => {
+  const updateExp = (id: string, field: string, val: string) => {
     if (!onUpdate) return;
     onUpdate({
       ...data,
@@ -126,7 +126,7 @@ export function CVAestheticDevTemplate({
           <section className="mb-5 bg-white p-3.5 rounded-lg border border-slate-200 shadow-xs">
             <div className="text-[11px] font-mono text-cyan-700 font-bold mb-1 flex items-center gap-1.5">
               <Code2 className="w-3.5 h-3.5" />
-              <span>// ABOUT_ME.MD</span>
+              <span>{'// ABOUT_ME.MD'}</span>
             </div>
             <div className="text-[11px] leading-relaxed text-slate-700">
               <EditableInlineText
@@ -149,7 +149,7 @@ export function CVAestheticDevTemplate({
           <section className="mb-5 bg-white p-3.5 rounded-lg border border-slate-200 shadow-xs">
             <div className="text-[11px] font-mono text-cyan-700 font-bold mb-2 flex items-center gap-1.5">
               <Cpu className="w-3.5 h-3.5" />
-              <span>// TECH_STACK_MATRIX</span>
+              <span>{'// TECH_STACK_MATRIX'}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {skills.map((s) => (

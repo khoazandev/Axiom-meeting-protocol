@@ -6,6 +6,13 @@ import { AxiomSelect } from '@/components/ui/AxiomSelect';
 import { OrgMemberDetail, Department } from '@/lib/api';
 import { CompanyOrgTree } from './CompanyOrgTree';
 import { UserHoverCard } from './UserHoverCard';
+import {
+  TabPageHeader,
+  TAB_ACTION_PRIMARY,
+  TAB_SEGMENT_WRAP,
+  TAB_SEGMENT_ITEM_ACTIVE,
+  TAB_SEGMENT_ITEM_IDLE,
+} from '@/components/ui/TabPageHeader';
 
 interface MembersDirectoryTabProps {
   members: OrgMemberDetail[];
@@ -91,8 +98,8 @@ export function MembersDirectoryTab({
       setInvitePhone('');
       setInviteJobTitle('');
       setInviteNote('');
-    } catch (err: any) {
-      alert(err.message || 'Lỗi khi gửi lời mời');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Lỗi khi gửi lời mời');
     } finally {
       setIsInviting(false);
     }
@@ -113,54 +120,42 @@ export function MembersDirectoryTab({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      {/* ── View Switcher & Action Header ── */}
-      <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <MatIcon name="corporate_fare" className="text-blue-600 text-[20px]" />
-            <span>Cơ cấu nhân sự</span>
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {members.length} nhân sự thuộc {departments.length} phòng ban chức năng.
-          </p>
-        </div>
+      <TabPageHeader
+        title="Nhân sự & tổ chức"
+        subtitle={`${members.length} thành viên · ${departments.length} phòng ban`}
+        actions={
+          <>
+            <div className={TAB_SEGMENT_WRAP}>
+              <button
+                type="button"
+                onClick={() => setViewMode('tree')}
+                className={`w-28 truncate ${
+                  viewMode === 'tree' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+                }`}
+              >
+                Cây tổ chức
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`w-28 truncate ${
+                  viewMode === 'list' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+                }`}
+              >
+                Danh sách
+              </button>
+            </div>
 
-        <div className="flex items-center gap-2">
-          {/* View Mode Switcher */}
-          <div className="p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-1">
             <button
-              onClick={() => setViewMode('tree')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                viewMode === 'tree'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-              }`}
+              type="button"
+              onClick={() => setIsInviteModalOpen(true)}
+              className={TAB_ACTION_PRIMARY}
             >
-              <MatIcon name="account_tree" className="text-[16px]" />
-              <span>Cây tổ chức</span>
+              <span>Mời nhân sự</span>
             </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                viewMode === 'list'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <MatIcon name="view_list" className="text-[16px]" />
-              <span>Danh sách</span>
-            </button>
-          </div>
-
-          <button
-            onClick={() => setIsInviteModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer active:scale-95 transition-all"
-          >
-            <MatIcon name="person_add" className="text-[16px]" />
-            <span>Mời nhân sự</span>
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* ── RENDERING EITHER TREE VIEW OR LIST VIEW ── */}
       {viewMode === 'tree' ? (
@@ -340,7 +335,7 @@ export function MembersDirectoryTab({
                 </label>
                 <AxiomSelect
                   value={newRoleVal}
-                  onChange={(val) => setNewRoleVal(val as any)}
+                  onChange={(val) => setNewRoleVal(val as 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER')}
                   options={[
                     { value: 'MEMBER', label: 'MEMBER' },
                     { value: 'MANAGER', label: 'MANAGER' },
@@ -373,8 +368,8 @@ export function MembersDirectoryTab({
                     try {
                       await onUpdateRole(editingMember.user_id, newRoleVal);
                       setEditingMember(null);
-                    } catch (err: any) {
-                      alert(err.message || 'Lỗi khi cập nhật vai trò');
+                    } catch (err: unknown) {
+                      alert(err instanceof Error ? err.message : 'Lỗi khi cập nhật vai trò');
                     }
                   }}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer"

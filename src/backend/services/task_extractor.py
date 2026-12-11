@@ -129,11 +129,11 @@ class TaskExtractorService:
         """
         settings = get_settings()
 
-        if not settings.ollama_base_url:
-            logger.info("Ollama base URL not configured, using heuristic NLP fallback")
+        if not settings.openai_api_key and not settings.ollama_base_url:
+            logger.info("No LLM provider configured, using heuristic NLP fallback")
             return self._heuristic_rule_extraction(transcript_text, pending_tasks, host_manager_names)
 
-        base_url = settings.ollama_base_url.rstrip("/")
+        base_url = (settings.ollama_base_url or "").rstrip("/")
         raw_to = getattr(settings, "task_extractor_timeout", 30)
         timeout = min(raw_to, 12) if ("host.docker.internal" in base_url or "localhost" in base_url) else raw_to
 
@@ -179,40 +179,80 @@ class TaskExtractorService:
             # Combine
             user_content = time_context + pending_section + transcript_section + corrections_section + host_rule
 
-            model_to_use = settings.task_extractor_model
-
-            if "task-extractor" not in model_to_use:
-                user_content += (
-                    "\n\n[YÊU CẦU ĐẶC BIỆT: Hãy trích xuất tất cả action items và TRẢ VỀ DUY NHẤT MỘT JSON ARRAY HỢP LỆ. "
-                    'Cấu trúc: [{"task": "Tên task đầy đủ", "speaker": "Tên người nói / giao việc", "assignee": "Tên người phụ trách (hoặc null)", "deadline": "YYYY-MM-DD (hoặc null)", "status": "CONFIRMED"}]. '
-                    "TUYỆT ĐỐI KHÔNG VIẾT ĐOẠN VĂN ĐÀM THOẠI HAY GIẢI THÍCH, CHỈ TRẢ VỀ JSON ARRAY.]"
+            raw = ""
+            if settings.openai_api_key:
+                oai_prompt = (
+                    user_content
+                    + "\n\n[YÊU CẦU ĐẶC BIỆT: Hãy trích xuất tất cả công việc (action items) cụ thể từ hội thoại và TRẢ VỀ DUY NHẤT MỘT JSON ARRAY HỢP LỆ. "
+                    'Cấu trúc mỗi phần tử: {"task": "Tên công việc rõ ràng bằng tiếng Việt", "speaker": "Tên người giao việc", '
+                    '"assignee": "Tên người phụ trách (hoặc null)", "deadline": "YYYY-MM-DD (hoặc null)", '
+                    '"evidence_quote": "Trích dẫn NGUYÊN VĂN câu thoại chứa công việc này từ transcript", "status": "CONFIRMED"}. '
+                    "TUYỆT ĐỐI KHÔNG VIẾT GIẢI THÍCH HAY MARKDOWN, CHỈ TRẢ VỀ JSON ARRAY.]"
                 )
+                logger.info(
+                    "Calling OpenAI gpt-4o-mini for task extraction (transcript=%d chars, pending=%d tasks)",
+                    len(transcript_text),
+                    len(pending_tasks) if pending_tasks else 0,
+                )
+                oai_resp = requests.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {settings.openai_api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": "gpt-4o-mini",
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": "Bạn là trợ lý trích xuất công việc (Action Items) từ biên bản họp tiếng Việt. Chỉ trả về JSON array hợp lệ.",
+                            },
+                            {"role": "user", "content": oai_prompt},
+                        ],
+                        "temperature": 0.0,
+                        "max_tokens": 1500,
+                    },
+                    timeout=30,
+                )
+                oai_resp.raise_for_status()
+                choices = oai_resp.json().get("choices", [])
+                if choices:
+                    raw = (choices[0].get("message", {}).get("content") or "").strip()
+            else:
+                model_to_use = settings.task_extractor_model
 
-            payload = {
-                "model": model_to_use,
-                "messages": [
-                    {"role": "user", "content": user_content},
-                ],
-                "stream": False,
-                "options": {"temperature": 0.0, "top_p": 0.1},
-            }
+                if "task-extractor" not in model_to_use:
+                    user_content += (
+                        "\n\n[YÊU CẦU ĐẶC BIỆT: Hãy trích xuất tất cả action items và TRẢ VỀ DUY NHẤT MỘT JSON ARRAY HỢP LỆ. "
+                        'Cấu trúc: [{"task": "Tên task đầy đủ", "speaker": "Tên người nói / giao việc", "assignee": "Tên người phụ trách (hoặc null)", "deadline": "YYYY-MM-DD (hoặc null)", "status": "CONFIRMED"}]. '
+                        "TUYỆT ĐỐI KHÔNG VIẾT ĐOẠN VĂN ĐÀM THOẠI HAY GIẢI THÍCH, CHỈ TRẢ VỀ JSON ARRAY.]"
+                    )
 
-            logger.info(
-                "Calling Ollama chat model=%s (timeout=%ds, transcript=%d chars, pending=%d tasks)",
-                model_to_use,
-                timeout,
-                len(transcript_text),
-                len(pending_tasks) if pending_tasks else 0,
-            )
-            response = requests.post(
-                f"{base_url}/api/chat", json=payload, timeout=timeout,
-            )
-            response.raise_for_status()
-            msg = response.json().get("message", {})
-            content = msg.get("content", "").strip()
-            thinking = msg.get("thinking", "").strip()
+                payload = {
+                    "model": model_to_use,
+                    "messages": [
+                        {"role": "user", "content": user_content},
+                    ],
+                    "stream": False,
+                    "options": {"temperature": 0.0, "top_p": 0.1},
+                }
 
-            raw = content or thinking
+                logger.info(
+                    "Calling Ollama chat model=%s (timeout=%ds, transcript=%d chars, pending=%d tasks)",
+                    model_to_use,
+                    timeout,
+                    len(transcript_text),
+                    len(pending_tasks) if pending_tasks else 0,
+                )
+                response = requests.post(
+                    f"{base_url}/api/chat", json=payload, timeout=timeout,
+                )
+                response.raise_for_status()
+                msg = response.json().get("message", {})
+                content = msg.get("content", "").strip()
+                thinking = msg.get("thinking", "").strip()
+
+                raw = content or thinking
             parsed = []
             if raw:
                 parsed = self._parse_response(raw)
@@ -622,12 +662,17 @@ class TaskExtractorService:
             if status not in ("CONFIRMED", "NOT_CONFIRMED"):
                 status = "NOT_CONFIRMED"
 
+            evidence_quote = item.get("evidence_quote")
+            if evidence_quote:
+                evidence_quote = str(evidence_quote).strip()
+
             valid_items.append({
                 "task_id": item.get("task_id"),  # None for new tasks
                 "task": task[:200],
                 "speaker": item.get("speaker"),
                 "assignee": assignee,
                 "deadline": deadline,  # YYYY-MM-DD or null
+                "evidence_quote": evidence_quote,
                 "status": status,
             })
         return valid_items
@@ -849,7 +894,51 @@ def sync_extracted_tasks(
         List of created/updated FollowUpTask objects.
     """
     affected_tasks = []
-    linked_segment_id = segment_ids[0] if segment_ids else None
+    default_segment_id = segment_ids[0] if segment_ids else None
+    from src.backend.models import TranscriptSegment
+    meeting_segments = (
+        db.query(TranscriptSegment)
+        .filter(TranscriptSegment.meeting_id == meeting_id)
+        .order_by(TranscriptSegment.created_at.asc())
+        .all()
+    )
+
+    def _find_best_segment_id(quote: str | None, task_title: str) -> str | None:
+        if not meeting_segments:
+            return default_segment_id
+        if quote:
+            q_norm = quote.strip().lower()
+            for seg in meeting_segments:
+                s_norm = (getattr(seg, "content", None) or getattr(seg, "text", None) or "").strip().lower()
+                if q_norm and (q_norm in s_norm or s_norm in q_norm):
+                    return seg.id
+            q_words = {w for w in re.findall(r"\w+", q_norm) if len(w) > 2}
+            if q_words:
+                best_seg = max(
+                    meeting_segments,
+                    key=lambda seg: len(
+                        q_words.intersection(
+                            set(re.findall(r"\w+", (getattr(seg, "content", None) or getattr(seg, "text", None) or "").lower()))
+                        )
+                    ),
+                )
+                best_text = (getattr(best_seg, "content", None) or getattr(best_seg, "text", None) or "").lower()
+                if len(q_words.intersection(set(re.findall(r"\w+", best_text)))) >= 2:
+                    return best_seg.id
+        t_words = {w for w in re.findall(r"\w+", task_title.lower()) if len(w) > 2}
+        if t_words:
+            best_seg = max(
+                meeting_segments,
+                key=lambda seg: len(
+                    t_words.intersection(
+                        set(re.findall(r"\w+", (getattr(seg, "content", None) or getattr(seg, "text", None) or "").lower()))
+                    )
+                ),
+            )
+            best_text = (getattr(best_seg, "content", None) or getattr(best_seg, "text", None) or "").lower()
+            if len(t_words.intersection(set(re.findall(r"\w+", best_text)))) >= 2:
+                return best_seg.id
+        return default_segment_id
 
     for item_data in extracted_items:
         task_title = item_data.get("task")
@@ -858,6 +947,7 @@ def sync_extracted_tasks(
         task_title = str(task_title).strip()
         if not task_title or len(task_title) < 5:
             continue
+        linked_segment_id = _find_best_segment_id(item_data.get("evidence_quote"), task_title)
 
         task_id = item_data.get("task_id")
 

@@ -52,10 +52,10 @@
   --color-sidebar-ring: var(--sidebar-ring);
 
   --font-sans:
-    var(--font-be-vietnam), var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont,
-    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    var(--font-be-vietnam), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
   --font-serif: var(--font-be-vietnam), Georgia, Cambria, 'Times New Roman', Times, serif;
-  --font-mono: var(--font-geist-mono);
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -65,16 +65,16 @@
 
 /* ─── Light Mode (default) ─────────────────────────────────── */
 :root {
-  /* 6 Core Tokens (Strict) */
+  /* 6 Core Tokens (Minimalist Neutral + Single Accent) */
   --core-primary: #2563eb;
-  --core-background: #f8fafc;
+  --core-background: #f7f8fa;
   --core-surface: #ffffff;
-  --core-text: #0f172a;
+  --core-text: #111827;
   --core-muted: #64748b;
-  --core-success: #16a34a;
+  --core-success: #15803d;
 
-  --border: #e2e8f0;
-  --danger: #ef4444;
+  --border: #e5e7eb;
+  --danger: #dc2626;
 
   /* ── Original Axiom Design Tokens Restored ── */
   --bg-base: var(--core-background);
@@ -131,19 +131,15 @@
 
 /* ─── Dark Mode ────────────────────────────────────────────── */
 .dark {
-  /* 6 Core Tokens (Dark equivalent) */
-  --core-primary: #2563eb;
-  --core-background: #020617;
-  /* Slate 950 */
-  --core-surface: #0f172a;
-  /* Slate 900 */
-  --core-text: #f8fafc;
-  /* Slate 50 */
+  /* 6 Core Tokens (Calm Off-Black Charcoal, Never Pure #000) */
+  --core-primary: #3b82f6;
+  --core-background: #0b0d12;
+  --core-surface: #12161f;
+  --core-text: #f3f4f6;
   --core-muted: #94a3b8;
-  /* Slate 400 */
-  --core-success: #16a34a;
+  --core-success: #22c55e;
 
-  --border: #1e293b;
+  --border: #1f2633;
   --danger: #ef4444;
 
   /* ── Original Axiom Design Tokens Restored ── */
@@ -199,18 +195,444 @@
   --sidebar-ring: var(--core-primary);
 }
 
+/* ─── Theme Factory Presets (Light & Dark) ─────────────────── */
+
+/* 1. Modern Minimalist */
+:root[data-theme-preset='modern-minimalist'] {
+  --core-primary: #36454f;
+  --core-background: #f5f5f5;
+  --core-surface: #ffffff;
+  --core-text: #1c2226;
+  --core-muted: #65727c;
+  --border: #dcdcdc;
+}
+:root.dark[data-theme-preset='modern-minimalist'] {
+  --core-primary: #94a3b0;
+  --core-primary-btn: #4b5d6b;
+  --primary-foreground: #121619;
+  --core-background: #111315;
+  --core-surface: #1a1d20;
+  --bg-elevated: #24292e;
+  --core-text: #f3f4f6;
+  --core-muted: #98a2aa;
+  --border: #2a2f35;
+}
+
+/* 2. Tech Innovation */
+:root[data-theme-preset='tech-innovation'] {
+  --core-primary: #0066ff;
+  --core-background: #f3f6fb;
+  --core-surface: #ffffff;
+  --core-text: #111827;
+  --core-muted: #526075;
+  --border: #d9e2f2;
+}
+:root.dark[data-theme-preset='tech-innovation'] {
+  --core-primary: #3b8eff;
+  --core-primary-btn: #005ce6;
+  --primary-foreground: #081226;
+  --core-background: #121212;
+  --core-surface: #1b1b1e;
+  --bg-elevated: #25252b;
+  --core-text: #f8fafc;
+  --core-muted: #94a3b8;
+  --border: #2c2d35;
+}
+
+/* 3. Ocean Depths */
+:root[data-theme-preset='ocean-depths'] {
+  --core-primary: #2d8b8b;
+  --core-background: #eef6f4;
+  --core-surface: #ffffff;
+  --core-text: #1a2332;
+  --core-muted: #4c6275;
+  --border: #cde2e2;
+}
+:root.dark[data-theme-preset='ocean-depths'] {
+  --core-primary: #4db8ba;
+  --core-primary-btn: #247878;
+  --primary-foreground: #09151a;
+  --core-background: #121a26;
+  --core-surface: #1a2332;
+  --bg-elevated: #233044;
+  --core-text: #f1faee;
+  --core-muted: #9eb8c2;
+  --border: #28384d;
+}
+
+/* 4. Arctic Frost */
+:root[data-theme-preset='arctic-frost'] {
+  --core-primary: #4a6fa5;
+  --core-background: #f2f7fc;
+  --core-surface: #ffffff;
+  --core-text: #1c2838;
+  --core-muted: #5c708a;
+  --border: #d4e4f7;
+}
+:root.dark[data-theme-preset='arctic-frost'] {
+  --core-primary: #7aa6e0;
+  --core-primary-btn: #3b6096;
+  --primary-foreground: #0d1624;
+  --core-background: #0e141f;
+  --core-surface: #151e2e;
+  --bg-elevated: #1e2a40;
+  --core-text: #f4f8fc;
+  --core-muted: #95abc4;
+  --border: #24334b;
+}
+
+/* 5. Forest Canopy */
+:root[data-theme-preset='forest-canopy'] {
+  --core-primary: #2d4a2b;
+  --core-background: #f6f5ef;
+  --core-surface: #faf9f6;
+  --core-text: #1f2b1e;
+  --core-muted: #656e5c;
+  --border: #dfe2d4;
+}
+:root.dark[data-theme-preset='forest-canopy'] {
+  --core-primary: #82ab72;
+  --core-primary-btn: #3a6337;
+  --primary-foreground: #0f190e;
+  --core-background: #111611;
+  --core-surface: #182018;
+  --bg-elevated: #222d22;
+  --core-text: #f4f5ee;
+  --core-muted: #9aa392;
+  --border: #293629;
+}
+
+/* 6. Botanical Garden */
+:root[data-theme-preset='botanical-garden'] {
+  --core-primary: #4a7c59;
+  --core-background: #f5f3ed;
+  --core-surface: #ffffff;
+  --core-text: #223026;
+  --core-muted: #667367;
+  --border: #e2dfd4;
+}
+:root.dark[data-theme-preset='botanical-garden'] {
+  --core-primary: #72b083;
+  --core-primary-btn: #3d6e4c;
+  --primary-foreground: #0e1c12;
+  --core-background: #121713;
+  --core-surface: #1a211c;
+  --bg-elevated: #232d26;
+  --core-text: #f4f3ec;
+  --core-muted: #9ba89d;
+  --border: #2b382e;
+}
+
+/* 7. Sunset Boulevard */
+:root[data-theme-preset='sunset-boulevard'] {
+  --core-primary: #d95d3e;
+  --core-background: #fbf6f1;
+  --core-surface: #ffffff;
+  --core-text: #26363f;
+  --core-muted: #6e6560;
+  --border: #ecddd0;
+}
+:root.dark[data-theme-preset='sunset-boulevard'] {
+  --core-primary: #ee7d60;
+  --core-primary-btn: #c74f32;
+  --primary-foreground: #1a0f0c;
+  --core-background: #161d22;
+  --core-surface: #1e2930;
+  --bg-elevated: #26363f;
+  --core-text: #faf3eb;
+  --core-muted: #a6b2b8;
+  --border: #2f404a;
+}
+
+/* 8. Golden Hour */
+:root[data-theme-preset='golden-hour'] {
+  --core-primary: #b87600;
+  --core-background: #f7f1e7;
+  --core-surface: #fdfbf7;
+  --core-text: #3a312c;
+  --core-muted: #78695e;
+  --border: #e4d4be;
+}
+:root.dark[data-theme-preset='golden-hour'] {
+  --core-primary: #f4a900;
+  --core-primary-btn: #a66a00;
+  --primary-foreground: #221b16;
+  --core-background: #171311;
+  --core-surface: #211b18;
+  --bg-elevated: #2c2420;
+  --core-text: #f7efe5;
+  --core-muted: #b09f92;
+  --border: #362c27;
+}
+
+/* 9. Desert Rose */
+:root[data-theme-preset='desert-rose'] {
+  --core-primary: #7c3f58;
+  --core-background: #f7f0ec;
+  --core-surface: #ffffff;
+  --core-text: #3a1f2d;
+  --core-muted: #7e616d;
+  --border: #e8d5c4;
+}
+:root.dark[data-theme-preset='desert-rose'] {
+  --core-primary: #d9a0a0;
+  --core-primary-btn: #7d4058;
+  --primary-foreground: #26121b;
+  --core-background: #1a1116;
+  --core-surface: #24171f;
+  --bg-elevated: #311f2a;
+  --core-text: #f7ece8;
+  --core-muted: #b89ba6;
+  --border: #3d2734;
+}
+
+/* 10. Midnight Galaxy */
+:root[data-theme-preset='midnight-galaxy'] {
+  --core-primary: #4a4e8f;
+  --core-background: #f3f2f9;
+  --core-surface: #ffffff;
+  --core-text: #221a33;
+  --core-muted: #655d7a;
+  --border: #ddd9ee;
+}
+:root.dark[data-theme-preset='midnight-galaxy'] {
+  --core-primary: #a996d4;
+  --core-primary-btn: #58529e;
+  --primary-foreground: #140e21;
+  --core-background: #161024;
+  --core-surface: #201733;
+  --bg-elevated: #2b1e42;
+  --core-text: #efeefc;
+  --core-muted: #aba0c4;
+  --border: #34264f;
+}
+
+/* ─── Universal Tailwind Palette Sync for Active Theme Presets ─
+   Synchronizes legacy Tailwind blue/indigo/slate/gray/neutral
+   utilities across every component when a preset is selected. */
+:root[data-theme-preset] {
+  --color-blue-50: color-mix(in srgb, var(--core-primary) 9%, var(--core-surface));
+  --color-blue-100: color-mix(in srgb, var(--core-primary) 16%, var(--core-surface));
+  --color-blue-200: color-mix(in srgb, var(--core-primary) 28%, var(--core-surface));
+  --color-blue-300: color-mix(in srgb, var(--core-primary) 48%, var(--core-surface));
+  --color-blue-400: color-mix(in srgb, var(--core-primary) 75%, var(--core-surface));
+  --color-blue-500: var(--core-primary);
+  --color-blue-600: var(--core-primary);
+  --color-blue-700: color-mix(in srgb, var(--core-primary) 84%, #000000);
+  --color-blue-800: color-mix(in srgb, var(--core-primary) 68%, #000000);
+  --color-blue-900: color-mix(in srgb, var(--core-primary) 48%, #000000);
+  --color-blue-950: color-mix(in srgb, var(--core-primary) 24%, var(--core-background));
+
+  --color-indigo-50: var(--color-blue-50);
+  --color-indigo-100: var(--color-blue-100);
+  --color-indigo-200: var(--color-blue-200);
+  --color-indigo-300: var(--color-blue-300);
+  --color-indigo-400: var(--color-blue-400);
+  --color-indigo-500: var(--color-blue-500);
+  --color-indigo-600: var(--color-blue-600);
+  --color-indigo-700: var(--color-blue-700);
+  --color-indigo-800: var(--color-blue-800);
+  --color-indigo-900: var(--color-blue-900);
+  --color-indigo-950: var(--color-blue-950);
+
+  --color-slate-50: var(--core-background);
+  --color-slate-100: color-mix(in srgb, var(--core-text) 6%, var(--core-surface));
+  --color-slate-200: var(--border);
+  --color-slate-300: color-mix(in srgb, var(--core-text) 20%, var(--core-surface));
+  --color-slate-400: color-mix(in srgb, var(--core-muted) 84%, var(--core-surface));
+  --color-slate-500: var(--core-muted);
+  --color-slate-600: color-mix(in srgb, var(--core-text) 72%, var(--core-surface));
+  --color-slate-700: color-mix(in srgb, var(--core-text) 84%, var(--core-surface));
+  --color-slate-800: color-mix(in srgb, var(--core-text) 92%, var(--core-surface));
+  --color-slate-900: var(--core-text);
+  --color-slate-950: var(--core-text);
+
+  --color-gray-50: var(--color-slate-50);
+  --color-gray-100: var(--color-slate-100);
+  --color-gray-200: var(--color-slate-200);
+  --color-gray-300: var(--color-slate-300);
+  --color-gray-400: var(--color-slate-400);
+  --color-gray-500: var(--color-slate-500);
+  --color-gray-600: var(--color-slate-600);
+  --color-gray-700: var(--color-slate-700);
+  --color-gray-800: var(--color-slate-800);
+  --color-gray-900: var(--color-slate-900);
+  --color-gray-950: var(--color-slate-950);
+
+  --color-neutral-50: var(--color-slate-50);
+  --color-neutral-100: var(--color-slate-100);
+  --color-neutral-200: var(--color-slate-200);
+  --color-neutral-300: var(--color-slate-300);
+  --color-neutral-400: var(--color-slate-400);
+  --color-neutral-500: var(--color-slate-500);
+  --color-neutral-600: var(--color-slate-600);
+  --color-neutral-700: var(--color-slate-700);
+  --color-neutral-800: var(--color-slate-800);
+  --color-neutral-900: var(--color-slate-900);
+  --color-neutral-950: var(--color-slate-950);
+}
+
+:root.dark[data-theme-preset] {
+  --color-blue-50: color-mix(in srgb, var(--core-primary) 12%, var(--core-surface));
+  --color-blue-100: color-mix(in srgb, var(--core-primary) 18%, var(--core-surface));
+  --color-blue-200: color-mix(in srgb, var(--core-primary) 28%, var(--core-surface));
+  --color-blue-300: color-mix(in srgb, var(--core-primary) 88%, #ffffff);
+  --color-blue-400: var(--core-primary);
+  --color-blue-500: var(--core-primary);
+  --color-blue-600: var(--core-primary-btn, var(--core-primary));
+  --color-blue-700: color-mix(in srgb, var(--core-primary-btn, var(--core-primary)) 84%, #000000);
+  --color-blue-800: color-mix(in srgb, var(--core-primary) 34%, var(--core-surface));
+  --color-blue-900: color-mix(in srgb, var(--core-primary) 22%, var(--core-surface));
+  --color-blue-950: color-mix(in srgb, var(--core-primary) 15%, var(--core-background));
+
+  --color-indigo-50: var(--color-blue-50);
+  --color-indigo-100: var(--color-blue-100);
+  --color-indigo-200: var(--color-blue-200);
+  --color-indigo-300: var(--color-blue-300);
+  --color-indigo-400: var(--color-blue-400);
+  --color-indigo-500: var(--color-blue-500);
+  --color-indigo-600: var(--color-blue-600);
+  --color-indigo-700: var(--color-blue-700);
+  --color-indigo-800: var(--color-blue-800);
+  --color-indigo-900: var(--color-blue-900);
+  --color-indigo-950: var(--color-blue-950);
+
+  --color-slate-50: var(--core-text);
+  --color-slate-100: var(--core-text);
+  --color-slate-200: color-mix(in srgb, var(--core-text) 90%, var(--core-surface));
+  --color-slate-300: color-mix(in srgb, var(--core-text) 78%, var(--core-surface));
+  --color-slate-400: var(--core-muted);
+  --color-slate-500: color-mix(in srgb, var(--core-muted) 88%, var(--core-background));
+  --color-slate-600: color-mix(in srgb, var(--core-muted) 72%, var(--core-surface));
+  --color-slate-700: color-mix(in srgb, var(--core-text) 16%, var(--core-surface));
+  --color-slate-800: var(--bg-elevated);
+  --color-slate-900: var(--core-surface);
+  --color-slate-950: var(--core-background);
+
+  --color-gray-50: var(--color-slate-50);
+  --color-gray-100: var(--color-slate-100);
+  --color-gray-200: var(--color-slate-200);
+  --color-gray-300: var(--color-slate-300);
+  --color-gray-400: var(--color-slate-400);
+  --color-gray-500: var(--color-slate-500);
+  --color-gray-600: var(--color-slate-600);
+  --color-gray-700: var(--color-slate-700);
+  --color-gray-800: var(--color-slate-800);
+  --color-gray-900: var(--color-slate-900);
+  --color-gray-950: var(--color-slate-950);
+
+  --color-neutral-50: var(--color-slate-50);
+  --color-neutral-100: var(--color-slate-100);
+  --color-neutral-200: var(--color-slate-200);
+  --color-neutral-300: var(--color-slate-300);
+  --color-neutral-400: var(--color-slate-400);
+  --color-neutral-500: var(--color-slate-500);
+  --color-neutral-600: var(--color-slate-600);
+  --color-neutral-700: var(--color-slate-700);
+  --color-neutral-800: var(--color-slate-800);
+  --color-neutral-900: var(--color-slate-900);
+  --color-neutral-950: var(--color-slate-950);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
 
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
   html {
     @apply font-sans scroll-smooth;
+    font-size: 16px;
   }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  table,
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    transition-property: color, background-color, border-color, opacity, transform, box-shadow;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* ─── Fluid Shells & Compact UI Primitives ─────────────────── */
+.axiom-shell-fluid {
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  padding-inline: clamp(0.75rem, 2vw, 2rem);
+}
+
+.axiom-shell-full {
+  width: 100%;
+  padding-inline: clamp(0.5rem, 1vw, 1.25rem);
+}
+
+.axiom-shell-reading {
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
+  padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.axiom-grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 0.75rem;
+}
+
+.axiom-grid-cards-sm {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr));
+  gap: 0.625rem;
+}
+
+.axiom-grid-kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 0.75rem;
+}
+
+.axiom-card-compact {
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+}
+
+.axiom-scroll-x {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ─── Minimal Scrollbars ───────────────────────────────────── */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* ─── Accessibility: Reduced Motion ─────────────────────────── */

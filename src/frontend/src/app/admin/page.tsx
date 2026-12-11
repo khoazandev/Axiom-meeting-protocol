@@ -72,8 +72,6 @@ export default function StandaloneAdminCenterPage() {
 
   // Navigation State
   const [activeSection, setActiveSection] = useState<AdminSectionKey>('overview');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [timeStr, setTimeStr] = useState('');
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   // Active Organization ID (nullable)
@@ -107,24 +105,6 @@ export default function StandaloneAdminCenterPage() {
     setToastMessage(msg);
     toastTimeoutRef.current = setTimeout(() => setToastMessage(null), 3500);
   };
-
-  // Clock ticker
-  useEffect(() => {
-    const update = () => {
-      const now = new Date();
-      setTimeStr(
-        now.toLocaleTimeString('vi-VN', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false,
-        })
-      );
-    };
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Fetch all real organizational data
   const fetchAllData = useCallback(async () => {
@@ -251,7 +231,7 @@ export default function StandaloneAdminCenterPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [user, activeOrganization]);
+  }, [user, token, activeOrganization]);
 
   useEffect(() => {
     let ignore = false;
@@ -510,8 +490,8 @@ export default function StandaloneAdminCenterPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F6F8FC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors selection:bg-blue-500 selection:text-white">
-      {/* ── 1. Floating Auto-Hide Curly Bracket Sidebar } (Hover Left Edge) ── */}
+    <div className="min-h-dvh bg-background text-foreground flex flex-col font-sans transition-colors selection:bg-primary selection:text-primary-foreground">
+      {/* ── 1. Floating Navigation Dock ── */}
       <CurlyBracketSidebar
         activeSection={activeSection}
         onSelectSection={handleSelectSection}
@@ -520,154 +500,73 @@ export default function StandaloneAdminCenterPage() {
         onLogout={handleLogout}
       />
 
-      {/* ── 2. Top Executive Command Header (2-Tier Executive Architecture) ── */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-2xs">
-        {/* Tier 1: Global Sovereign Control Bar */}
-        <div className="border-b border-slate-100 dark:border-slate-800/80">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
-            {/* Left: Brand Identity & Workspace Badge */}
-            <div className="flex items-center gap-3 shrink-0">
-              <Link href="/admin" className="flex items-center gap-2 group">
-                <Logo size={28} showText={true} subtitle="DX-OS" />
-              </Link>
-              <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
-              <div className="flex items-center gap-2">
-                <div
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs font-bold text-slate-800 dark:text-slate-200 max-w-[200px]"
-                  title={`Doanh nghiệp: ${activeOrganization?.name || 'Axiom Enterprise'}`}
-                >
-                  <MatIcon
-                    name="apartment"
-                    size={16}
-                    className="text-blue-600 dark:text-blue-400 shrink-0"
-                  />
-                  <span className="truncate">{activeOrganization?.name || 'Axiom Enterprise'}</span>
-                </div>
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full font-mono tracking-tight shrink-0 border ${
-                    isOwner
-                      ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                      : 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30'
-                  }`}
-                  title={
-                    isOwner ? 'Chủ sở hữu duy nhất của doanh nghiệp' : 'Quản trị viên hệ thống'
-                  }
-                >
-                  {userRole}
-                </span>
-              </div>
-            </div>
+      {/* ── 2. Minimalist Top Header ── */}
+      <header className="sticky top-0 z-40 w-full bg-card/90 backdrop-blur-md border-b border-border">
+        <div className="axiom-shell-fluid h-12 flex items-center justify-between gap-3">
+          {/* Left: Clean Brand Identity */}
+          <div className="flex items-center gap-3 min-w-0">
+            <Link href="/admin" className="flex items-center gap-2 shrink-0">
+              <Logo size={28} showText={true} />
+            </Link>
+          </div>
 
-            {/* Center: Global Command Search Bar */}
-            <div className="relative hidden md:block w-72 lg:w-96">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm kiếm cuộc họp, nhân sự, chính sách, log... (⌘K)"
-                className="w-full pl-8 pr-10 py-1.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-2xs"
-              />
+          {/* Right: Sync, Alerts, Theme & Profile */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={fetchAllData}
+              disabled={isLoading}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+              title="Làm mới dữ liệu"
+            >
               <MatIcon
-                name="search"
-                size={14}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                name="refresh"
+                size={16}
+                className={isLoading ? 'animate-spin text-primary' : ''}
               />
-              <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono bg-white dark:bg-slate-700 text-slate-400 dark:text-slate-300 border border-slate-200 dark:border-slate-600 px-1.5 py-0.5 rounded shadow-2xs">
-                ⌘K
-              </kbd>
-            </div>
+            </button>
 
-            {/* Right: Telemetry, Sync & Profile */}
-            <div className="flex items-center gap-3 shrink-0">
-              {/* Telemetry Clock & SLA Pill */}
-              <div className="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-[11px] font-mono text-slate-600 dark:text-slate-300">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>{timeStr || '10:30:00'} ICT</span>
-                <span className="text-slate-300 dark:text-slate-600">|</span>
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-sans font-semibold">
-                  SLA 99.98%
-                </span>
-              </div>
+            <NotificationBell />
+            <ThemeToggle />
 
-              {/* Data Sync Button */}
+            <span className="h-4 w-px bg-border mx-1" />
+
+            {user && token ? (
               <button
                 type="button"
-                onClick={fetchAllData}
-                disabled={isLoading}
-                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
-                title="Đồng bộ lại toàn bộ dữ liệu tổ chức"
+                onClick={() => setIsProfileModalOpen(true)}
+                className="flex items-center gap-2.5 group cursor-pointer px-1.5 py-1 rounded-xl hover:bg-muted transition-colors"
+                title={user?.full_name || 'Quản trị viên'}
               >
-                <MatIcon
-                  name="refresh"
-                  size={16}
-                  className={isLoading ? 'animate-spin text-blue-500' : ''}
+                <img
+                  src={user?.avatar_url || generateInitialsAvatar(user?.full_name || 'Admin')}
+                  alt={user?.full_name || 'Admin'}
+                  className="w-7 h-7 rounded-lg object-cover border border-border shrink-0"
                 />
+                <div className="hidden sm:block text-left max-w-[140px]">
+                  <div className="text-xs font-semibold text-foreground leading-tight truncate">
+                    {user?.full_name || 'Admin'}
+                  </div>
+                  <div className="text-[10px] font-mono text-muted-foreground leading-tight">
+                    {userRole}
+                  </div>
+                </div>
               </button>
-
-              {/* Notification Bell */}
-              <NotificationBell />
-
-              {/* Theme Toggle Button */}
-              <ThemeToggle />
-
-              <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
-
-              {/* User Profile Trigger OR Login Button */}
-              {user && token ? (
-                <button
-                  type="button"
-                  onClick={() => setIsProfileModalOpen(true)}
-                  className="flex items-center gap-2.5 group cursor-pointer p-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors"
-                  title={`Hồ sơ: ${user?.full_name || 'Quản trị viên'} • Thuộc ${activeOrganization?.name || 'Axiom Enterprise'}`}
-                >
-                  <div className="relative w-8 h-8 rounded-full overflow-hidden border border-blue-400 ring-2 ring-blue-100 dark:ring-blue-950 group-hover:ring-blue-500 transition-all shrink-0">
-                    <img
-                      src={user?.avatar_url || generateInitialsAvatar(user?.full_name || 'Admin')}
-                      alt={user?.full_name || 'Admin'}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
-                  </div>
-                  <div className="hidden sm:block text-left max-w-[170px]">
-                    <div
-                      className="text-xs font-bold text-slate-900 dark:text-white leading-tight group-hover:text-blue-600 transition-colors truncate"
-                      title={user?.full_name || 'Admin'}
-                    >
-                      {user?.full_name || 'Admin'}
-                    </div>
-                    <div
-                      className="text-[10px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate"
-                      title={`${activeOrganization?.name || 'Axiom Enterprise'} • ${user?.department_name || (isOwner ? 'Ban Lãnh Đạo' : 'Ban Điều Hành')}`}
-                    >
-                      <span className="truncate">
-                        {activeOrganization?.name || 'Axiom Enterprise'}
-                      </span>
-                      <span>•</span>
-                      <span
-                        className={`font-extrabold shrink-0 ${isOwner ? 'text-amber-600 dark:text-amber-400' : 'text-blue-600 dark:text-blue-400'}`}
-                      >
-                        {userRole}
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              ) : (
-                <Link
-                  href="/login?redirect=/admin"
-                  className="shrink-0 w-36 h-9 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs"
-                  title="Đăng nhập tài khoản Quản trị viên"
-                >
-                  <MatIcon name="login" size={16} />
-                  <span className="truncate">Đăng Nhập</span>
-                </Link>
-              )}
-            </div>
+            ) : (
+              <Link
+                href="/login?redirect=/admin"
+                className="shrink-0 w-28 h-8 flex items-center justify-center rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold transition-colors"
+              >
+                Đăng nhập
+              </Link>
+            )}
           </div>
         </div>
 
-        {/* Tier 2: Domain Navigation Tabs (Centered, Clean & Minimal) */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-center">
+        {/* Tier 2: Prominent Pill Navigation Tabs */}
+        <div className="axiom-shell-fluid border-t border-border/60 py-1">
           <nav
-            className="flex items-center justify-center gap-1.5 overflow-x-auto scrollbar-none py-1 max-w-full"
+            className="flex items-center gap-1.5 overflow-x-auto scrollbar-none"
             aria-label="Admin Navigation Tabs"
           >
             {NAV_SECTIONS.map((s) => {
@@ -675,16 +574,16 @@ export default function StandaloneAdminCenterPage() {
               return (
                 <button
                   key={s.id}
+                  type="button"
                   onClick={() => handleSelectSection(s.id)}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                  className={`px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
-                      ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 font-bold border border-blue-200/80 dark:border-blue-800/60 shadow-2xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/60'
+                      ? 'bg-primary text-primary-foreground font-semibold shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted font-medium'
                   }`}
                   title={s.sublabel || s.label}
                 >
-                  <MatIcon name={s.icon} size={16} />
-                  <span>{s.label}</span>
+                  {s.label}
                 </button>
               );
             })}
@@ -693,7 +592,7 @@ export default function StandaloneAdminCenterPage() {
       </header>
 
       {/* ── 3. Tab Page Content Stage ── */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main id="main-content" className="flex-1 axiom-shell-fluid py-4 sm:py-5">
         {loadError && (
           <div className="mb-6 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 flex items-center justify-between gap-3 text-rose-700 dark:text-rose-300 text-xs">
             <div className="flex items-center gap-2">

@@ -20,6 +20,12 @@ import { Department, OrgMemberDetail, departmentAdminApi, organizationAdminApi }
 import { getDepartmentIcon } from '@/lib/departmentIcons';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { CompanyLogo } from '@/lib/companyLogos';
+import {
+  TabPageHeader,
+  TAB_SEGMENT_WRAP,
+  TAB_SEGMENT_ITEM_ACTIVE,
+  TAB_SEGMENT_ITEM_IDLE,
+} from '@/components/ui/TabPageHeader';
 
 interface ManagerRecruitmentTabProps {
   organizationId: string;
@@ -214,11 +220,19 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
   }, [organizationId, onNotify]);
 
   useEffect(() => {
-    fetchData();
+    let cancelled = false;
+    const run = async () => {
+      await Promise.resolve();
+      if (!cancelled) await fetchData();
+    };
+    void run();
     const interval = setInterval(() => {
-      fetchData();
+      void fetchData();
     }, 10000);
-    return () => clearInterval(interval);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, [fetchData]);
 
   const refreshSelected = async (appId: string) => {
@@ -438,16 +452,15 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
       if (selectedStageFilter !== 'ALL' && app.stage !== selectedStageFilter) return false;
       if (resumeSearchQuery.trim()) {
         const q = resumeSearchQuery.toLowerCase();
+        const appFb = app as unknown as Record<string, string | undefined>;
         const candName =
-          app.candidate?.full_name?.toLowerCase() ||
-          (app as any).candidate_name?.toLowerCase() ||
-          '';
+          app.candidate?.full_name?.toLowerCase() || appFb.candidate_name?.toLowerCase() || '';
         const candEmail =
-          app.candidate?.email?.toLowerCase() || (app as any).candidate_email?.toLowerCase() || '';
+          app.candidate?.email?.toLowerCase() || appFb.candidate_email?.toLowerCase() || '';
         const candPhone =
-          app.candidate?.phone?.toLowerCase() || (app as any).candidate_phone?.toLowerCase() || '';
+          app.candidate?.phone?.toLowerCase() || appFb.candidate_phone?.toLowerCase() || '';
         const jobTitle =
-          app.opening?.title?.toLowerCase() || (app as any).opening_title?.toLowerCase() || '';
+          app.opening?.title?.toLowerCase() || appFb.opening_title?.toLowerCase() || '';
         if (
           !candName.includes(q) &&
           !candEmail.includes(q) &&
@@ -463,76 +476,43 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
 
   return (
     <div className="space-y-5">
-      {/* ── Top Header Navigation Bar with Modern Subtabs ── */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-blue-600/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-            <MatIcon name="fact_check" size={24} />
+      <TabPageHeader
+        title="Tuyển dụng & đánh giá"
+        subtitle={`${openings.length} tin tuyển dụng · ${applications.length} hồ sơ ứng viên`}
+        actions={
+          <div className={TAB_SEGMENT_WRAP}>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('openings')}
+              className={
+                activeSubTab === 'openings' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+              }
+            >
+              <span>Tin tuyển ({openings.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('resumes')}
+              className={
+                activeSubTab === 'resumes' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+              }
+            >
+              <span>Hồ sơ ({applications.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('pipeline')}
+              className={
+                activeSubTab === 'pipeline' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+              }
+            >
+              <span>Pipeline</span>
+            </button>
           </div>
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span>Đánh Giá Tuyển Dụng</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
-                Chuyên Môn & Pipeline
-              </span>
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Sàng lọc hồ sơ, chấm điểm bài kiểm tra năng lực và điều phối phỏng vấn trực tuyến.
-            </p>
-          </div>
-        </div>
-
-        {/* 3 Main Subtabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl overflow-x-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('openings')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-              activeSubTab === 'openings'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/80 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            <MatIcon name="campaign" size={16} />
-            <span>Tin Tuyển Dụng</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-slate-200/70 dark:bg-slate-700/70 text-[10px]">
-              {openings.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('resumes')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-              activeSubTab === 'resumes'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/80 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            <MatIcon name="inventory_2" size={16} />
-            <span>Kho Lưu Trữ Ứng Viên</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-slate-200/70 dark:bg-slate-700/70 text-[10px]">
-              {applications.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('pipeline')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-              activeSubTab === 'pipeline'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/80 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            <MatIcon name="view_kanban" size={16} />
-            <span>Quy Trình Pipeline</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px]">
-              5 Giai đoạn
-            </span>
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* ──────────────────────────────────────────────────────────── */}
       {/* ── SUB-TAB 1: QUẢN LÝ TIN TUYỂN DỤNG (OPENINGS) ───────────── */}
@@ -616,7 +596,7 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5">
+              <div className="axiom-grid-cards">
                 {openings.map((op) => {
                   const opApps = applications.filter((a) => a.opening_id === op.id);
                   const dept = departments.find((d) => d.id === op.department_id);
@@ -641,12 +621,12 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                   return (
                     <div
                       key={op.id}
-                      className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-700 transition-all flex flex-col justify-between gap-4 bg-white dark:bg-slate-900 shadow-xs hover:shadow-md"
+                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-700 transition-all flex flex-col justify-between gap-2.5 bg-white dark:bg-slate-900 shadow-xs hover:shadow-md min-w-0"
                     >
-                      <div className="space-y-3">
+                      <div className="space-y-2 min-w-0">
                         {/* Card Top: Dept with Icon + Status Selector */}
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 flex items-center gap-1 truncate max-w-[170px]">
+                        <div className="flex items-center justify-between gap-2 min-w-0">
+                          <span className="min-w-0 flex-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 flex items-center gap-1 truncate">
                             <MatIcon
                               name={getDepartmentIcon(dept || { name: op.title })}
                               size={13}
@@ -764,32 +744,34 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                         )}
                       </div>
 
-                      {/* Card Bottom: Applicants count & Action buttons */}
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                        <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">
-                          <MatIcon name="group" size={14} />
-                          <span>{opApps.length} hồ sơ</span>
-                        </span>
+                      {/* Card Bottom: Applicants count & Balanced 2x2 Action Grid */}
+                      <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                            <MatIcon name="group" size={14} />
+                            <span>{opApps.length} hồ sơ</span>
+                          </span>
+                        </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="grid grid-cols-2 gap-1.5">
                           <button
                             type="button"
                             onClick={() => setViewingOpeningDetail(op)}
-                            className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors flex items-center gap-1"
+                            className="h-7 px-2 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors inline-flex items-center justify-center gap-1 min-w-0"
                             title="Xem chi tiết đầy đủ tin tuyển dụng"
                           >
-                            <MatIcon name="info" size={13} />
-                            <span>Chi Tiết</span>
+                            <MatIcon name="info" size={13} className="shrink-0" />
+                            <span className="truncate">Chi tiết</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => setEditingOpening(op)}
-                            className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 cursor-pointer transition-colors flex items-center gap-1 border border-amber-200/80 dark:border-amber-800/60"
+                            className="h-7 px-2 text-[11px] font-semibold rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 cursor-pointer transition-colors inline-flex items-center justify-center gap-1 border border-amber-200/80 dark:border-amber-800/60 min-w-0"
                             title="Chỉnh sửa thông tin vị trí tuyển dụng"
                           >
-                            <MatIcon name="edit" size={13} />
-                            <span>Chỉnh Sửa</span>
+                            <MatIcon name="edit" size={13} className="shrink-0" />
+                            <span className="truncate">Chỉnh sửa</span>
                           </button>
 
                           <button
@@ -798,9 +780,10 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                               setSelectedOpeningFilter(op.id);
                               setActiveSubTab('resumes');
                             }}
-                            className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 hover:bg-blue-100 cursor-pointer transition-colors"
+                            className="h-7 px-2 text-[11px] font-semibold rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 hover:bg-blue-100 cursor-pointer transition-colors inline-flex items-center justify-center min-w-0"
+                            title="Xem hồ sơ ứng tuyển"
                           >
-                            Xem Hồ Sơ
+                            <span className="truncate">Xem hồ sơ</span>
                           </button>
 
                           <button
@@ -809,9 +792,10 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                               setSelectedOpeningFilter(op.id);
                               setActiveSubTab('pipeline');
                             }}
-                            className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-300 hover:bg-purple-100 cursor-pointer transition-colors"
+                            className="h-7 px-2 text-[11px] font-semibold rounded-lg bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-300 hover:bg-purple-100 cursor-pointer transition-colors inline-flex items-center justify-center min-w-0"
+                            title="Mở quy trình tuyển dụng"
                           >
-                            Quy Trình
+                            <span className="truncate">Quy trình</span>
                           </button>
                         </div>
                       </div>
@@ -912,7 +896,7 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="axiom-grid-cards">
               {filteredApps.map((app) => {
                 const stageMeta = STAGE_LABELS[app.stage] || {
                   label: app.stage,
@@ -920,14 +904,15 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                 };
                 const cand = app.candidate;
                 const op = app.opening;
-                const rawCandName = cand?.full_name || (app as any).candidate_name || 'Ứng viên';
+                const appFb = app as unknown as Record<string, string | undefined>;
+                const rawCandName = cand?.full_name || appFb.candidate_name || 'Ứng viên';
                 const candName =
                   rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
-                const opTitle = op?.title || (app as any).opening_title || 'Vị trí tuyển dụng';
-                const candEmail = cand?.email || (app as any).candidate_email || '';
-                const candPhone = cand?.phone || (app as any).candidate_phone || '';
-                const candCvUrl = cand?.cv_url || (app as any).candidate_cv_url || '';
-                const candNotes = cand?.notes || (app as any).candidate_notes || '';
+                const opTitle = op?.title || appFb.opening_title || 'Vị trí tuyển dụng';
+                const candEmail = cand?.email || appFb.candidate_email || '';
+                const candPhone = cand?.phone || appFb.candidate_phone || '';
+                const candCvUrl = cand?.cv_url || appFb.candidate_cv_url || '';
+                const candNotes = cand?.notes || appFb.candidate_notes || '';
                 const hasCanvaCv = candCvUrl && candCvUrl.startsWith('resume://');
                 const dept = departments.find((d) => d.id === op?.department_id);
                 const lastAttempt = app.assessment_attempts?.[0];
@@ -1316,12 +1301,13 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                       </div>
                     ) : (
                       colApps.map((app) => {
+                        const appFb = app as unknown as Record<string, string | undefined>;
                         const rawCandName =
-                          app.candidate?.full_name || (app as any).candidate_name || 'Ứng viên';
+                          app.candidate?.full_name || appFb.candidate_name || 'Ứng viên';
                         const candName =
                           rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
                         const opTitle =
-                          app.opening?.title || (app as any).opening_title || 'Vị trí tuyển dụng';
+                          app.opening?.title || appFb.opening_title || 'Vị trí tuyển dụng';
                         const lastAttempt = app.assessment_attempts?.[0];
                         const lastInterview = app.interview_sessions?.[0];
                         const isDragging = draggedAppId === app.id;
@@ -1445,8 +1431,8 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
                 setSelectedApp((prev) => (prev ? { ...prev, stage: 'REJECTED' } : null));
                 refreshSelected(appId);
                 fetchData();
-              } catch (err: any) {
-                onNotify?.(err.message || 'Lỗi khi từ chối ứng viên');
+              } catch (err: unknown) {
+                onNotify?.(err instanceof Error ? err.message : 'Lỗi khi từ chối ứng viên');
               } finally {
                 setActionLoading(false);
               }
@@ -1477,8 +1463,8 @@ export function ManagerRecruitmentTab({ organizationId, onNotify }: ManagerRecru
               }
               await refreshSelected(appId);
               fetchData();
-            } catch (err: any) {
-              onNotify?.(err.message || 'Lỗi gửi đánh giá');
+            } catch (err: unknown) {
+              onNotify?.(err instanceof Error ? err.message : 'Lỗi gửi đánh giá');
               fetchData();
             } finally {
               setSubmittingReview(false);

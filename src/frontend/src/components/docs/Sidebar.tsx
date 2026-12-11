@@ -96,18 +96,18 @@ export default function Sidebar() {
       {/* Sidebar Container */}
       <aside
         className={clsx(
-          'fixed md:sticky top-0 md:top-16 left-0 h-screen md:h-[calc(100vh-4rem)] w-[270px] lg:w-[280px] shrink-0 bg-[#F8FAFC] dark:bg-neutral-950 border-r border-[#E2E8F0] dark:border-neutral-800 flex flex-col transition-transform duration-300 z-40 md:z-10',
+          'fixed md:sticky top-0 md:top-16 left-0 h-screen md:h-[calc(100vh-4rem)] w-[270px] lg:w-[280px] shrink-0 bg-background border-r border-border flex flex-col transition-transform duration-300 z-40 md:z-10',
           mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         )}
       >
         {/* Top Header inside Sidebar: Search & Doc Title */}
-        <div className="p-4 pb-3 border-b border-[#E2E8F0]/70 dark:border-neutral-800">
+        <div className="p-4 pb-3 border-b border-border">
           <div className="flex items-center justify-between mb-3 px-1">
             <div className="flex items-center gap-2">
-              <span className="text-[12px] font-bold text-slate-800 dark:text-white tracking-tight">
-                Tài liệu Axiom DX-OS
+              <span className="text-[12px] font-bold text-foreground tracking-tight">
+                Tài liệu Axiom
               </span>
-              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-blue-100/80 text-[#2563EB] dark:bg-blue-950/80 dark:text-blue-400 rounded-md">
+              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-primary/10 text-primary rounded-md">
                 v2.4
               </span>
             </div>
@@ -170,8 +170,8 @@ export default function Sidebar() {
                         className={clsx(
                           'relative px-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-150 flex items-center justify-between group',
                           isActive
-                            ? 'bg-blue-50/90 text-[#2563EB] font-semibold border border-blue-200/60 shadow-xs dark:bg-blue-950/50 dark:text-blue-400 dark:border-blue-800'
-                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/40 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-800/60'
+                            ? 'bg-primary/10 text-primary font-semibold border border-primary/25'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                         )}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -180,8 +180,8 @@ export default function Sidebar() {
                             className={clsx(
                               'w-4 h-4 shrink-0 transition-colors',
                               isActive
-                                ? 'text-[#2563EB]'
-                                : 'text-slate-400 group-hover:text-slate-700 dark:text-neutral-500 dark:group-hover:text-neutral-200'
+                                ? 'text-primary'
+                                : 'text-muted-foreground group-hover:text-foreground'
                             )}
                           />
                           <span className="truncate">{item.name}</span>
@@ -192,8 +192,8 @@ export default function Sidebar() {
                             className={clsx(
                               'text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0',
                               isActive
-                                ? 'bg-blue-200/60 text-[#1d4ed8] dark:bg-blue-900/60 dark:text-blue-300'
-                                : 'bg-slate-200/60 text-slate-500 group-hover:bg-slate-200 group-hover:text-slate-700 dark:bg-neutral-800 dark:text-neutral-400 dark:group-hover:bg-neutral-700 dark:group-hover:text-neutral-200'
+                                ? 'bg-primary/15 text-primary'
+                                : 'bg-muted text-muted-foreground'
                             )}
                           >
                             {item.badge}

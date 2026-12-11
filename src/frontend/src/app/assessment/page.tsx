@@ -41,7 +41,7 @@ interface PublicAssessmentData {
   score?: number | null;
   duration_minutes: number;
   passing_score?: number;
-  questions: any[];
+  questions: Record<string, unknown>[];
   requires_webcam?: boolean;
   stage?: string;
   answers_json?: string | null;
@@ -57,7 +57,7 @@ function PublicAssessmentContent() {
   // States
   const [assessment, setAssessment] = useState<PublicAssessmentData | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(token));
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(
@@ -95,15 +95,15 @@ function PublicAssessmentContent() {
   // Parse questions
   const questions = useMemo(() => {
     if (!assessment || !Array.isArray(assessment.questions)) return [];
-    return assessment.questions.map((q: any, idx: number) => ({
+    return assessment.questions.map((q: Record<string, unknown>, idx: number) => ({
       id: String(q.id || `q_${idx + 1}`),
-      text: q.text || q.question || `Câu hỏi ${idx + 1}`,
-      type: q.type === 'ESSAY' || q.type === 'TEXT' ? 'TEXT' : q.type || 'MULTIPLE_CHOICE',
-      options: Array.isArray(q.options) ? q.options : [],
+      text: String(q.text || q.question || `Câu hỏi ${idx + 1}`),
+      type: q.type === 'ESSAY' || q.type === 'TEXT' ? 'TEXT' : String(q.type || 'MULTIPLE_CHOICE'),
+      options: Array.isArray(q.options) ? (q.options as string[]) : [],
       required: q.required !== false,
-      points: q.points ?? 10,
-      rubric: q.rubric,
-      description: q.description || null,
+      points: typeof q.points === 'number' ? q.points : 10,
+      rubric: typeof q.rubric === 'string' ? q.rubric : undefined,
+      description: typeof q.description === 'string' ? q.description : null,
       correct_option: q.correct_option,
     }));
   }, [assessment]);
@@ -119,7 +119,7 @@ function PublicAssessmentContent() {
 
   // Helper to verify multiple choice correctness
   const checkAnswerCorrectness = useCallback(
-    (userAns: string | undefined, correctOpt: any, options?: string[]): boolean => {
+    (userAns: string | undefined, correctOpt: unknown, options?: string[]): boolean => {
       if (!userAns || correctOpt === undefined || correctOpt === null) return false;
       const uStr = String(userAns).trim().toLowerCase();
       const cStr = String(correctOpt).trim().toLowerCase();
@@ -177,20 +177,20 @@ function PublicAssessmentContent() {
   // 1. Fetch Assessment via public Careers API
   useEffect(() => {
     if (!token) {
-      setLoading(false);
       return;
     }
 
     let ignore = false;
     publicCareersApi
       .getAssessment(token)
-      .then((data: PublicAssessmentData) => {
+      .then((res) => {
         if (ignore) return;
+        const data = res as unknown as PublicAssessmentData;
         setAssessment(data);
 
         const isAlreadySubmitted = Boolean(
           (data.status === 'SUBMITTED' && data.submitted_at) ||
-          (data as any).is_submitted ||
+          (data as unknown as Record<string, unknown>).is_submitted ||
           data.status === 'FAILED'
         );
         if (isAlreadySubmitted) {
@@ -237,12 +237,11 @@ function PublicAssessmentContent() {
 
         setLoading(false);
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         if (ignore) return;
         console.error('Failed to load public assessment', err);
-        setErrorMessage(
-          err.message || 'Mã truy cập bài kiểm tra không hợp lệ, đã bị hủy hoặc đã hết hạn.'
-        );
+        const msg = err instanceof Error ? err.message : undefined;
+        setErrorMessage(msg || 'Mã truy cập bài kiểm tra không hợp lệ, đã bị hủy hoặc đã hết hạn.');
         setLoading(false);
       });
 
@@ -254,16 +253,19 @@ function PublicAssessmentContent() {
   // Fullscreen Helpers
   const enterFullscreen = async () => {
     try {
-      const el = document.documentElement;
+      const el = document.documentElement as HTMLElement & {
+        webkitRequestFullscreen?: () => Promise<void> | void;
+      };
       if (el.requestFullscreen) {
         await el.requestFullscreen();
-      } else if ((el as any).webkitRequestFullscreen) {
-        (el as any).webkitRequestFullscreen();
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
       }
       setIsFullscreen(true);
     } catch (err) {
       console.warn('Fullscreen entry request rejected or cancelled', err);
-      const isFs = Boolean(document.fullscreenElement || (document as any).webkitFullscreenElement);
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const isFs = Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
       setIsFullscreen(isFs);
     }
   };
@@ -330,7 +332,7 @@ function PublicAssessmentContent() {
         } else {
           setConfirmSubmitModal(false);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Submission failed', err);
         if (!forcedTermination) {
           alert('Không thể nộp bài đánh giá lúc này. Vui lòng kiểm tra lại kết nối mạng.');
@@ -346,8 +348,10 @@ function PublicAssessmentContent() {
   useEffect(() => {
     if (!isExamStarted || submitted || isViolationTerminated || timeLeft === null) return;
     if (timeLeft <= 0) {
-      doSubmitAssessment(false, 'Hết thời gian làm bài kiểm tra');
-      return;
+      const timeout = setTimeout(() => {
+        void doSubmitAssessment(false, 'Hết thời gian làm bài kiểm tra');
+      }, 0);
+      return () => clearTimeout(timeout);
     }
 
     const interval = setInterval(() => {
@@ -368,7 +372,8 @@ function PublicAssessmentContent() {
     if (!isExamStarted || submitted || isViolationTerminated || loading || !assessment) return;
 
     const checkAndSyncFullscreen = () => {
-      const isFs = Boolean(document.fullscreenElement || (document as any).webkitFullscreenElement);
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const isFs = Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
       setIsFullscreen(isFs);
       return isFs;
     };

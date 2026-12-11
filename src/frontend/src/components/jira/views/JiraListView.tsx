@@ -147,7 +147,11 @@ export function JiraListView({
                         value={issue.status}
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) =>
-                          handleQuickStatusChange(issue.id, e.target.value, e as any)
+                          handleQuickStatusChange(
+                            issue.id,
+                            e.target.value,
+                            e as unknown as React.MouseEvent
+                          )
                         }
                         className={`text-[10px] font-bold uppercase rounded-lg px-2 py-1 border transition-all ${
                           issue.status === 'DONE'

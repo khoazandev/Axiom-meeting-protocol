@@ -10,12 +10,12 @@ export default function RegisterPage() {
   const router = useRouter();
 
   return (
-    <div className="min-h-screen bg-[#F6F8FC] dark:bg-black text-slate-900 dark:text-neutral-100 flex flex-col justify-between relative overflow-hidden selection:bg-[#4F7BF7]/20 transition-colors">
+    <div className="min-h-dvh bg-background text-foreground flex flex-col justify-between relative overflow-hidden selection:bg-primary/20 transition-colors">
       {/* Background Dot Matrix Pattern */}
       <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1.2px,transparent_1.2px)] dark:bg-[radial-gradient(#262626_1.2px,transparent_1.2px)] [background-size:24px_24px] pointer-events-none opacity-70" />
 
       {/* Top Navbar */}
-      <header className="relative z-20 w-full max-w-5xl mx-auto px-6 py-6 flex items-center justify-between">
+      <header className="relative z-20 axiom-shell-reading py-4 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2 group">
           <Logo size={34} showText={true} subtitle="DX-OS" />
         </Link>
@@ -94,7 +94,7 @@ export default function RegisterPage() {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-20 w-full max-w-5xl mx-auto px-6 py-4 text-center text-xs text-slate-400">
+      <footer className="relative z-20 axiom-shell-reading py-4 text-center text-xs text-slate-400">
         Axiom Digital Enterprise • Hệ Thống Điều Hành Doanh Nghiệp Tự Chủ
       </footer>
     </div>

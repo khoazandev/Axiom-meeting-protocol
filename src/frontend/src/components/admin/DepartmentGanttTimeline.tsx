@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { MatIcon } from '@/components/ui/MatIcon';
 import { TimelineGanttItem, DepartmentProgressItem } from '@/lib/api';
 import { AxiomSelect } from '@/components/ui/AxiomSelect';
+import { TopSyncedScrollContainer } from '@/components/ui/TopSyncedScrollContainer';
 
 interface DepartmentGanttTimelineProps {
   departments: DepartmentProgressItem[];
@@ -334,8 +335,8 @@ export function DepartmentGanttTimeline({
 
       {/* ── GANTT ROADMAP GRID CANVAS ── */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <div className="min-w-[950px]">
+        <TopSyncedScrollContainer measureKey={`${totalDays}-${departments.length}`}>
+          <div style={{ minWidth: `${Math.max(1380, 288 + totalDays * 78)}px` }}>
             {/* ── TIMELINE HEADER ── */}
             <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-850/80 text-[11px] font-bold text-slate-500">
               {/* Left Column Label */}
@@ -544,7 +545,7 @@ export function DepartmentGanttTimeline({
                 })}
             </div>
           </div>
-        </div>
+        </TopSyncedScrollContainer>
       </div>
 
       {/* ── MODAL: TASK DETAIL ── */}

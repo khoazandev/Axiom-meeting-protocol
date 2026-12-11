@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { meetingsApi, meetingApi, organizationAdminApi, Meeting, OrgMemberDetail } from '@/lib/api';
 import { useAuthStore } from '@/lib/store/useAuthStore';
@@ -28,14 +28,28 @@ import {
 } from 'lucide-react';
 import { MatIcon } from '@/components/ui/MatIcon';
 import { MeetingDetailsModal } from '@/components/knowledge/MeetingDetailsModal';
+import { ManagerCalendarTab } from '@/components/manager/ManagerCalendarTab';
+import {
+  TabPageHeader,
+  TAB_ACTION_INPUT,
+  TAB_ACTION_PRIMARY,
+  TAB_ACTION_SECONDARY,
+  TAB_SEGMENT_WRAP,
+  TAB_SEGMENT_ITEM_ACTIVE,
+  TAB_SEGMENT_ITEM_IDLE,
+} from '@/components/ui/TabPageHeader';
 import { generateInitialsAvatar } from '@/components/profile/UserProfileModal';
 import { resolveMeetingState, getMeetingStateBadge, MeetingState } from '@/lib/meetingState';
 
 interface ManagerMeetingsTabProps {
   onNotify: (msg: string) => void;
+  initialViewMode?: 'list' | 'calendar';
 }
 
-export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
+export function ManagerMeetingsTab({
+  onNotify,
+  initialViewMode = 'list',
+}: ManagerMeetingsTabProps) {
   const router = useRouter();
   const { user, activeOrganization } = useAuthStore();
   const resolvedOrgId =
@@ -49,7 +63,14 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
   const [deptMembers, setDeptMembers] = useState<OrgMemberDetail[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchFilter, setSearchFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | MeetingState>('ALL');
+  const [statusFilter, setStatusFilter] = useState<MeetingState>('LIVE');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>(initialViewMode);
+
+  const [prevInitialViewMode, setPrevInitialViewMode] = useState(initialViewMode);
+  if (initialViewMode !== prevInitialViewMode) {
+    setPrevInitialViewMode(initialViewMode);
+    setViewMode(initialViewMode);
+  }
 
   // Modal State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -80,111 +101,118 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
   } | null>(null);
 
   // Load Initial Real Data and keep refreshed
-  useEffect(() => {
-    loadRealData(true);
-    const interval = setInterval(() => {
-      loadRealData(false);
-    }, 4000);
+  const loadRealData = useCallback(
+    async (showLoadingSpinner: boolean = false) => {
+      if (showLoadingSpinner) {
+        setIsLoading(true);
+      }
+      if (!resolvedOrgId) {
+        setIsLoading(false);
+        setMeetings([]);
+        setExecutiveMeetings([]);
+        setDeptMembers([]);
+        return;
+      }
+      try {
+        const [meetingsRes, membersRes] = await Promise.allSettled([
+          meetingApi.listWithFilters(),
+          organizationAdminApi.getMembers(resolvedOrgId),
+        ]);
 
-    const onFocus = () => {
-      loadRealData(false);
-    };
-    window.addEventListener('focus', onFocus);
+        // 1. All Meetings Accessible to this Manager (department meetings + invited executive meetings)
+        if (meetingsRes.status === 'fulfilled' && Array.isArray(meetingsRes.value)) {
+          const accessible = meetingsRes.value;
+          setMeetings(accessible);
 
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [user?.department_id, resolvedOrgId]);
-
-  const loadRealData = async (showLoadingSpinner: boolean = false) => {
-    if (showLoadingSpinner) {
-      setIsLoading(true);
-    }
-    if (!resolvedOrgId) {
-      setIsLoading(false);
-      setMeetings([]);
-      setExecutiveMeetings([]);
-      setDeptMembers([]);
-      return;
-    }
-    try {
-      const [meetingsRes, membersRes] = await Promise.allSettled([
-        meetingApi.listWithFilters(),
-        organizationAdminApi.getMembers(resolvedOrgId),
-      ]);
-
-      // 1. All Meetings Accessible to this Manager (department meetings + invited executive meetings)
-      if (meetingsRes.status === 'fulfilled' && Array.isArray(meetingsRes.value)) {
-        const accessible = meetingsRes.value;
-        setMeetings(accessible);
-
-        // 2. Executive / Concluded Meetings (for inheritance)
-        const executiveList = accessible
-          .filter((m) => {
-            const s = (m.status || '').toUpperCase();
-            return (
-              s === 'ENDED' ||
-              s === 'COMPLETED' ||
-              !m.department_id ||
-              (m as any).meeting_type === 'EXECUTIVE' ||
-              Boolean(
-                m.title &&
-                (m.title.toLowerCase().includes('cấp cao') ||
-                  m.title.toLowerCase().includes('ban điều hành'))
-              )
-            );
-          })
-          .sort((a, b) => {
-            const isAEnded =
-              (a.status || '').toUpperCase() === 'ENDED' ||
-              (a.status || '').toUpperCase() === 'COMPLETED';
-            const isBEnded =
-              (b.status || '').toUpperCase() === 'ENDED' ||
-              (b.status || '').toUpperCase() === 'COMPLETED';
-            if (isAEnded && !isBEnded) return -1;
-            if (!isAEnded && isBEnded) return 1;
-            return (
-              new Date(b.created_at || b.scheduled_at || 0).getTime() -
-              new Date(a.created_at || a.scheduled_at || 0).getTime()
-            );
-          });
-        setExecutiveMeetings(executiveList);
-      } else {
-        // Fallback to basic list with graceful error handling
-        try {
-          const fallback = await meetingsApi.list(0, 50);
-          if (Array.isArray(fallback)) {
-            setMeetings(fallback);
+          // 2. Executive / Concluded Meetings (for inheritance)
+          const executiveList = accessible
+            .filter((m) => {
+              const s = (m.status || '').toUpperCase();
+              return (
+                s === 'ENDED' ||
+                s === 'COMPLETED' ||
+                !m.department_id ||
+                (m as { meeting_type?: string }).meeting_type === 'EXECUTIVE' ||
+                Boolean(
+                  m.title &&
+                  (m.title.toLowerCase().includes('cấp cao') ||
+                    m.title.toLowerCase().includes('ban điều hành'))
+                )
+              );
+            })
+            .sort((a, b) => {
+              const isAEnded =
+                (a.status || '').toUpperCase() === 'ENDED' ||
+                (a.status || '').toUpperCase() === 'COMPLETED';
+              const isBEnded =
+                (b.status || '').toUpperCase() === 'ENDED' ||
+                (b.status || '').toUpperCase() === 'COMPLETED';
+              if (isAEnded && !isBEnded) return -1;
+              if (!isAEnded && isBEnded) return 1;
+              return (
+                new Date(b.created_at || b.scheduled_at || 0).getTime() -
+                new Date(a.created_at || a.scheduled_at || 0).getTime()
+              );
+            });
+          setExecutiveMeetings(executiveList);
+        } else {
+          // Fallback to basic list with graceful error handling
+          try {
+            const fallback = await meetingsApi.list(0, 50);
+            if (Array.isArray(fallback)) {
+              setMeetings(fallback);
+            }
+          } catch (fbErr) {
+            console.warn('Could not load meetings fallback gracefully:', fbErr);
           }
-        } catch (fbErr) {
-          console.warn('Could not load meetings fallback gracefully:', fbErr);
         }
-      }
 
-      // 3. Department Members - Strictly isolate to this manager's department only
-      if (membersRes.status === 'fulfilled' && Array.isArray(membersRes.value)) {
-        const rawMembers = membersRes.value;
-        const myDeptId =
-          user?.department_id ||
-          rawMembers.find(
-            (m) =>
-              (m.user_id === user?.id || m.email === user?.email) &&
-              (m.role || '').toUpperCase() === 'MANAGER'
-          )?.department_id ||
-          rawMembers.find((m) => m.user_id === user?.id || m.email === user?.email)
-            ?.department_id ||
-          null;
+        // 3. Department Members - Strictly isolate to this manager's department only
+        if (membersRes.status === 'fulfilled' && Array.isArray(membersRes.value)) {
+          const rawMembers = membersRes.value;
+          const myDeptId =
+            user?.department_id ||
+            rawMembers.find(
+              (m) =>
+                (m.user_id === user?.id || m.email === user?.email) &&
+                (m.role || '').toUpperCase() === 'MANAGER'
+            )?.department_id ||
+            rawMembers.find((m) => m.user_id === user?.id || m.email === user?.email)
+              ?.department_id ||
+            null;
 
-        const filtered = myDeptId ? rawMembers.filter((m) => m.department_id === myDeptId) : [];
-        setDeptMembers(filtered);
+          const filtered = myDeptId ? rawMembers.filter((m) => m.department_id === myDeptId) : [];
+          setDeptMembers(filtered);
+        }
+      } catch (err) {
+        console.error('Failed to load manager meetings data:', err);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (err) {
-      console.error('Failed to load manager meetings data:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    },
+    [resolvedOrgId, user]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      await Promise.resolve();
+      if (!cancelled) await loadRealData(true);
+    };
+    void run();
+    const interval = setInterval(() => {
+      void loadRealData(false);
+    }, 4000);
+    const handleFocus = () => {
+      void loadRealData(false);
+    };
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [loadRealData]);
 
   // File Upload for Agenda
   const handleDeptFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -209,8 +237,8 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
         setNewAgendaText(extractedContent);
         setDeptUploadedFile(file.name);
       }
-    } catch (err: any) {
-      alert(err?.message || 'Không thể trích xuất nội dung file.');
+    } catch (err: unknown) {
+      alert((err instanceof Error ? err.message : '') || 'Không thể trích xuất nội dung file.');
     } finally {
       setIsParsingDeptFile(false);
       if (deptFileInputRef.current) deptFileInputRef.current.value = '';
@@ -280,7 +308,15 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
 
       const decisions: string[] = [];
       if (decisionsRes.status === 'fulfilled' && Array.isArray(decisionsRes.value)) {
-        decisions.push(...decisionsRes.value.map((d: any) => d.decision_text || d.topic || ''));
+        decisions.push(
+          ...decisionsRes.value.map(
+            (d) =>
+              (d as { decision_text?: string; topic?: string; content?: string }).decision_text ||
+              (d as { topic?: string }).topic ||
+              (d as { content?: string }).content ||
+              ''
+          )
+        );
       }
 
       let summaryText = '';
@@ -291,7 +327,7 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
 
         // If decisions is empty, extract from sData.decisions (string or list)
         if (decisions.length === 0 && sData.decisions) {
-          const rawDec = (sData as any).decisions;
+          const rawDec = (sData as { decisions?: unknown }).decisions;
           if (typeof rawDec === 'string') {
             const lines = rawDec
               .split('\n')
@@ -305,9 +341,11 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
             decisions.push(...lines);
           } else if (Array.isArray(rawDec)) {
             decisions.push(
-              ...rawDec.map((d: any) =>
-                typeof d === 'string' ? d : d.decision_text || d.topic || d.description || ''
-              )
+              ...rawDec.map((d: unknown) => {
+                if (typeof d === 'string') return d;
+                const item = d as { decision_text?: string; topic?: string; description?: string };
+                return item.decision_text || item.topic || item.description || '';
+              })
             );
           }
         }
@@ -315,7 +353,7 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
 
       const tasks: string[] = [];
       if (tasksRes.status === 'fulfilled' && Array.isArray(tasksRes.value)) {
-        tasks.push(...tasksRes.value.map((t: any) => t.title || t.description || ''));
+        tasks.push(...tasksRes.value.map((t) => t.title || t.description || ''));
       }
 
       // If tasks is empty, check key_points from summary
@@ -414,9 +452,11 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
 
       onNotify(`Đã khởi tạo và bắt đầu phòng họp: ${created.title}`);
       router.push(`/meetings/${created.id}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to create department meeting:', err);
-      alert(err?.message || 'Không thể tạo cuộc họp. Vui lòng thử lại.');
+      alert(
+        (err instanceof Error ? err.message : '') || 'Không thể tạo cuộc họp. Vui lòng thử lại.'
+      );
     } finally {
       setIsSubmittingCreate(false);
     }
@@ -477,7 +517,6 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
       const inHost = (m.host_name || '').toLowerCase().includes(query);
       const matchesSearch = inTitle || inHost;
       if (!matchesSearch) return false;
-      if (statusFilter === 'ALL') return true;
       return resolveMeetingState(m) === statusFilter;
     })
     .sort((a, b) => {
@@ -513,7 +552,7 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
             });
           }
         }}
-        className={`p-4 rounded-xl border transition-all flex flex-col gap-3 shadow-2xs group ${
+        className={`p-3 rounded-xl border transition-all flex flex-col justify-between gap-2 shadow-2xs group min-w-0 ${
           isEnded ? 'cursor-pointer hover:border-slate-400 dark:hover:border-slate-600' : ''
         } ${
           isLive
@@ -523,15 +562,15 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
               : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/20 hover:bg-white dark:hover:bg-slate-800/50 opacity-95'
         }`}
       >
-        <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-mono">
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-mono truncate max-w-[140px]">
               {meeting.department_name || user?.department_name || 'Bộ Phận Kỹ Thuật'}
             </span>
 
             {/* Dynamic State Badge (SẮP, ĐANG, KẾT THÚC) */}
             <div
-              className={`flex items-center gap-1.5 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full ${badge.color}`}
+              className={`flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badge.color}`}
             >
               {badge.pulse && <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />}
               <span>{badge.label}</span>
@@ -539,13 +578,13 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
           </div>
 
           <h4
-            className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1"
+            className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug"
             title={meeting.title}
           >
             {meeting.title}
           </h4>
 
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-0.5 flex-wrap gap-2">
+          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-0.5 flex-wrap gap-x-2 gap-y-1">
             <span
               className={`flex items-center gap-1 font-mono font-semibold ${
                 isLive
@@ -596,29 +635,7 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
             </span>
           </div>
 
-          {/* State-Specific Status Banner */}
-          {isLive && (
-            <div className="flex items-center gap-2 pt-1">
-              <div className="flex items-center gap-0.5 h-4 px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60">
-                <span className="w-0.5 h-3 bg-emerald-500 rounded-full animate-pulse" />
-                <span className="w-0.5 h-1.5 bg-emerald-500 rounded-full animate-pulse delay-75" />
-                <span className="w-0.5 h-2.5 bg-emerald-500 rounded-full animate-pulse delay-150" />
-                <span className="w-0.5 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                <span className="text-[9.5px] text-emerald-700 dark:text-emerald-400 font-mono ml-1 font-bold">
-                  STT & AI MOM ENGINE ACTIVE
-                </span>
-              </div>
-            </div>
-          )}
-
-          {isUpcoming && (
-            <div className="flex items-center gap-2 pt-1 text-[11px] text-blue-600 dark:text-blue-400 font-medium">
-              <Clock size={13} />
-              <span>
-                Phòng họp đã lên lịch. Trưởng phòng có thể bấm "Bắt đầu sớm" để triệu tập họp ngay.
-              </span>
-            </div>
-          )}
+          {/* Removed noisy equalizer & verbose upcoming boilerplate for clean scannable cards */}
 
           {isEnded && (
             <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-500 font-medium">
@@ -710,210 +727,143 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* ── Top Action Header Banner ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
-              Điều Hành Cuộc Họp Phòng Ban
-            </h2>
-            <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800">
-              {user?.department_name || 'Bộ Phận Kỹ Thuật'}
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Quản trị các buổi họp triển khai, kết nối tự động nghị quyết từ ban lãnh đạo và giám sát
-            phân công nhiệm vụ.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchFilter}
-              onChange={(e) => setSearchFilter(e.target.value)}
-              placeholder="Tìm cuộc họp, chủ trì..."
-              className="pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 w-48 sm:w-60 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setCreateMode('blank');
-              setIsCreateModalOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition-all shadow-xs cursor-pointer shrink-0 active:scale-95"
-          >
-            <Plus size={15} />
-            <span>Tạo Cuộc Họp</span>
-          </button>
-        </div>
-      </div>
-
-      {/* ── Quick Inherit Banner ── */}
-      {executiveMeetings.length > 0 && (
-        <div className="bg-gradient-to-r from-blue-50 via-indigo-50/50 to-purple-50/40 dark:from-blue-950/30 dark:via-indigo-950/20 dark:to-slate-900 border border-blue-200/80 dark:border-blue-900/50 rounded-2xl p-4 shadow-2xs">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                <MatIcon name="account_tree" className="text-[18px]" />
-              </div>
-              <div>
-                <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wide">
-                  Kế Thừa Quyết Sách Từ Ban Lãnh Đạo
-                </h3>
-                <p className="text-[11.5px] text-slate-600 dark:text-slate-300 mt-0.5">
-                  Có <strong>{executiveMeetings.length} cuộc họp cấp cao</strong> đã kết thúc. Bạn
-                  có thể kế thừa các Action Items & Quyết sách để mở cuộc họp triển khai cho nhân
-                  sự.
-                </p>
-              </div>
+    <div className="space-y-5 animate-in fade-in duration-200">
+      <TabPageHeader
+        title="Cuộc họp phòng ban"
+        subtitle={
+          <>
+            {liveCount} đang họp · {upcomingCount} sắp diễn ra · {endedCount} đã kết thúc
+          </>
+        }
+        actions={
+          <>
+            <div className={TAB_SEGMENT_WRAP}>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`w-24 truncate ${
+                  viewMode === 'list' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+                }`}
+              >
+                Danh sách
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('calendar')}
+                className={`w-24 truncate ${
+                  viewMode === 'calendar' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+                }`}
+              >
+                Lịch họp
+              </button>
             </div>
+
+            {viewMode === 'list' && (
+              <div className="relative">
+                <Search
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+                />
+                <input
+                  type="text"
+                  value={searchFilter}
+                  onChange={(e) => setSearchFilter(e.target.value)}
+                  placeholder="Tìm cuộc họp..."
+                  className={`${TAB_ACTION_INPUT} w-44 sm:w-52`}
+                />
+              </div>
+            )}
+
+            {executiveMeetings.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateMode('inherit');
+                  setIsCreateModalOpen(true);
+                }}
+                className={TAB_ACTION_SECONDARY}
+                title={`Kế thừa nghị quyết từ ${executiveMeetings.length} cuộc họp cấp cao`}
+              >
+                <span>Kế thừa ({executiveMeetings.length})</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => {
-                setCreateMode('inherit');
+                setCreateMode('blank');
                 setIsCreateModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer"
+              className={TAB_ACTION_PRIMARY}
             >
-              <Sparkles size={14} />
-              <span>Kế Thừa & Tạo Họp Ngay</span>
+              <Plus size={14} />
+              <span>Tạo cuộc họp</span>
             </button>
-          </div>
-        </div>
-      )}
+          </>
+        }
+        bottomBar={
+          viewMode === 'list' ? (
+            <div className="flex items-center overflow-x-auto scrollbar-none">
+              <div className={TAB_SEGMENT_WRAP}>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('LIVE')}
+                  className={`w-32 truncate tabular-nums ${
+                    statusFilter === 'LIVE' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+                  }`}
+                >
+                  Đang họp ({liveCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('UPCOMING')}
+                  className={`w-32 truncate tabular-nums ${
+                    statusFilter === 'UPCOMING' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+                  }`}
+                >
+                  Sắp tới ({upcomingCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('ENDED')}
+                  className={`w-32 truncate tabular-nums ${
+                    statusFilter === 'ENDED' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+                  }`}
+                >
+                  Đã kết thúc ({endedCount})
+                </button>
+              </div>
+            </div>
+          ) : undefined
+        }
+      />
 
-      {/* ── 3 Lifecycle State Filter Tabs (Đồng bộ với Owner) ── */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
-        <button
-          type="button"
-          onClick={() => setStatusFilter('ALL')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-            statusFilter === 'ALL'
-              ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 border-slate-200 dark:border-slate-700 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-100 dark:hover:bg-slate-800/60'
-          }`}
-        >
-          <span>TẤT CẢ</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
-            {allCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('LIVE')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-            statusFilter === 'LIVE'
-              ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 border-slate-200 dark:border-slate-700 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-100 dark:hover:bg-slate-800/60'
-          }`}
-        >
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-          <span>ĐANG DIỄN RA</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono bg-emerald-500 text-white font-bold">
-            {liveCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('UPCOMING')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-            statusFilter === 'UPCOMING'
-              ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 border-slate-200 dark:border-slate-700 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-100 dark:hover:bg-slate-800/60'
-          }`}
-        >
-          <Clock size={13} className="text-blue-500" />
-          <span>SẮP DIỄN RA</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
-            {upcomingCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('ENDED')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-            statusFilter === 'ENDED'
-              ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-100 dark:hover:bg-slate-800/60'
-          }`}
-        >
-          <CheckCircle2 size={13} className="text-slate-500" />
-          <span>ĐÃ KẾT THÚC</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
-            {endedCount}
-          </span>
-        </button>
-      </div>
-
-      {/* ── Meetings Grid ── */}
-      {isLoading ? (
-        <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-          <Loader2 className="w-6 h-6 animate-spin text-blue-600 mx-auto mb-2" />
-          <p className="text-xs text-slate-500">Đang tải danh sách cuộc họp phòng ban...</p>
+      {viewMode === 'calendar' ? (
+        <ManagerCalendarTab
+          onNotify={onNotify}
+          embedded={true}
+          externalMeetings={meetings}
+          externalLoading={isLoading}
+        />
+      ) : isLoading ? (
+        <div className="p-12 text-center bg-card rounded-2xl border border-border">
+          <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto mb-2" />
+          <p className="text-xs text-muted-foreground">Đang tải danh sách cuộc họp phòng ban...</p>
         </div>
       ) : filteredMeetings.length === 0 ? (
-        <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-          <Video className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-          <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300">
-            Chưa có cuộc họp nào
+        <div className="p-12 text-center bg-card rounded-2xl border border-border">
+          <Video className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
+          <h3 className="text-sm font-semibold text-foreground">
+            {statusFilter === 'LIVE' && 'Không có cuộc họp nào đang diễn ra'}
+            {statusFilter === 'UPCOMING' && 'Không có cuộc họp nào sắp diễn ra'}
+            {statusFilter === 'ENDED' && 'Chưa có cuộc họp nào đã kết thúc'}
           </h3>
-          <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-            Nhấn "Tạo Cuộc Họp" để lên lịch hoặc kế thừa nghị quyết từ ban lãnh đạo.
+          <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+            Nhấn &quot;Tạo cuộc họp&quot; để lên lịch hoặc chuyển bộ lọc để xem các cuộc họp khác.
           </p>
         </div>
-      ) : statusFilter === 'ALL' ? (
-        <div className="space-y-6">
-          {/* Section 1: LIVE Meetings */}
-          {liveFilteredMeetings.length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 px-1 text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                <span>Cuộc Họp Đang Diễn Ra ({liveFilteredMeetings.length})</span>
-              </div>
-              <div className="space-y-3.5">
-                {liveFilteredMeetings.map((m) => renderMeetingCard(m))}
-              </div>
-            </div>
-          )}
-
-          {/* Section 2: UPCOMING Meetings */}
-          {upcomingFilteredMeetings.length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 px-1 text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                <Clock size={14} className="text-blue-500" />
-                <span>Cuộc Họp Sắp Diễn Ra ({upcomingFilteredMeetings.length})</span>
-              </div>
-              <div className="space-y-3.5">
-                {upcomingFilteredMeetings.map((m) => renderMeetingCard(m))}
-              </div>
-            </div>
-          )}
-
-          {/* Section 3: ENDED Meetings */}
-          {endedFilteredMeetings.length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 px-1 text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                <CheckCircle2 size={14} className="text-slate-400" />
-                <span>Cuộc Họp Đã Kết Thúc ({endedFilteredMeetings.length})</span>
-              </div>
-              <div className="space-y-3.5">
-                {endedFilteredMeetings.map((m) => renderMeetingCard(m))}
-              </div>
-            </div>
-          )}
-        </div>
       ) : (
-        <div className="space-y-3.5">{filteredMeetings.map((m) => renderMeetingCard(m))}</div>
+        <div className="axiom-grid-cards">{filteredMeetings.map((m) => renderMeetingCard(m))}</div>
       )}
 
       {/* ── Modal Chi Tiết Biên Bản AI ── */}
@@ -927,8 +877,8 @@ export function ManagerMeetingsTab({ onNotify }: ManagerMeetingsTabProps) {
 
       {/* ── MODAL KHỞI TẠO CUỘC HỌP (2 CHẾ ĐỘ: TỰ TẠO MỚI & KẾ THỪA CẤP CAO) ── */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 md:p-6 overflow-hidden">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[92vh] shadow-2xl flex flex-col overflow-hidden animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-[min(calc(100vw-1.5rem),56rem)] max-h-[90dvh] shadow-2xl flex flex-col overflow-hidden animate-in fade-in duration-150">
             {/* Sticky Header */}
             <div className="shrink-0 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50/80 dark:bg-slate-900/90">
               <div className="flex items-center gap-3 min-w-0">

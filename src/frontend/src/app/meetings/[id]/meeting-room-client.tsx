@@ -86,6 +86,7 @@ import { useWebSpeech } from '@/hooks/useWebSpeech';
 import { useMeetingEvents } from '@/hooks/useMeetingEvents';
 import { MeetingPreJoinLobby, BackgroundOption } from '@/components/meetings/MeetingPreJoinLobby';
 import { BackgroundEffectControl } from '@/components/meetings/BackgroundEffectControl';
+import SubtitleLanguagePopover from '@/components/meetings/SubtitleLanguagePopover';
 import { useCameraBackgroundEffect } from '@/hooks/useCameraBackgroundEffect';
 import { ArchiveTransferModal } from '@/components/meetings/ArchiveTransferModal';
 import { InterviewScorecardModal } from '@/components/meetings/InterviewScorecardModal';
@@ -382,7 +383,13 @@ function RecordsListener({
   onNewRecord: (r: RecordEntry) => void;
   onTranscriptFinalized?: (text: string, timestamp: string) => void;
   onLiveSubtitleUpdate?: (sub: LiveSubtitleRecord) => void;
-  onRealtimeTaskDetected?: (task: any) => void;
+  onRealtimeTaskDetected?: (
+    task: ActionItemResponse & {
+      speaker_name?: string;
+      evidence_quote?: string;
+      deadline?: string;
+    }
+  ) => void;
 }) {
   const room = useRoomContext();
   const callbacksRef = useRef({
@@ -483,7 +490,12 @@ function RecordsListener({
   useEffect(() => {
     if (!room) return;
 
-    const onDataReceived = (payload: Uint8Array, participant?: any, kind?: any, topic?: string) => {
+    const onDataReceived = (
+      payload: Uint8Array,
+      participant?: { identity?: string },
+      kind?: unknown,
+      topic?: string
+    ) => {
       try {
         const text = new TextDecoder().decode(payload);
         console.warn(
@@ -530,7 +542,9 @@ function WebSpeechPublisher({
   const clientSttStateRef = useRef<'standby' | 'active'>('standby');
   const activeWatchdogRef = useRef<number | null>(null);
   const selectedLanguageRef = useRef(selectedLanguage);
-  selectedLanguageRef.current = selectedLanguage;
+  useEffect(() => {
+    selectedLanguageRef.current = selectedLanguage;
+  }, [selectedLanguage]);
 
   const syncClientSttState = useCallback(
     (state: 'standby' | 'active', langOverride?: string) => {
@@ -808,10 +822,35 @@ function LiveKitContent({
 }) {
   const room = useRoomContext();
   const { enabled: subtitlesEnabled } = useTranslationStore();
-  const { localParticipant, isMicrophoneEnabled, microphoneTrack } = useLocalParticipant();
+  const { localParticipant, isMicrophoneEnabled, isCameraEnabled, microphoneTrack } =
+    useLocalParticipant();
   const bgEffect = useCameraBackgroundEffect(selectedBackground ?? null);
+  const prevCameraEnabledRef = useRef(isCameraEnabled);
+
+  useEffect(() => {
+    if (prevCameraEnabledRef.current && !isCameraEnabled) {
+      onBackgroundChange?.({ id: 'none', name: 'Không có', type: 'none' });
+    }
+    prevCameraEnabledRef.current = isCameraEnabled;
+  }, [isCameraEnabled, onBackgroundChange]);
+
+  const handleSelectBackgroundInRoom = useCallback(
+    async (bg: BackgroundOption) => {
+      onBackgroundChange?.(bg);
+      if (bg.type !== 'none' && !isCameraEnabled) {
+        try {
+          await localParticipant.setCameraEnabled(true);
+        } catch (err) {
+          console.warn('Failed to auto-enable camera for background effect:', err);
+        }
+      }
+    },
+    [onBackgroundChange, isCameraEnabled, localParticipant]
+  );
   const roomState = useConnectionState();
-  const micVolume = useTrackVolume((microphoneTrack?.track as any) || undefined);
+  const micVolume = useTrackVolume(
+    (microphoneTrack?.track as Parameters<typeof useTrackVolume>[0]) || undefined
+  );
   const [isControlBarVisible, setIsControlBarVisible] = useState(true);
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
   const [activeMicId, setActiveMicId] = useState<string>('');
@@ -826,8 +865,9 @@ function LiveKitContent({
         const inputs = devices.filter((d) => d.kind === 'audioinput');
         setAudioDevices(inputs);
 
-        const mediaTrack = (microphoneTrack?.track as any)?.mediaStreamTrack as
-          MediaStreamTrack | undefined;
+        const mediaTrack = (
+          microphoneTrack?.track as { mediaStreamTrack?: MediaStreamTrack } | undefined
+        )?.mediaStreamTrack;
         const currentLabel = mediaTrack?.label || '';
         const currentSettingsId = mediaTrack?.getSettings?.()?.deviceId || '';
         if (currentLabel) setActiveMicLabel(currentLabel);
@@ -1154,23 +1194,22 @@ function LiveKitContent({
 
       {/* Bottom Control Bar with Show/Hide Toggle */}
       {isControlBarVisible ? (
-        <div className="w-full shrink-0 flex flex-col items-center justify-center z-50 gap-2 pb-1 animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <div className="bg-white/95 backdrop-blur-xl border border-slate-200 shadow-xl shadow-slate-300/40 rounded-2xl px-4 sm:px-5 py-2 flex items-center justify-center gap-2.5">
+        <div className="w-full shrink-0 flex flex-col items-center justify-center z-50 gap-1.5 px-2 pb-1 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div className="bg-white/95 backdrop-blur-xl border border-slate-200 shadow-xl shadow-slate-300/40 rounded-2xl px-2.5 sm:px-4 py-1.5 sm:py-2 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 max-w-[calc(100vw-1rem)]">
             <TrackToggle source={Track.Source.Microphone} />
             <TrackToggle source={Track.Source.Camera} />
             <BackgroundEffectControl
               selectedBackground={selectedBackground ?? null}
-              onSelect={(bg) => onBackgroundChange?.(bg)}
+              onSelect={handleSelectBackgroundInRoom}
               status={bgEffect.status}
               error={bgEffect.error}
               hasCamera={bgEffect.hasCamera}
               supported={bgEffect.supported}
             />
             <TrackToggle source={Track.Source.ScreenShare} />
-            <SpeechTranslationControl />
-            <LanguageToggleControl
+            <SubtitleLanguagePopover
               selectedLanguage={selectedLanguage}
-              onToggle={(newLang) => onLanguageChange?.(newLang)}
+              onLanguageChange={(newLang) => onLanguageChange?.(newLang)}
             />
             <button
               type="button"
@@ -1355,12 +1394,15 @@ export function MeetingRoomClient() {
   const [agendaSavedToast, setAgendaSavedToast] = useState(false);
   const inMeetingFileInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync initial agenda when meeting loads
-  useEffect(() => {
-    if (meeting?.description || meeting?.agenda) {
-      setAgendaInput(meeting.description || meeting.agenda || '');
+  // Sync initial agenda when meeting loads (adjust state during render, no effect)
+  const meetingAgendaSource = meeting?.description || meeting?.agenda || '';
+  const [prevAgendaSource, setPrevAgendaSource] = useState('');
+  if (meetingAgendaSource !== prevAgendaSource) {
+    setPrevAgendaSource(meetingAgendaSource);
+    if (meetingAgendaSource) {
+      setAgendaInput(meetingAgendaSource);
     }
-  }, [meeting?.description, meeting?.agenda]);
+  }
 
   const handleSaveAgenda = async () => {
     if (!meetingId) return;
@@ -1610,7 +1652,9 @@ export function MeetingRoomClient() {
         setDbTranscripts(transcripts);
         setMeetingMembers(members);
         if (transcripts && transcripts.length > 0) {
-          const maxSeq = Math.max(...transcripts.map((t: any) => t.sequence || 0));
+          const maxSeq = Math.max(
+            ...transcripts.map((t: { sequence?: number }) => t.sequence || 0)
+          );
           transcriptSequenceRef.current = Math.max(transcriptSequenceRef.current, maxSeq + 1);
         }
       } catch (err) {
@@ -1626,7 +1670,9 @@ export function MeetingRoomClient() {
   const handleSaveEdit = async (taskId: string) => {
     if (!meetingId) return;
     try {
-      const payload: any = { title: editForm.title };
+      const payload: { title: string; assignee_id?: string; deadline?: string } = {
+        title: editForm.title,
+      };
       if (editForm.assignee_id) payload.assignee_id = editForm.assignee_id;
       if (editForm.deadline) payload.deadline = new Date(editForm.deadline).toISOString();
 
@@ -1645,7 +1691,7 @@ export function MeetingRoomClient() {
               assignee_id: editForm.assignee_id,
               assignee_name: assigneeName,
               deadline: payload.deadline,
-            } as any;
+            };
           }
           return item;
         })
@@ -1656,7 +1702,13 @@ export function MeetingRoomClient() {
   };
 
   const handleTaskRealtimeDetected = useCallback(
-    (task: any) => {
+    (
+      task: ActionItemResponse & {
+        speaker_name?: string;
+        evidence_quote?: string;
+        deadline?: string;
+      }
+    ) => {
       if (!task || !task.id) return;
       console.log('[RealtimeTask] Received detected task:', task);
 
@@ -1688,7 +1740,12 @@ export function MeetingRoomClient() {
       });
       setIsAlertEditing(false);
       setAlertSuccessMsg(null);
-      setRealtimeTaskAlert(task);
+      setRealtimeTaskAlert({
+        ...task,
+        description: task.description ?? undefined,
+        assignee_id: task.assignee_id ?? undefined,
+        assignee_name: task.assignee_name ?? undefined,
+      });
 
       // Auto-dismiss after 25s if no interaction
       if (alertDismissTimeoutRef.current) clearTimeout(alertDismissTimeoutRef.current);
@@ -1727,7 +1784,12 @@ export function MeetingRoomClient() {
     if (!meetingId || !realtimeTaskAlert) return;
     setIsSavingAlert(true);
     try {
-      const payload: any = {
+      const payload: {
+        title: string;
+        status: string;
+        assignee_id?: string;
+        deadline?: string;
+      } = {
         title: alertForm.title.trim(),
         status: 'CONFIRMED',
       };
@@ -1774,7 +1836,13 @@ export function MeetingRoomClient() {
     setAlertSuccessMsg(null);
   };
 
-  const handleStartEdit = (item: any) => {
+  const handleStartEdit = (item: {
+    id: string;
+    title: string;
+    assignee_id?: string | null;
+    deadline?: string | null;
+    due_date?: string | null;
+  }) => {
     setEditingTaskId(item.id);
     let defaultDeadline = '';
     const dl = item.deadline || item.due_date;
@@ -1799,21 +1867,16 @@ export function MeetingRoomClient() {
     if (!meetingId) return;
     try {
       setIsOpeningJira(true);
-      const project = await jiraApi.getMeetingWorkspace(meetingId);
-      // Also sync current action items
-      if (actionItems.length > 0) {
-        await jiraApi.syncMeetingTasksToJira(meetingId, { target_project_id: project.id });
-      }
       const roleUpper = (user?.role || '').toUpperCase();
       const isOwner = roleUpper === 'OWNER' || roleUpper === 'ADMIN';
       const isManager = roleUpper === 'MANAGER';
 
       if (isOwner) {
-        router.push('/admin');
+        router.push('/admin?spaceTab=calendar');
       } else if (isManager) {
-        router.push('/manager');
+        router.push('/manager?tab=tasks&spaceTab=calendar');
       } else {
-        router.push('/member?tab=jira');
+        router.push('/member?tab=jira&spaceTab=calendar');
       }
     } catch (err) {
       console.error('Failed to open Jira workspace:', err);
@@ -1827,10 +1890,11 @@ export function MeetingRoomClient() {
     if (!meetingId) return;
     try {
       setIsExtractingTasks(true);
-      const res: any = await meetingsApi.extractTasks(meetingId);
+      const res = (await meetingsApi.extractTasks(meetingId)) as
+        typeof actionItems | { items?: typeof actionItems };
       const taskList = Array.isArray(res) ? res : res?.items || [];
       if (taskList && taskList.length > 0) {
-        setActionItems(taskList as any);
+        setActionItems(taskList);
       }
     } catch (err) {
       console.error('Failed to extract tasks:', err);
@@ -1880,46 +1944,34 @@ export function MeetingRoomClient() {
   const [interviewAppId, setInterviewAppId] = useState<string | null>(null);
   const [isInterviewScorecardOpen, setIsInterviewScorecardOpen] = useState(false);
 
-  // Sync initial paused state from meeting
-  useEffect(() => {
+  // Sync paused state from meeting status (adjust state during render, no effect)
+  const [prevMeetingStatus, setPrevMeetingStatus] = useState<string | undefined>(undefined);
+  if (meeting?.status !== prevMeetingStatus) {
+    setPrevMeetingStatus(meeting?.status);
     if (meeting?.status === 'PAUSED') {
       setIsMeetingPaused(true);
     } else if (meeting?.status === 'IN_PROGRESS' || meeting?.status === 'STARTED') {
       setIsMeetingPaused(false);
       setPauseRemainingSeconds(300);
     }
-  }, [meeting?.status]);
+  }
 
   // Host returns: if local user is host and room was paused, auto-resume
   useEffect(() => {
-    if (isHost && isMeetingPaused && meetingId) {
+    if (!(isHost && isMeetingPaused && meetingId)) return;
+    let cancelled = false;
+    const resume = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
       meetingsApi.update(meetingId, { status: 'IN_PROGRESS' }).catch(console.error);
       setIsMeetingPaused(false);
       setPauseRemainingSeconds(300);
-    }
-  }, [isHost, isMeetingPaused, meetingId]);
-
-  // 5-minute pause timer countdown
-  useEffect(() => {
-    let timer: NodeJS.Timeout | null = null;
-    if (isMeetingPaused) {
-      timer = setInterval(() => {
-        setPauseRemainingSeconds((prev) => {
-          if (prev <= 1) {
-            clearInterval(timer!);
-            handleAutoEndMeeting();
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
-      setPauseRemainingSeconds(300);
-    }
-    return () => {
-      if (timer) clearInterval(timer);
     };
-  }, [isMeetingPaused]);
+    void resume();
+    return () => {
+      cancelled = true;
+    };
+  }, [isHost, isMeetingPaused, meetingId]);
 
   const handleAutoEndMeeting = useCallback(async () => {
     if (!meetingId) return;
@@ -1934,6 +1986,37 @@ export function MeetingRoomClient() {
       handleExitMeeting();
     }
   }, [meetingId, handleExitMeeting]);
+
+  const autoEndMeetingRef = useRef(handleAutoEndMeeting);
+  useEffect(() => {
+    autoEndMeetingRef.current = handleAutoEndMeeting;
+  });
+
+  // 5-minute pause timer countdown
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    if (isMeetingPaused) {
+      timer = setInterval(() => {
+        setPauseRemainingSeconds((prev) => {
+          if (prev <= 1) {
+            if (timer) clearInterval(timer);
+            void autoEndMeetingRef.current();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } else {
+      void Promise.resolve().then(() => {
+        if (!cancelled) setPauseRemainingSeconds(300);
+      });
+    }
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [isMeetingPaused]);
 
   const handleHostClickExit = useCallback(() => {
     if (isHost) {
@@ -1996,7 +2079,15 @@ export function MeetingRoomClient() {
   const handleConfirmArchive = useCallback(
     async (data: {
       meetingId: string;
-      tasks: any[];
+      tasks: Array<{
+        id?: string;
+        title?: string;
+        description?: string;
+        assignee_id?: string | null;
+        priority?: string;
+        due_date?: string | null;
+        deadline?: string | null;
+      }>;
       meetingType: 'EXECUTIVE' | 'DEPARTMENT' | 'MEMBER';
     }) => {
       setIsArchivingMeeting(true);
@@ -2006,7 +2097,7 @@ export function MeetingRoomClient() {
           try {
             const taskPayload = data.tasks.map((t, idx) => ({
               id: t.id || `task-${Date.now()}-${idx}`,
-              title: t.title,
+              title: t.title || '',
               assignee_id: t.assignee_id || null,
               deadline: t.deadline || null,
             }));
@@ -2032,11 +2123,11 @@ export function MeetingRoomClient() {
         const isManager = roleUpper === 'MANAGER';
 
         if (isOwner) {
-          router.push('/admin');
+          router.push('/admin?spaceTab=calendar');
         } else if (isManager) {
-          router.push('/manager?tab=tasks');
+          router.push('/manager?tab=tasks&spaceTab=calendar');
         } else {
-          router.push('/member?tab=jira');
+          router.push('/member?tab=jira&spaceTab=calendar');
         }
       } catch (err: unknown) {
         console.error('Failed to archive meeting:', err);
@@ -2186,7 +2277,10 @@ export function MeetingRoomClient() {
   useMeetingEvents({
     meetingId,
     enabled: Boolean(meetingId),
-    onTaskRealtimeDetected: handleTaskRealtimeDetected,
+    onTaskRealtimeDetected: (task) =>
+      handleTaskRealtimeDetected(
+        task as unknown as Parameters<typeof handleTaskRealtimeDetected>[0]
+      ),
     onTasksPreview: (data) => {
       const tasks = data?.tasks;
       if (Array.isArray(tasks) && tasks.length > 0) {
@@ -2332,7 +2426,7 @@ export function MeetingRoomClient() {
       merged.push({
         id: `db-${dt.id || idx}`,
         timestamp: dt.start_time || '',
-        speaker: dt.speaker_name || getSpeakerDisplayName((dt as any).user_id),
+        speaker: dt.speaker_name || getSpeakerDisplayName((dt as { user_id?: string }).user_id),
         text: dtText,
         translated_text: cachedTrans?.translated_text,
         language: defaultLang,
@@ -2439,7 +2533,9 @@ export function MeetingRoomClient() {
       setInitialMicEnabled(settings.micEnabled);
       setInitialCamEnabled(settings.camEnabled);
       setSelectedLanguage(settings.language);
-      setSelectedBackground(settings.background);
+      setSelectedBackground(
+        settings.camEnabled ? settings.background : { id: 'none', name: 'Không có', type: 'none' }
+      );
     }
 
     try {
@@ -2620,11 +2716,11 @@ export function MeetingRoomClient() {
   }
 
   return (
-    <div className="h-full w-full bg-slate-50 text-slate-900 flex flex-col overflow-hidden select-none">
+    <div className="h-dvh w-full bg-slate-50 text-slate-900 flex flex-col overflow-hidden select-none">
       {/* Top Header: Unified DX-OS Executive Light Header */}
-      <header className="h-14 sm:h-16 px-4 sm:px-6 bg-white/95 backdrop-blur-xl border-b border-slate-200 flex items-center justify-between shrink-0 z-30 shadow-xs">
+      <header className="h-12 sm:h-14 px-3 sm:px-5 bg-white/95 backdrop-blur-xl border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 z-30 shadow-xs">
         {/* Left: Exit + Logo + Meeting Title & Live SFU Indicator */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={handleHostClickExit}
@@ -2793,11 +2889,11 @@ export function MeetingRoomClient() {
               )}
             </div>
 
-            {/* ── Fixed In-Meeting Integrated Sidebar (Split-Screen) ── */}
+            {/* ── Responsive In-Meeting Sidebar (Overlay drawer < lg, Fluid split >= lg) ── */}
             <aside
-              className={`h-full flex flex-col min-h-0 bg-white border-l border-slate-200 transition-[width,opacity] duration-200 ease-out z-30 shrink-0 select-none ${
+              className={`h-full flex flex-col min-h-0 bg-white border-l border-slate-200 transition-all duration-200 ease-out shrink-0 select-none ${
                 sidebarOpen
-                  ? 'w-[360px] sm:w-[380px] lg:w-[400px] opacity-100'
+                  ? 'fixed inset-y-0 right-0 z-40 w-[min(100vw,360px)] shadow-2xl lg:static lg:z-30 lg:w-[clamp(280px,26vw,380px)] lg:shadow-none opacity-100'
                   : 'w-0 opacity-0 overflow-hidden border-l-0 pointer-events-none'
               }`}
             >
@@ -3136,7 +3232,7 @@ export function MeetingRoomClient() {
                           className="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-100 resize-y leading-relaxed"
                         />
                         <div className="flex items-center justify-between text-[10px] text-slate-400">
-                          <span>Bấm 'Lưu' để cập nhật vào hệ thống.</span>
+                          <span>Bấm &apos;Lưu&apos; để cập nhật vào hệ thống.</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -3157,8 +3253,8 @@ export function MeetingRoomClient() {
                           </p>
                         ) : (
                           <p className="text-[11px] italic text-slate-400">
-                            Chưa có nội dung Agenda. Bấm 'Sửa' hoặc biểu tượng tải tệp ở trên để nạp
-                            kế hoạch cuộc họp cho Asightant.
+                            Chưa có nội dung Agenda. Bấm &apos;Sửa&apos; hoặc biểu tượng tải tệp ở
+                            trên để nạp kế hoạch cuộc họp cho Asightant.
                           </p>
                         )}
                       </div>
@@ -3216,8 +3312,8 @@ export function MeetingRoomClient() {
                         <CheckSquare className="w-8 h-8 text-slate-400 mb-2" />
                         <p className="font-semibold text-slate-700">Chưa có Task nào</p>
                         <p className="text-[11px] text-slate-500 mt-1 max-w-xs">
-                          Bấm "Quét Task AI" hoặc "Tổng Kết MoM" trên thanh tiêu đề để AI tự động
-                          trích xuất nhiệm vụ và phân bổ cho các thành viên.
+                          Bấm &ldquo;Quét Task AI&rdquo; hoặc &ldquo;Tổng Kết MoM&rdquo; trên thanh
+                          tiêu đề để AI tự động trích xuất nhiệm vụ và phân bổ cho các thành viên.
                         </p>
                       </div>
                     ) : (
@@ -3289,7 +3385,8 @@ export function MeetingRoomClient() {
                                     Người nói:{' '}
                                     <strong className="text-slate-800 font-bold">
                                       {item.speaker_name ||
-                                        (meeting as any)?.created_by_name ||
+                                        (meeting as { created_by_name?: string } | null)
+                                          ?.created_by_name ||
                                         'Trần Minh Khoa'}
                                     </strong>
                                   </span>
@@ -3322,9 +3419,10 @@ export function MeetingRoomClient() {
                                   <span className="flex items-center gap-1">
                                     <Clock className="w-3 h-3 text-slate-400" />
                                     <span>
-                                      {(item as any).deadline || item.due_date
+                                      {(item as { deadline?: string }).deadline || item.due_date
                                         ? new Date(
-                                            (item as any).deadline || item.due_date
+                                            ((item as { deadline?: string }).deadline ||
+                                              item.due_date) as string
                                           ).toLocaleString('vi-VN', {
                                             hour: '2-digit',
                                             minute: '2-digit',
@@ -3677,7 +3775,9 @@ export function MeetingRoomClient() {
                     <span className="text-blue-400 font-semibold shrink-0 not-italic">
                       {realtimeTaskAlert.speaker_name || 'Phát biểu'}:
                     </span>
-                    <span className="line-clamp-2">"{realtimeTaskAlert.evidence_quote}"</span>
+                    <span className="line-clamp-2">
+                      &ldquo;{realtimeTaskAlert.evidence_quote}&rdquo;
+                    </span>
                   </div>
                 )}
 

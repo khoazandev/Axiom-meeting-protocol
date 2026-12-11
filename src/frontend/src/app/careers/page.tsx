@@ -182,7 +182,7 @@ const getJobTechTags = (title: string, dept: string): string[] => {
 export default function CareersPage() {
   const [openings, setOpenings] = useState<PublicJobOpeningItem[]>(DEFAULT_OPENINGS);
   const [departmentsList, setDepartmentsList] = useState<PublicDepartmentItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedDept, setSelectedDept] = useState<string>('all');
   const [selectedLevel, setSelectedLevel] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -194,7 +194,7 @@ export default function CareersPage() {
   const [trackerCode, setTrackerCode] = useState<string>('');
   const [trackerEmail, setTrackerEmail] = useState<string>('');
 
-  // Fetch openings & departments from API
+  // Manual refresh (button handler; setState runs in event context, not in an effect)
   const loadOpenings = async () => {
     setIsLoading(true);
     try {
@@ -202,11 +202,7 @@ export default function CareersPage() {
         publicCareersApi.getOpenings().catch(() => []),
         publicCareersApi.getDepartments().catch(() => []),
       ]);
-      if (openingsData && openingsData.length > 0) {
-        setOpenings(openingsData);
-      } else {
-        setOpenings(DEFAULT_OPENINGS);
-      }
+      setOpenings(openingsData && openingsData.length > 0 ? openingsData : DEFAULT_OPENINGS);
       if (deptsData && deptsData.length > 0) {
         setDepartmentsList(deptsData);
       }
@@ -217,8 +213,37 @@ export default function CareersPage() {
     }
   };
 
+  // Fetch openings & departments from API on mount
   useEffect(() => {
-    loadOpenings();
+    let ignore = false;
+    Promise.all([
+      publicCareersApi.getOpenings().catch(() => []),
+      publicCareersApi.getDepartments().catch(() => []),
+    ])
+      .then(([openingsData, deptsData]) => {
+        if (ignore) return;
+        if (openingsData && openingsData.length > 0) {
+          setOpenings(openingsData);
+        } else {
+          setOpenings(DEFAULT_OPENINGS);
+        }
+        if (deptsData && deptsData.length > 0) {
+          setDepartmentsList(deptsData);
+        }
+      })
+      .catch(() => {
+        if (!ignore) {
+          setOpenings(DEFAULT_OPENINGS);
+        }
+      })
+      .finally(() => {
+        if (!ignore) {
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   // Dynamic Departments for filter pill tabs (loaded directly from Owner's department management)
@@ -305,7 +330,7 @@ export default function CareersPage() {
 
         <main className="pt-24 pb-20">
           {/* ── HERO BANNER: Digital Enterprise Recruiter ── */}
-          <section className="relative px-6 sm:px-8 max-w-7xl mx-auto pt-6 pb-12 overflow-hidden">
+          <section className="relative axiom-shell-fluid pt-5 pb-10 overflow-hidden">
             {/* Ambient Background Light Mesh */}
             <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[380px] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-indigo-500/15 via-purple-500/10 to-transparent blur-3xl pointer-events-none rounded-full" />
 
@@ -399,10 +424,7 @@ export default function CareersPage() {
           </section>
 
           {/* ── SECTION: FILTER & DIRECTORY BAR (Zero CLS Compliant) ── */}
-          <section
-            id="openings-section"
-            className="px-6 sm:px-8 max-w-7xl mx-auto py-4 scroll-mt-24"
-          >
+          <section id="openings-section" className="axiom-shell-fluid py-3 scroll-mt-24">
             <div className="bg-white/80 dark:bg-neutral-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-neutral-800 rounded-3xl p-5 shadow-sm">
               {/* Department Pills */}
               <div className="flex items-center gap-2 overflow-x-auto pb-3 border-b border-slate-100 dark:border-neutral-800/80 scrollbar-none">
@@ -510,7 +532,7 @@ export default function CareersPage() {
           </section>
 
           {/* ── SECTION: JOB OPENINGS LIST (Visual Rich with Company & Dept Logos) ── */}
-          <section className="px-6 sm:px-8 max-w-7xl mx-auto py-6">
+          <section className="axiom-shell-fluid py-5">
             {filteredOpenings.length === 0 ? (
               <div className="text-center py-20 bg-white/50 dark:bg-neutral-900/50 rounded-3xl border border-dashed border-slate-300 dark:border-neutral-800">
                 <div className="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-500 flex items-center justify-center mb-4">
@@ -753,7 +775,7 @@ export default function CareersPage() {
           </section>
 
           {/* ── SECTION: RECRUITMENT ROADMAP (Adaptive Light/Dark Theme - Sửa nền đen thành sáng/tối tự nhiên) ── */}
-          <section className="px-6 sm:px-8 max-w-7xl mx-auto py-12">
+          <section className="axiom-shell-fluid py-10">
             <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-neutral-950 border border-slate-200/90 dark:border-neutral-800 shadow-sm relative overflow-hidden">
               {/* Subtle ambient light gradient */}
               <div className="absolute top-0 right-0 w-[450px] h-[450px] bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
@@ -823,7 +845,7 @@ export default function CareersPage() {
           </section>
 
           {/* ── SECTION: FAQ & COMMITMENT ── */}
-          <section className="px-6 sm:px-8 max-w-7xl mx-auto py-10">
+          <section className="axiom-shell-fluid py-8">
             <div className="max-w-3xl mx-auto text-center mb-8">
               <h3 className="text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white">
                 Câu Hỏi Thường Gặp Về Cổng Tuyển Dụng

@@ -32,6 +32,28 @@ interface AIEvalRecord {
   ai_model?: string;
 }
 
+const LETTER_MAP: Record<string, number> = { a: 0, b: 1, c: 2, d: 3, e: 4 };
+
+const parseToIdx = (val: string, options: string[] = []): number | null => {
+  if (!val) return null;
+  const v = val.trim();
+  if (/^\d+$/.test(v)) return parseInt(v, 10);
+  const firstChar = v[0]?.toLowerCase();
+  if (firstChar && LETTER_MAP[firstChar] !== undefined) return LETTER_MAP[firstChar];
+  const foundIdx = options.findIndex((opt) => opt.trim().toLowerCase() === v.toLowerCase());
+  return foundIdx >= 0 ? foundIdx : null;
+};
+
+const isMcCorrect = (userAns: unknown, corrOpt: unknown, options: string[] = []): boolean => {
+  if (userAns == null || corrOpt == null) return false;
+  const uStr = String(userAns).trim().toLowerCase();
+  const cStr = String(corrOpt).trim().toLowerCase();
+  if (uStr === cStr) return true;
+  const uIdx = parseToIdx(uStr, options);
+  const cIdx = parseToIdx(cStr, options);
+  return uIdx !== null && cIdx !== null && uIdx === cIdx;
+};
+
 export function CandidateAssessmentReviewPanel({
   attempts = [],
   attemptId,
@@ -104,85 +126,34 @@ export function CandidateAssessmentReviewPanel({
     }, 2800);
   };
 
-  if (!attempts || attempts.length === 0) {
-    return (
-      <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 flex flex-col gap-4 shadow-xl">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-              <MatIcon name="quiz" size={22} />
-            </div>
-            <div>
-              <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">
-                Chưa có bài kiểm tra
-              </p>
-              <p className="text-slate-400 text-xs">
-                Ứng viên chưa hoàn thành bài đánh giá năng lực đầu vào.
-              </p>
-            </div>
-          </div>
-          {onClose && (
-            <button
-              onClick={onClose}
-              className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
-            >
-              <MatIcon name="close" size={20} />
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   const activeAttempt = attempts[selectedAttemptIdx] || attempts[0];
+  const snapshotJson = activeAttempt?.definition_snapshot_json;
+  const answersJson = activeAttempt?.answers_json;
 
   // Safely parse questions from snapshot
-  let questions: ParsedQuestion[] = [];
-  try {
-    if (activeAttempt.definition_snapshot_json) {
-      const snap = JSON.parse(activeAttempt.definition_snapshot_json);
-      if (Array.isArray(snap)) {
-        questions = snap;
-      } else if (snap.questions && Array.isArray(snap.questions)) {
-        questions = snap.questions;
-      } else if (snap.questions_json) {
-        questions = JSON.parse(snap.questions_json);
-      }
+  const questions = useMemo<ParsedQuestion[]>(() => {
+    if (!snapshotJson) return [];
+    try {
+      const snap = JSON.parse(snapshotJson);
+      if (Array.isArray(snap)) return snap;
+      if (snap.questions && Array.isArray(snap.questions)) return snap.questions;
+      if (snap.questions_json) return JSON.parse(snap.questions_json);
+    } catch (err) {
+      console.warn('Failed to parse assessment snapshot', err);
     }
-  } catch (err) {
-    console.warn('Failed to parse assessment snapshot', err);
-  }
+    return [];
+  }, [snapshotJson]);
 
   // Safely parse candidate answers
-  let answers: Record<string, any> = {};
-  try {
-    if (activeAttempt.answers_json) {
-      answers = JSON.parse(activeAttempt.answers_json);
+  const answers = useMemo<Record<string, unknown>>(() => {
+    if (!answersJson) return {};
+    try {
+      return JSON.parse(answersJson) as Record<string, unknown>;
+    } catch (err) {
+      console.warn('Failed to parse candidate answers', err);
+      return {};
     }
-  } catch (err) {
-    console.warn('Failed to parse candidate answers', err);
-  }
-
-  const letterMap: Record<string, number> = { a: 0, b: 1, c: 2, d: 3, e: 4 };
-  const parseToIdx = (val: string, options: string[] = []): number | null => {
-    if (!val) return null;
-    const v = val.trim();
-    if (/^\d+$/.test(v)) return parseInt(v, 10);
-    const firstChar = v[0]?.toLowerCase();
-    if (firstChar && letterMap[firstChar] !== undefined) return letterMap[firstChar];
-    const foundIdx = options.findIndex((opt) => opt.trim().toLowerCase() === v.toLowerCase());
-    return foundIdx >= 0 ? foundIdx : null;
-  };
-
-  const isMcCorrect = (userAns: any, corrOpt: any, options: string[] = []): boolean => {
-    if (userAns == null || corrOpt == null) return false;
-    const uStr = String(userAns).trim().toLowerCase();
-    const cStr = String(corrOpt).trim().toLowerCase();
-    if (uStr === cStr) return true;
-    const uIdx = parseToIdx(uStr, options);
-    const cIdx = parseToIdx(cStr, options);
-    return uIdx !== null && cIdx !== null && uIdx === cIdx;
-  };
+  }, [answersJson]);
 
   // Compute multiple-choice stats
   const mcQuestions = useMemo(() => {
@@ -203,10 +174,11 @@ export function CandidateAssessmentReviewPanel({
     }).length;
   }, [mcQuestions, answers]);
 
-  const isPassing = (activeAttempt.score ?? 0) >= 50;
+  const isPassing = (activeAttempt?.score ?? 0) >= 50;
 
   // Build full report markdown for Copy Report feature
   const fullReportText = useMemo(() => {
+    if (!activeAttempt) return '';
     const lines: string[] = [
       `# BÁO CÁO ĐÁNH GIÁ NĂNG LỰC ỨNG VIÊN (AI EVALUATION)`,
       `Mã phiên thi: ${activeAttempt.id}`,
@@ -256,6 +228,36 @@ export function CandidateAssessmentReviewPanel({
     if (activeTab === 'ESSAY') return essayQuestions;
     return questions;
   }, [activeTab, questions, mcQuestions, essayQuestions]);
+
+  if (!attempts || attempts.length === 0) {
+    return (
+      <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 flex flex-col gap-4 shadow-xl">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+              <MatIcon name="quiz" size={22} />
+            </div>
+            <div>
+              <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">
+                Chưa có bài kiểm tra
+              </p>
+              <p className="text-slate-400 text-xs">
+                Ứng viên chưa hoàn thành bài đánh giá năng lực đầu vào.
+              </p>
+            </div>
+          </div>
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+            >
+              <MatIcon name="close" size={20} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950 overflow-hidden rounded-3xl">

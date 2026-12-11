@@ -22,7 +22,79 @@ from src.backend.realtime_stt import (
 )
 from src.backend.ct2_translator import preload_models, is_ct2_available
 
+def ensure_space_schema(target_engine) -> None:
+    """Idempotently add new Space columns & enum values on existing Postgres/SQLite databases."""
+    from sqlalchemy import inspect as sa_inspect, text
+
+    try:
+        if target_engine.dialect.name == "postgresql":
+            with target_engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+                conn.execute(text("ALTER TYPE issuepriorityenum ADD VALUE IF NOT EXISTS 'HIGHEST'"))
+    except Exception as exc:
+        logging.warning(f"Postgres enum check skipped: {exc}")
+
+    try:
+        inspector = sa_inspect(target_engine)
+        table_names = set(inspector.get_table_names())
+        with target_engine.begin() as conn:
+            if "jira_projects" in table_names:
+                proj_cols = {c["name"] for c in inspector.get_columns("jira_projects")}
+                if "visibility" not in proj_cols:
+                    conn.execute(
+                        text(
+                            "ALTER TABLE jira_projects ADD COLUMN visibility VARCHAR(20) DEFAULT 'ORGANIZATION'"
+                        )
+                    )
+                if "default_access_role" not in proj_cols:
+                    conn.execute(
+                        text("ALTER TABLE jira_projects ADD COLUMN default_access_role VARCHAR(20)")
+                    )
+                if "statuses_json" not in proj_cols:
+                    conn.execute(text("ALTER TABLE jira_projects ADD COLUMN statuses_json TEXT"))
+                if "work_types_json" not in proj_cols:
+                    conn.execute(text("ALTER TABLE jira_projects ADD COLUMN work_types_json TEXT"))
+                if "labels_json" not in proj_cols:
+                    conn.execute(text("ALTER TABLE jira_projects ADD COLUMN labels_json TEXT"))
+                if "strict_hierarchy" not in proj_cols:
+                    conn.execute(
+                        text(
+                            "ALTER TABLE jira_projects ADD COLUMN strict_hierarchy BOOLEAN DEFAULT FALSE"
+                        )
+                    )
+                if "baseline_start_date" not in proj_cols:
+                    conn.execute(
+                        text("ALTER TABLE jira_projects ADD COLUMN baseline_start_date TIMESTAMP")
+                    )
+                if "baseline_end_date" not in proj_cols:
+                    conn.execute(
+                        text("ALTER TABLE jira_projects ADD COLUMN baseline_end_date TIMESTAMP")
+                    )
+
+            if "issues" in table_names:
+                issue_cols = {c["name"] for c in inspector.get_columns("issues")}
+                if "start_date" not in issue_cols:
+                    conn.execute(text("ALTER TABLE issues ADD COLUMN start_date TIMESTAMP"))
+                if "depends_on_id" not in issue_cols:
+                    conn.execute(text("ALTER TABLE issues ADD COLUMN depends_on_id VARCHAR"))
+                if "labels_json" not in issue_cols:
+                    conn.execute(text("ALTER TABLE issues ADD COLUMN labels_json TEXT"))
+                if "estimated_hours" not in issue_cols:
+                    conn.execute(text("ALTER TABLE issues ADD COLUMN estimated_hours FLOAT"))
+
+            if "follow_up_tasks" in table_names:
+                ft_cols = {c["name"] for c in inspector.get_columns("follow_up_tasks")}
+                if "is_dismissed" not in ft_cols:
+                    conn.execute(
+                        text(
+                            "ALTER TABLE follow_up_tasks ADD COLUMN is_dismissed BOOLEAN DEFAULT FALSE NOT NULL"
+                        )
+                    )
+    except Exception as exc:
+        logging.warning(f"Space schema column reconciliation warning: {exc}")
+
+
 database.Base.metadata.create_all(bind=database.engine)
+ensure_space_schema(database.engine)
 
 from contextlib import asynccontextmanager
 

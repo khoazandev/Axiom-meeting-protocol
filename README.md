@@ -1,5 +1,3 @@
-<video src="https://drive.google.com/drive/folders/1bmYbiQ6D0KUJOlYtEUENjSWF-0vvowgz" controls="controls" style="max-width: 730px;"></video>
-
 <div align="center">
   <img src="src/frontend/public/logo.jpg" alt="Axiom Logo" width="120" style="border-radius: 20px;"/>
   <br/>
@@ -42,6 +40,70 @@ For the comprehensive engineering roadmap and full project vision, see [`MASTER_
 - **🔐 Absolute Data Sovereignty:** Run it in your own VPC. SQLite (Dev) → PostgreSQL (Prod). Meeting data never leaves your infrastructure.
 - **🧪 TDD Tested:** 35 backend tests covering CRUD, Process Gate validation, API versioning, structured error responses, and edge cases.
 - **📐 Modular Architecture:** Clean separation — `core/`, `schemas/`, `api/v1/` modules with centralized config and exception handling.
+
+---
+
+## 🎬 Feature Demos
+
+Short feature walkthrough clips recorded automatically with Playwright (`1280×720`, Light Mode, MP4):
+
+### 👤 User Flow (End-to-End Connected Clips)
+
+#### 1. Live Meeting Lifecycle — Create, Invite, Real-Time Script & Subtitle, AI Summary & Task Assignment
+
+[▶ Open `user-01-meeting-lifecycle.mp4`](./docs/demos/user-01-meeting-lifecycle.mp4)
+
+<video src="./docs/demos/user-01-meeting-lifecycle.mp4" controls muted width="720"></video>
+
+#### 2. MiniJira Kanban, MiniJira Task Timeline & Meeting Schedule
+
+[▶ Open `user-02-jira-schedules.mp4`](./docs/demos/user-02-jira-schedules.mp4)
+
+<video src="./docs/demos/user-02-jira-schedules.mp4" controls muted width="720"></video>
+
+#### 3. Meeting History, Knowledge & AI — Extracted Task Linked to Source Transcript
+
+[▶ Open `user-03-knowledge-linkage.mp4`](./docs/demos/user-03-knowledge-linkage.mp4)
+
+<video src="./docs/demos/user-03-knowledge-linkage.mp4" controls muted width="720"></video>
+
+### 🧩 Platform Module Overviews
+
+#### 1. Landing Page & Authentication
+
+[▶ Open `01-landing-auth.mp4`](./docs/demos/01-landing-auth.mp4)
+
+<video src="./docs/demos/01-landing-auth.mp4" controls muted width="720"></video>
+
+### 2. Executive Dashboard & Calendar
+
+[▶ Open `02-dashboard-calendar.mp4`](./docs/demos/02-dashboard-calendar.mp4)
+
+<video src="./docs/demos/02-dashboard-calendar.mp4" controls muted width="720"></video>
+
+### 3. Meeting Creation (AI Agenda) & LiveKit Room
+
+[▶ Open `03-meeting-agenda-gate.mp4`](./docs/demos/03-meeting-agenda-gate.mp4)
+
+<video src="./docs/demos/03-meeting-agenda-gate.mp4" controls muted width="720"></video>
+
+### 4. Tasks & Mini Jira Kanban
+
+[▶ Open `04-tasks-jira.mp4`](./docs/demos/04-tasks-jira.mp4)
+
+<video src="./docs/demos/04-tasks-jira.mp4" controls muted width="720"></video>
+
+### 5. AI Knowledge Base & Search
+
+[▶ Open `05-knowledge-ai.mp4`](./docs/demos/05-knowledge-ai.mp4)
+
+<video src="./docs/demos/05-knowledge-ai.mp4" controls muted width="720"></video>
+
+### 6. Recruitment Pipeline, Careers & Candidate Portal
+
+[▶ Open `06-recruitment-candidate.mp4`](./docs/demos/06-recruitment-candidate.mp4)
+
+<video src="./docs/demos/06-recruitment-candidate.mp4" controls muted width="720"></video>
 
 ---
 

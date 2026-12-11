@@ -16,12 +16,34 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { meetingsApi } from '@/lib/api';
 
+interface EndMeetingMember {
+  id?: string;
+  user_id?: string;
+  user_name?: string;
+  full_name?: string;
+  email?: string;
+}
+
+interface EndMeetingTask {
+  id: string;
+  title: string;
+  description?: string;
+  assignee_id?: string | null;
+  priority?: string;
+  due_date?: string | null;
+  deadline?: string | null;
+}
+
 interface EndMeetingModalProps {
   isOpen: boolean;
   onClose: () => void;
   onLeave: () => void;
-  members: any[];
-  onEndMeeting: () => Promise<{ summary: string | null; tasks: any[]; meetingId: string } | null>;
+  members: EndMeetingMember[];
+  onEndMeeting: () => Promise<{
+    summary: string | null;
+    tasks: EndMeetingTask[];
+    meetingId: string;
+  } | null>;
 }
 
 export const EndMeetingModal: React.FC<EndMeetingModalProps> = ({
@@ -33,7 +55,7 @@ export const EndMeetingModal: React.FC<EndMeetingModalProps> = ({
 }) => {
   const [step, setStep] = useState<'prompt' | 'loading' | 'summary'>('prompt');
   const [summaryData, setSummaryData] = useState<string>('');
-  const [tasks, setTasks] = useState<any[]>([]);
+  const [tasks, setTasks] = useState<EndMeetingTask[]>([]);
   const [meetingId, setMeetingId] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [isPushing, setIsPushing] = useState(false);
@@ -90,7 +112,7 @@ export const EndMeetingModal: React.FC<EndMeetingModalProps> = ({
     }
   };
 
-  const updateTask = (index: number, field: string, value: any) => {
+  const updateTask = (index: number, field: string, value: string | null) => {
     const newTasks = [...tasks];
     newTasks[index] = { ...newTasks[index], [field]: value };
     setTasks(newTasks);

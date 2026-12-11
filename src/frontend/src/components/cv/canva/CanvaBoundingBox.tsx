@@ -293,9 +293,10 @@ export function CanvaBoundingBox({
 
   // ── 4. CANVA POSITION MODAL LISTENER (Căn lề từ modal vị trí) ─────────────
   useEffect(() => {
-    const handleAlignEvent = (e: any) => {
-      if (e.detail?.id === id) {
-        const align = e.detail.align;
+    const handleAlignEvent = (e: Event) => {
+      const customEv = e as CustomEvent<{ id?: string; align?: string }>;
+      if (customEv.detail?.id === id) {
+        const align = customEv.detail.align;
         if (align === 'center') {
           setOffset((prev) => ({ ...prev, x: 0 }));
         } else if (align === 'left') {

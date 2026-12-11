@@ -218,6 +218,28 @@ export class ApiRequestError extends Error {
   }
 }
 
+/**
+ * Safely extract a human-readable error message from an unknown thrown value.
+ */
+export function getErrorMessage(err: unknown, fallback = 'Đã xảy ra lỗi không xác định'): string {
+  if (err instanceof Error && err.message) {
+    return err.message;
+  }
+  if (typeof err === 'string' && err.trim()) {
+    return err;
+  }
+  if (err && typeof err === 'object') {
+    const record = err as Record<string, unknown>;
+    if (typeof record.detail === 'string' && record.detail) {
+      return record.detail;
+    }
+    if (typeof record.message === 'string' && record.message) {
+      return record.message;
+    }
+  }
+  return fallback;
+}
+
 // ── Base Fetch ───────────────────────────────────────────
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
@@ -771,7 +793,32 @@ export interface PendingInvitation {
   role: string;
 }
 
-// ── Jira Types & API ──────────────────────────────────────
+// ── Jira / Space Types & API ──────────────────────────────
+export type SpaceVisibility = 'PRIVATE' | 'DEPARTMENT' | 'ORGANIZATION';
+export type SpaceRole = 'SPACE_ADMIN' | 'EDITOR' | 'VIEWER';
+
+export interface SpaceMember {
+  id: string;
+  project_id: string;
+  user_id: string;
+  space_role: SpaceRole | string;
+  full_name?: string | null;
+  email?: string | null;
+  avatar_url?: string | null;
+  created_at: string;
+}
+
+export interface SpaceDoc {
+  id: string;
+  project_id: string;
+  title: string;
+  content: string;
+  author_id: string;
+  author_name?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface JiraProject {
   id: string;
   key: string;
@@ -780,8 +827,18 @@ export interface JiraProject {
   meeting_id?: string | null;
   organization_id?: string | null;
   department_id?: string | null;
+  visibility?: SpaceVisibility | string | null;
+  default_access_role?: SpaceRole | string | null;
+  statuses?: string[];
+  work_types?: string[];
+  labels?: string[];
+  strict_hierarchy?: boolean;
+  baseline_start_date?: string | null;
+  baseline_end_date?: string | null;
   created_by_id: string;
   issue_counter: number;
+  current_user_space_role?: string | null;
+  member_count?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -832,11 +889,18 @@ export interface Issue {
   summary: string;
   description?: string | null;
   type: 'EPIC' | 'STORY' | 'TASK' | 'BUG' | 'SUBTASK' | string;
+  work_type?: 'EPIC' | 'STORY' | 'TASK' | 'BUG' | string;
+  allowed_child_work_type?: 'STORY' | 'TASK' | 'BUG' | string | null;
   status: 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE' | string;
-  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | string;
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'HIGHEST' | 'CRITICAL' | string;
+  labels?: string[];
   story_points?: number | null;
+  estimated_hours?: number | null;
   parent_id?: string | null;
+  parent_key?: string | null;
   epic_id?: string | null;
+  depends_on_id?: string | null;
+  depends_on_key?: string | null;
   sprint_id?: string | null;
   sprint_position: number;
   board_position: number;
@@ -901,12 +965,20 @@ export const jiraApi = {
   },
 
   createProject(data: {
-    key: string;
+    key?: string;
     name: string;
     description?: string;
     meeting_id?: string;
     department_id?: string;
     organization_id?: string;
+    visibility?: SpaceVisibility | string;
+    default_access_role?: string | null;
+    statuses?: string[];
+    work_types?: string[];
+    labels?: string[];
+    strict_hierarchy?: boolean;
+    initial_members?: { user_id: string; space_role: string }[];
+    auto_deduplicate_key?: boolean;
   }): Promise<JiraProject> {
     return apiFetch<JiraProject>('/api/v1/jira/projects', {
       method: 'POST',
@@ -916,6 +988,83 @@ export const jiraApi = {
 
   getProject(idOrKey: string): Promise<JiraProject> {
     return apiFetch<JiraProject>(`/api/v1/jira/projects/${idOrKey}`);
+  },
+
+  updateProject(
+    idOrKey: string,
+    data: {
+      name?: string;
+      description?: string;
+      department_id?: string | null;
+      visibility?: SpaceVisibility | string;
+      default_access_role?: string | null;
+      statuses?: string[];
+      work_types?: string[];
+      labels?: string[];
+      strict_hierarchy?: boolean;
+    }
+  ): Promise<JiraProject> {
+    return apiFetch<JiraProject>(`/api/v1/jira/projects/${idOrKey}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteProject(idOrKey: string): Promise<void> {
+    return apiFetch<void>(`/api/v1/jira/projects/${idOrKey}`, {
+      method: 'DELETE',
+    });
+  },
+
+  getSpaceMembers(projectIdOrKey: string): Promise<SpaceMember[]> {
+    return apiFetch<SpaceMember[]>(`/api/v1/jira/projects/${projectIdOrKey}/members`);
+  },
+
+  upsertSpaceMember(
+    projectIdOrKey: string,
+    data: { user_id: string; space_role: string }
+  ): Promise<SpaceMember> {
+    return apiFetch<SpaceMember>(`/api/v1/jira/projects/${projectIdOrKey}/members`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  removeSpaceMember(projectIdOrKey: string, userId: string): Promise<void> {
+    return apiFetch<void>(`/api/v1/jira/projects/${projectIdOrKey}/members/${userId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  getSpaceDocs(projectIdOrKey: string): Promise<SpaceDoc[]> {
+    return apiFetch<SpaceDoc[]>(`/api/v1/jira/projects/${projectIdOrKey}/docs`);
+  },
+
+  createSpaceDoc(
+    projectIdOrKey: string,
+    data: { title: string; content: string }
+  ): Promise<SpaceDoc> {
+    return apiFetch<SpaceDoc>(`/api/v1/jira/projects/${projectIdOrKey}/docs`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  updateSpaceDoc(
+    projectIdOrKey: string,
+    docId: string,
+    data: { title?: string; content?: string }
+  ): Promise<SpaceDoc> {
+    return apiFetch<SpaceDoc>(`/api/v1/jira/projects/${projectIdOrKey}/docs/${docId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteSpaceDoc(projectIdOrKey: string, docId: string): Promise<void> {
+    return apiFetch<void>(`/api/v1/jira/projects/${projectIdOrKey}/docs/${docId}`, {
+      method: 'DELETE',
+    });
   },
 
   getSprints(projectIdOrKey: string, statusFilter?: string): Promise<Sprint[]> {
@@ -968,16 +1117,22 @@ export const jiraApi = {
     projectIdOrKey: string,
     params?: {
       sprint_id?: string;
+      parent_id?: string;
+      work_type?: string;
       type_filter?: string;
       status_filter?: string;
       assignee_id?: string;
+      label?: string;
     }
   ): Promise<Issue[]> {
     const query = new URLSearchParams();
     if (params?.sprint_id) query.append('sprint_id', params.sprint_id);
+    if (params?.parent_id) query.append('parent_id', params.parent_id);
+    if (params?.work_type) query.append('work_type', params.work_type);
     if (params?.type_filter) query.append('type_filter', params.type_filter);
     if (params?.status_filter) query.append('status_filter', params.status_filter);
     if (params?.assignee_id) query.append('assignee_id', params.assignee_id);
+    if (params?.label) query.append('label', params.label);
     const qs = query.toString();
     return apiFetch<Issue[]>(`/api/v1/jira/projects/${projectIdOrKey}/issues${qs ? `?${qs}` : ''}`);
   },
@@ -987,11 +1142,15 @@ export const jiraApi = {
     summary: string;
     description?: string;
     type?: string;
+    work_type?: string;
     status?: string;
     priority?: string;
+    labels?: string[];
     story_points?: number;
+    estimated_hours?: number | null;
     parent_id?: string;
     epic_id?: string;
+    depends_on_id?: string;
     sprint_id?: string;
     assignee_id?: string;
     start_date?: string;
@@ -1013,6 +1172,24 @@ export const jiraApi = {
   updateIssue(issueIdOrKey: string, data: Partial<Issue>): Promise<Issue> {
     return apiFetch<Issue>(`/api/v1/jira/issues/${issueIdOrKey}`, {
       method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  bulkUpdateIssues(
+    projectIdOrKey: string,
+    data: {
+      issue_ids: string[];
+      status?: string;
+      priority?: string;
+      assignee_id?: string;
+      sprint_id?: string;
+      epic_id?: string;
+      labels?: string[];
+    }
+  ): Promise<Issue[]> {
+    return apiFetch<Issue[]>(`/api/v1/jira/projects/${projectIdOrKey}/issues/bulk-update`, {
+      method: 'POST',
       body: JSON.stringify(data),
     });
   },
@@ -1093,7 +1270,170 @@ export const jiraApi = {
       method: 'DELETE',
     });
   },
+
+  getUnscheduledItems(params?: {
+    organization_id?: string;
+    project_id?: string;
+    meeting_id?: string;
+    assignee_id?: string;
+  }): Promise<UnscheduledItem[]> {
+    const query = new URLSearchParams();
+    if (params?.organization_id) query.append('organization_id', params.organization_id);
+    if (params?.project_id) query.append('project_id', params.project_id);
+    if (params?.meeting_id) query.append('meeting_id', params.meeting_id);
+    if (params?.assignee_id) query.append('assignee_id', params.assignee_id);
+    const qs = query.toString();
+    return apiFetch<UnscheduledItem[]>(`/api/v1/jira/unscheduled-items${qs ? `?${qs}` : ''}`);
+  },
+
+  scheduleUnscheduledItem(
+    itemId: string,
+    data: ScheduleUnscheduledItemPayload
+  ): Promise<ScheduleUnscheduledItemResponse> {
+    return apiFetch<ScheduleUnscheduledItemResponse>(
+      `/api/v1/jira/unscheduled-items/${itemId}/schedule`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }
+    );
+  },
+
+  dismissUnscheduledItem(itemId: string): Promise<void> {
+    return apiFetch<void>(`/api/v1/jira/unscheduled-items/${itemId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  getProjectCapacity(
+    projectIdOrKey: string,
+    params?: { window_start?: string; window_end?: string }
+  ): Promise<SpaceCapacityResponse> {
+    const q = new URLSearchParams();
+    if (params?.window_start) q.set('window_start', params.window_start);
+    if (params?.window_end) q.set('window_end', params.window_end);
+    const qs = q.toString();
+    return apiFetch<SpaceCapacityResponse>(
+      `/api/v1/jira/projects/${projectIdOrKey}/capacity${qs ? `?${qs}` : ''}`
+    );
+  },
+
+  resetProjectBaseline(projectIdOrKey: string): Promise<JiraProject> {
+    return apiFetch<JiraProject>(`/api/v1/jira/projects/${projectIdOrKey}/baseline`, {
+      method: 'POST',
+    });
+  },
+
+  breakdownIssue(
+    issueIdOrKey: string,
+    parts: Array<{
+      summary: string;
+      estimated_hours: number;
+      assignee_id?: string | null;
+      start_date?: string;
+      due_date?: string;
+    }>
+  ): Promise<Issue[]> {
+    return apiFetch<Issue[]>(`/api/v1/jira/issues/${issueIdOrKey}/breakdown`, {
+      method: 'POST',
+      body: JSON.stringify({ parts }),
+    });
+  },
 };
+
+export interface UnscheduledItem {
+  id: string;
+  meeting_id: string;
+  meeting_title: string;
+  organization_id?: string | null;
+  department_id?: string | null;
+  title: string;
+  description?: string | null;
+  evidence_quote?: string | null;
+  transcript_segment_id?: string | null;
+  assignee_id?: string | null;
+  assignee_name?: string | null;
+  suggested_deadline?: string | null;
+  source: string;
+  status: string;
+  created_at: string;
+}
+
+export interface ScheduleUnscheduledItemPayload {
+  project_id: string;
+  scheduled_date: string;
+  start_date?: string;
+  summary?: string;
+  description?: string;
+  work_type?: string;
+  parent_id?: string | null;
+  auto_create_meeting_hierarchy?: boolean;
+  priority?: string;
+  estimated_hours?: number | null;
+  assignee_id?: string | null;
+  labels?: string[];
+}
+
+export interface ScheduleUnscheduledItemResponse {
+  unscheduled_item_id: string;
+  issue: Issue;
+  created_issues: Issue[];
+}
+
+export interface MemberAvailabilityItem {
+  user_id: string;
+  full_name: string;
+  email: string;
+  avatar_url?: string | null;
+  role: string;
+  department_id?: string | null;
+  department_name?: string | null;
+  allocated_to_this_project: boolean;
+  locked_in_other_project_id?: string | null;
+  locked_in_other_project_key?: string | null;
+  locked_in_other_project_name?: string | null;
+  active_open_tasks_count: number;
+  active_open_hours: number;
+  window_capacity_hours: number;
+  total_free_hours_in_window: number;
+  free_days_count: number;
+  free_days: string[];
+  daily_load: Record<string, number>;
+  daily_free: Record<string, number>;
+}
+
+export interface BottleneckIssueItem {
+  id: string;
+  key: string;
+  summary: string;
+  assignee_id?: string | null;
+  assignee_name?: string | null;
+  due_date: string;
+  overdue_days: number;
+  estimated_hours?: number | null;
+}
+
+export interface SpaceCapacityResponse {
+  project_id: string;
+  project_key: string;
+  daily_capacity_limit: number;
+  window_start: string;
+  window_end: string;
+  window_days: number;
+  baseline_start_date?: string | null;
+  baseline_end_date?: string | null;
+  baseline_duration_days?: number | null;
+  current_start_date?: string | null;
+  current_end_date?: string | null;
+  current_duration_days?: number | null;
+  timeline_delta_days: number;
+  total_estimated_hours: number;
+  remaining_estimated_hours: number;
+  completed_estimated_hours: number;
+  needs_breakdown_issue_ids: string[];
+  bottleneck_issues: BottleneckIssueItem[];
+  members: MemberAvailabilityItem[];
+}
 
 // ── Governance Policies API ──────────────────────────────
 

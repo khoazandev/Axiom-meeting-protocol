@@ -130,7 +130,7 @@ export default function CandidateApplicationPage() {
     return () => {
       ignore = true;
     };
-  }, [token, router]);
+  }, [token, resolvedToken, resolvedAuthToken, router]);
 
   const handleWithdraw = async () => {
     if (!token) return;

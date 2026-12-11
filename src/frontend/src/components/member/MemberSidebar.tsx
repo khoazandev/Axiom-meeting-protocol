@@ -46,15 +46,15 @@ export const MEMBER_NAV_ITEMS: MemberNavItem[] = [
   },
   {
     id: 'jira',
-    label: 'Mini Jira Workspace',
-    sublabel: 'Bảng Agile Sprint Kanban',
+    label: 'Workspace Spaces',
+    sublabel: 'Summary • List • Board • Timeline • Docs • Backlog',
     icon: Kanban,
     shortcut: '⌘3',
   },
   {
     id: 'calendar',
-    label: 'Lịch Trình Cá Nhân',
-    sublabel: 'Daily Standup, 1-on-1 & Sprint',
+    label: 'Lịch Cuộc Họp',
+    sublabel: 'Cuộc họp đã lên lịch',
     icon: Calendar,
     shortcut: '⌘4',
   },
@@ -88,7 +88,7 @@ export function MemberSidebar({ activeSection, onSelectSection, onLogout }: Memb
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey) {
         const num = parseInt(e.key);
-        if (num >= 1 && num <= 6) {
+        if (num >= 1 && num <= MEMBER_NAV_ITEMS.length) {
           e.preventDefault();
           onSelectSection(MEMBER_NAV_ITEMS[num - 1].id);
         }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useLanguageStore } from '@/lib/store/useLanguageStore';
 import { meetingsApi, type Meeting } from '@/lib/api';
 import { MeetingDetailsModal } from '@/components/knowledge/MeetingDetailsModal';
@@ -16,11 +16,7 @@ export default function KnowledgeDashboardPage() {
     null
   );
 
-  useEffect(() => {
-    loadMeetings();
-  }, []);
-
-  async function loadMeetings() {
+  const loadMeetings = useCallback(async () => {
     setLoading(true);
     try {
       const data = await meetingsApi.list(0, 100);
@@ -30,7 +26,19 @@ export default function KnowledgeDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      await Promise.resolve();
+      if (!cancelled) await loadMeetings();
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadMeetings]);
 
   const filteredMeetings = meetings.filter(
     (m) =>

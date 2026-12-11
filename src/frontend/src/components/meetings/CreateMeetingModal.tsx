@@ -71,10 +71,11 @@ export function CreateMeetingModal({ isOpen, onClose, onCreated }: CreateMeeting
 
       setAgendaText(extractedContent);
       setUploadedFileName(file.name);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn('File read error:', err);
       setError(
-        err?.message || 'Không thể trích xuất nội dung tệp. Bạn có thể dán trực tiếp nội dung.'
+        (err instanceof Error ? err.message : '') ||
+          'Không thể trích xuất nội dung tệp. Bạn có thể dán trực tiếp nội dung.'
       );
     } finally {
       setIsParsingFile(false);

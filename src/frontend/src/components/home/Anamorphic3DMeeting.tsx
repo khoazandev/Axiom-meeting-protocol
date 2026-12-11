@@ -48,12 +48,9 @@ export default function Anamorphic3DMeeting() {
           initial={{ opacity: 0, y: -16, scale: 0.92 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/95 dark:bg-neutral-900/90 border border-[#4F7BF7]/25 shadow-[0_2px_12px_rgba(79,123,247,0.12)] text-[#4F7BF7] dark:text-blue-400 text-[11px] sm:text-[12px] font-bold tracking-wide mb-2 backdrop-blur-md"
+          className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-card/95 border border-primary/25 text-primary text-[11px] sm:text-[12px] font-semibold tracking-wide mb-2 backdrop-blur-md"
         >
-          <MaterialIcon
-            name="auto_awesome"
-            className="w-3.5 h-3.5 text-[#4F7BF7] dark:text-blue-400 animate-pulse"
-          />
+          <MaterialIcon name="auto_awesome" className="w-3.5 h-3.5 text-primary" />
           <span>{t.landing.anamorphicWelcome}</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
         </motion.div>
@@ -89,7 +86,7 @@ export default function Anamorphic3DMeeting() {
           initial={{ x: '-100%', opacity: 0 }}
           animate={{ x: '200%', opacity: [0, 0.8, 0] }}
           transition={{ duration: 1.8, delay: 0.5, ease: 'easeInOut' }}
-          className="absolute top-0 left-0 w-1/3 h-[1.5px] bg-gradient-to-r from-transparent via-[#4F7BF7] to-transparent pointer-events-none rounded-t-full"
+          className="absolute top-0 left-0 w-1/3 h-[1.5px] bg-gradient-to-r from-transparent via-primary to-transparent pointer-events-none rounded-t-full"
         />
 
         {/* ── TOP COCKPIT BAR: Live Room Status & Security Badge ── */}

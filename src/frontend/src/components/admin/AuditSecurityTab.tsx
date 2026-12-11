@@ -4,6 +4,11 @@ import React, { useState, useMemo } from 'react';
 import { MatIcon } from '@/components/ui/MatIcon';
 import { AxiomSelect } from '@/components/ui/AxiomSelect';
 import { EnrichedAuditLog, SecuritySummary } from '@/lib/api';
+import {
+  TabPageHeader,
+  TAB_ACTION_ICON,
+  TAB_ACTION_SECONDARY,
+} from '@/components/ui/TabPageHeader';
 
 interface AuditSecurityTabProps {
   logs?: EnrichedAuditLog[];
@@ -25,23 +30,30 @@ export function AuditSecurityTab({
 
   // Fallback / Defaults if summary is null
   const summary = useMemo(() => {
+    const extSummary = securitySummary as
+      | (typeof securitySummary & {
+          critical_events?: number;
+          warn_events?: number;
+          total_events?: number;
+          info_events?: number;
+          unique_users?: number;
+        })
+      | null;
     const critCount =
       securitySummary?.critical_alerts ??
-      (securitySummary as any)?.critical_events ??
+      extSummary?.critical_events ??
       logs.filter((l) => l.severity === 'CRITICAL').length;
     const warnCount =
       securitySummary?.warning_alerts ??
-      (securitySummary as any)?.warn_events ??
+      extSummary?.warn_events ??
       logs.filter((l) => l.severity === 'WARN').length;
     const totalEvents =
-      securitySummary?.total_events_24h ?? (securitySummary as any)?.total_events ?? logs.length;
-    const infoCount =
-      (securitySummary as any)?.info_events ?? Math.max(totalEvents - critCount - warnCount, 0);
+      securitySummary?.total_events_24h ?? extSummary?.total_events ?? logs.length;
+    const infoCount = extSummary?.info_events ?? Math.max(totalEvents - critCount - warnCount, 0);
     const uniqueUsers =
-      (securitySummary as any)?.unique_users ??
-      Math.max(new Set(logs.map((l) => l.user_email)).size, 1);
+      extSummary?.unique_users ?? Math.max(new Set(logs.map((l) => l.user_email)).size, 1);
 
-    const timeline = securitySummary?.timeline_7d?.map((t: any) => ({
+    const timeline = securitySummary?.timeline_7d?.map((t) => ({
       date: t.date,
       CRITICAL: t.critical || 0,
       WARN: Math.round(t.count * 0.2),
@@ -83,25 +95,25 @@ export function AuditSecurityTab({
   const threatLevel = useMemo(() => {
     if (summary.critical_events > 3) {
       return {
-        level: 'DEFCON 2 • BÁO ĐỘNG',
-        color: 'text-rose-500 bg-rose-500/10 border-rose-500/30',
+        level: 'Cảnh báo cao',
+        color: 'text-rose-600 bg-rose-500/10 border-rose-500/20',
         dot: 'bg-rose-500',
-        text: 'Cần thẩm tra ngay các sự kiện bảo mật mức CRITICAL',
+        text: 'Cần kiểm tra các sự kiện bảo mật mức Critical',
       };
     }
     if (summary.warn_events > 5 || summary.critical_events > 0) {
       return {
-        level: 'GUARDED • CẢNH GIÁC',
-        color: 'text-amber-500 bg-amber-500/10 border-amber-500/30',
+        level: 'Cần lưu ý',
+        color: 'text-amber-600 bg-amber-500/10 border-amber-500/20',
         dot: 'bg-amber-500',
-        text: 'Hệ thống an ninh phát hiện một số ngoại lệ cần giám sát',
+        text: 'Phát hiện một số ngoại lệ cần giám sát',
       };
     }
     return {
-      level: 'NORMAL • BÌNH THƯỜNG',
-      color: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/30',
+      level: 'An toàn',
+      color: 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20',
       dot: 'bg-emerald-500',
-      text: 'Toàn bộ chính sách phân quyền và truy cập đạt chuẩn an toàn',
+      text: 'Hệ thống hoạt động bình thường',
     };
   }, [summary]);
 
@@ -157,31 +169,44 @@ export function AuditSecurityTab({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      {/* ── SOC POSTURE & COMPLIANCE TELEMETRY BAR ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-        <div className="flex items-center gap-3">
+      <TabPageHeader
+        title="Kiểm toán & an ninh"
+        subtitle={threatLevel.text}
+        badge={
           <span
-            className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black border ${threatLevel.color}`}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-medium border ${threatLevel.color}`}
           >
-            <span className={`w-2 h-2 rounded-full ${threatLevel.dot} animate-pulse`} />
+            <span className={`w-1.5 h-1.5 rounded-full ${threatLevel.dot}`} />
             <span>{threatLevel.level}</span>
           </span>
-          <span className="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">
-            • {threatLevel.text}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2 font-mono text-[11px] text-slate-500 shrink-0">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
-            <MatIcon name="lock" className="text-emerald-500 text-[14px]" />
-            <span>SHA-256 Tamper-Proof</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
-            <MatIcon name="verified_user" className="text-blue-500 text-[14px]" />
-            <span>Zero-Trust Enforced</span>
-          </span>
-        </div>
-      </div>
+        }
+        actions={
+          <>
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={loading}
+                className={TAB_ACTION_ICON}
+                title="Làm mới nhật ký"
+              >
+                <MatIcon
+                  name="refresh"
+                  className={`text-[16px] ${loading ? 'animate-spin text-primary' : ''}`}
+                />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className={TAB_ACTION_SECONDARY}
+              title="Xuất nhật ký kiểm toán CSV"
+            >
+              <span>Xuất CSV</span>
+            </button>
+          </>
+        }
+      />
 
       {/* ── 4 SOC METRIC CARDS ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

@@ -147,8 +147,11 @@ export function CandidateSplitDossierModal({
 
   // Resume state
   const [resume, setResume] = useState<UserResume | null>(null);
-  const [loadingResume, setLoadingResume] = useState(false);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [zoomScale, setZoomScale] = useState(0.85);
+
+  const requestKey = isOpen && application?.id ? `${application.id}:${organizationId}` : null;
+  const loadingResume = Boolean(requestKey && loadedKey !== requestKey);
 
   // Form states for HR Review / Stage actions
   const [reviewDecision, setReviewDecision] = useState<'HIRE' | 'NO_HIRE' | 'NEEDS_MORE_EVIDENCE'>(
@@ -163,38 +166,35 @@ export function CandidateSplitDossierModal({
   // Load CV document
   useEffect(() => {
     let ignore = false;
-    if (!isOpen || !application?.id) return;
+    if (!requestKey || !application?.id) return;
 
-    setLoadingResume(true);
     recruitmentApi
       .getApplicationResume(organizationId, application.id)
       .then((doc: UserResume) => {
         if (!ignore) {
           setResume(doc);
-          setLoadingResume(false);
+          setLoadedKey(requestKey);
         }
       })
       .catch((err: unknown) => {
         if (!ignore) {
           console.warn('Could not load CV document:', err);
-          setLoadingResume(false);
+          setLoadedKey(requestKey);
         }
       });
 
     return () => {
       ignore = true;
     };
-  }, [isOpen, application?.id, organizationId]);
+  }, [requestKey, application?.id, organizationId]);
 
   // Derived candidate attributes with robust fallbacks
-  const rawCandName =
-    application.candidate?.full_name || (application as any).candidate_name || 'Ứng viên';
+  const appFallback = application as unknown as Record<string, string | undefined>;
+  const rawCandName = application.candidate?.full_name || appFallback.candidate_name || 'Ứng viên';
   const candName = rawCandName.replace(/\s*\(Chưa gia nhập\)/gi, '').trim() || 'Ứng viên';
-  const opTitle =
-    application.opening?.title || (application as any).opening_title || 'Vị trí tuyển dụng';
-  const candEmail = application.candidate?.email || (application as any).candidate_email || 'N/A';
-  const candPhone =
-    application.candidate?.phone || (application as any).candidate_phone || 'Chưa có';
+  const opTitle = application.opening?.title || appFallback.opening_title || 'Vị trí tuyển dụng';
+  const candEmail = application.candidate?.email || appFallback.candidate_email || 'N/A';
+  const candPhone = application.candidate?.phone || appFallback.candidate_phone || 'Chưa có';
   const stageMeta = STAGE_LABELS[application.stage] || {
     label: application.stage,
     badge: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
@@ -227,15 +227,17 @@ export function CandidateSplitDossierModal({
     return null;
   }, [resume]);
 
+  const cvDataJson = resume?.cv_data_json;
+
   const parsedCvData = useMemo<CVData | null>(() => {
     if (pdfInfo) return null;
-    if (!resume?.cv_data_json) return null;
+    if (!cvDataJson) return null;
     try {
-      return JSON.parse(resume.cv_data_json) as CVData;
+      return JSON.parse(cvDataJson) as CVData;
     } catch {
       return null;
     }
-  }, [resume?.cv_data_json, pdfInfo]);
+  }, [cvDataJson, pdfInfo]);
 
   if (!isOpen) return null;
 
@@ -252,8 +254,8 @@ export function CandidateSplitDossierModal({
     try {
       await onStageChange(application.id, 'ASSESSMENT_PENDING', application.version);
       onNotify?.('Đã duyệt CV thành công! Ứng viên được chuyển sang bước làm bài kiểm tra.');
-    } catch (err: any) {
-      onNotify?.(err.message || 'Lỗi duyệt CV');
+    } catch (err: unknown) {
+      onNotify?.(err instanceof Error ? err.message : 'Lỗi duyệt CV');
     } finally {
       setIsActionLoading(false);
     }
@@ -265,8 +267,8 @@ export function CandidateSplitDossierModal({
     try {
       await onReject(application.id, application.version, 'Không đạt vòng sơ loại hồ sơ CV');
       onNotify?.('Đã từ chối hồ sơ ứng viên');
-    } catch (err: any) {
-      onNotify?.(err.message || 'Lỗi khi từ chối hồ sơ');
+    } catch (err: unknown) {
+      onNotify?.(err instanceof Error ? err.message : 'Lỗi khi từ chối hồ sơ');
     } finally {
       setIsActionLoading(false);
     }
@@ -278,8 +280,8 @@ export function CandidateSplitDossierModal({
     try {
       await onOwnerApprove(application.id, application.version);
       onNotify?.('Chủ sở hữu đã phê duyệt tuyển dụng thành công!');
-    } catch (err: any) {
-      onNotify?.(err.message || 'Lỗi phê duyệt tuyển dụng');
+    } catch (err: unknown) {
+      onNotify?.(err instanceof Error ? err.message : 'Lỗi phê duyệt tuyển dụng');
     } finally {
       setIsActionLoading(false);
     }
@@ -296,8 +298,8 @@ export function CandidateSplitDossierModal({
       await onOwnerReject(application.id, application.version, ownerRejectReason.trim());
       onNotify?.('Đã từ chối hồ sơ tuyển dụng');
       setOwnerRejectReason('');
-    } catch (err: any) {
-      onNotify?.(err.message || 'Lỗi từ chối tuyển dụng');
+    } catch (err: unknown) {
+      onNotify?.(err instanceof Error ? err.message : 'Lỗi từ chối tuyển dụng');
     } finally {
       setIsActionLoading(false);
     }
@@ -315,8 +317,8 @@ export function CandidateSplitDossierModal({
       await onSubmitHRReview(reviewDecision, reviewReason.trim(), aiDiffReason.trim() || undefined);
       setReviewReason('');
       setAiDiffReason('');
-    } catch (err: any) {
-      onNotify?.(err.message || 'Lỗi gửi đánh giá');
+    } catch (err: unknown) {
+      onNotify?.(err instanceof Error ? err.message : 'Lỗi gửi đánh giá');
     } finally {
       setIsActionLoading(false);
     }
@@ -329,8 +331,8 @@ export function CandidateSplitDossierModal({
       await onReject(application.id, application.version, generalRejectReason.trim() || undefined);
       onNotify?.('Đã đánh rớt hồ sơ ứng viên');
       setGeneralRejectReason('');
-    } catch (err: any) {
-      onNotify?.(err.message || 'Lỗi từ chối ứng viên');
+    } catch (err: unknown) {
+      onNotify?.(err instanceof Error ? err.message : 'Lỗi từ chối ứng viên');
     } finally {
       setIsActionLoading(false);
     }

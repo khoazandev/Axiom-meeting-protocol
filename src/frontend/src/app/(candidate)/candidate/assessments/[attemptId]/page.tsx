@@ -99,23 +99,27 @@ export default function CandidateAssessmentPage() {
   // Fullscreen Helpers
   const enterFullscreen = async () => {
     try {
-      const el = document.documentElement;
+      const el = document.documentElement as HTMLElement & {
+        webkitRequestFullscreen?: () => Promise<void> | void;
+      };
       if (el.requestFullscreen) {
         await el.requestFullscreen();
-      } else if ((el as any).webkitRequestFullscreen) {
-        (el as any).webkitRequestFullscreen();
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
       }
       setIsFullscreen(true);
     } catch (err) {
       console.warn('Fullscreen entry request rejected or cancelled', err);
-      const isFs = Boolean(document.fullscreenElement || (document as any).webkitFullscreenElement);
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const isFs = Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
       setIsFullscreen(isFs);
     }
   };
 
   const handleStartExam = async () => {
     await enterFullscreen();
-    const durSec = ((assessment as any)?.duration_minutes || 30) * 60;
+    const assessmentRecord = assessment as unknown as Record<string, unknown> | null;
+    const durSec = ((assessmentRecord?.duration_minutes as number | undefined) || 30) * 60;
     setTimeLeft(durSec);
     setIsExamStarted(true);
     examGracePeriodRef.current = Date.now() + 2000;
@@ -131,13 +135,13 @@ export default function CandidateAssessmentPage() {
     description?: string | null;
     points?: number;
     rubric?: string | null;
-    correct_option?: any;
+    correct_option?: unknown;
   })[] = useMemo(() => {
     if (!assessment) return [];
-    let list: any[] = [];
-    const rawSnap = (assessment as any).questions_snapshot;
+    let list: Record<string, unknown>[] = [];
+    const rawSnap = (assessment as unknown as Record<string, unknown>).questions_snapshot;
     if (Array.isArray(rawSnap) && rawSnap.length > 0) {
-      list = rawSnap;
+      list = rawSnap as Record<string, unknown>[];
     } else {
       const source =
         typeof rawSnap === 'string' && rawSnap.trim().startsWith('[')
@@ -158,14 +162,17 @@ export default function CandidateAssessmentPage() {
         }
       }
     }
-    return list.map((q: any, idx: number) => ({
+    return list.map((q: Record<string, unknown>, idx: number) => ({
       id: String(q.id || `q_${idx + 1}`),
-      text: q.text || q.question || `Câu hỏi ${idx + 1}`,
-      type: q.type === 'ESSAY' || q.type === 'TEXT' ? 'TEXT' : q.type || 'MULTIPLE_CHOICE',
-      options: Array.isArray(q.options) ? q.options : [],
+      text: String(q.text || q.question || `Câu hỏi ${idx + 1}`),
+      type:
+        q.type === 'ESSAY' || q.type === 'TEXT'
+          ? 'TEXT'
+          : (q.type as AssessmentQuestion['type']) || 'MULTIPLE_CHOICE',
+      options: Array.isArray(q.options) ? (q.options as string[]) : [],
       required: q.required !== false,
-      points: q.points ?? 10,
-      rubric: q.rubric,
+      points: Number(q.points ?? 10),
+      rubric: (q.rubric as string | null) ?? null,
       correct_option: q.correct_option,
     }));
   }, [assessment]);
@@ -194,7 +201,7 @@ export default function CandidateAssessmentPage() {
   }, [submitted, isViolationTerminated, assessment?.score, passingScore]);
 
   // AI Essay Evaluations parsed from submitted answers_json
-  const aiEvaluations: Record<string, any> = useMemo(() => {
+  const aiEvaluations: Record<string, Record<string, unknown>> = useMemo(() => {
     if (!assessment?.answers_json) return {};
     try {
       const parsed =
@@ -209,7 +216,7 @@ export default function CandidateAssessmentPage() {
 
   // Helper to verify multiple choice correctness
   const checkAnswerCorrectness = useCallback(
-    (userAns: string | undefined, correctOpt: any, options?: string[]): boolean => {
+    (userAns: string | undefined, correctOpt: unknown, options?: string[]): boolean => {
       if (!userAns || correctOpt === undefined || correctOpt === null) return false;
       const uStr = String(userAns).trim().toLowerCase();
       const cStr = String(correctOpt).trim().toLowerCase();
@@ -397,9 +404,11 @@ export default function CandidateAssessmentPage() {
   useEffect(() => {
     if (!isExamStarted || submitted || isViolationTerminated || timeLeft === null) return;
     if (timeLeft <= 0) {
-      // Auto-submit when time expires
-      doSubmitAssessment(false, 'Hết thời gian làm bài kiểm tra');
-      return;
+      // Auto-submit when time expires (scheduled asynchronously to avoid sync setState in effect)
+      const timeout = setTimeout(() => {
+        void doSubmitAssessment(false, 'Hết thời gian làm bài kiểm tra');
+      }, 0);
+      return () => clearTimeout(timeout);
     }
 
     const interval = setInterval(() => {
@@ -420,7 +429,8 @@ export default function CandidateAssessmentPage() {
     if (!isExamStarted || submitted || isViolationTerminated || loading || !assessment) return;
 
     const checkAndSyncFullscreen = () => {
-      const isFs = Boolean(document.fullscreenElement || (document as any).webkitFullscreenElement);
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const isFs = Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
       setIsFullscreen(isFs);
       return isFs;
     };
@@ -668,7 +678,8 @@ export default function CandidateAssessmentPage() {
               <span>Phòng Khảo Thí Trực Tuyến Chuẩn Hóa • Axiom Enterprise</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-              {(assessment as any)?.title || 'Bài Đánh Giá Năng Lực Ứng Viên'}
+              {((assessment as unknown as Record<string, unknown>)?.title as string | undefined) ||
+                'Bài Đánh Giá Năng Lực Ứng Viên'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto leading-relaxed">
               Vui lòng đọc kỹ các quy chuẩn phòng thi bảo mật dưới đây trước khi chuyển sang chế độ
@@ -1055,15 +1066,17 @@ export default function CandidateAssessmentPage() {
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-purple-900 dark:text-purple-200 flex items-center gap-1.5">
                               <Sparkles size={14} className="text-purple-600" />
-                              <span>Đánh Giá AI ({essayEvaluation.ai_model || 'Qwen 2.5'})</span>
+                              <span>
+                                Đánh Giá AI ({String(essayEvaluation.ai_model || 'Qwen 2.5')})
+                              </span>
                             </span>
                             <span className="px-2.5 py-0.5 rounded-full bg-purple-600 text-white font-mono font-bold text-xs">
-                              {essayEvaluation.score} / {q.points || 25} điểm
+                              {String(essayEvaluation.score ?? 0)} / {q.points || 25} điểm
                             </span>
                           </div>
-                          {essayEvaluation.feedback && (
+                          {Boolean(essayEvaluation.feedback) && (
                             <p className="text-slate-700 dark:text-slate-300 italic bg-white/70 dark:bg-slate-900/70 p-3 rounded-xl border border-purple-100 dark:border-purple-900/40">
-                              "{essayEvaluation.feedback}"
+                              &ldquo;{String(essayEvaluation.feedback)}&rdquo;
                             </p>
                           )}
                         </div>
@@ -1179,11 +1192,13 @@ export default function CandidateAssessmentPage() {
                 Axiom Candidate Studio
               </span>
               <span className="text-xs text-slate-400 font-mono truncate">
-                {(assessment as any)?.department_name || 'Khảo Thí Tuyển Dụng'}
+                {((assessment as unknown as Record<string, unknown>)?.department_name as
+                  string | undefined) || 'Khảo Thí Tuyển Dụng'}
               </span>
             </div>
             <h1 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate mt-0.5">
-              {(assessment as any)?.title || 'Đánh Giá Năng Lực Ứng Viên'}
+              {((assessment as unknown as Record<string, unknown>)?.title as string | undefined) ||
+                'Đánh Giá Năng Lực Ứng Viên'}
             </h1>
           </div>
         </div>

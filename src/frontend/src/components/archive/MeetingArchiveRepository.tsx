@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Search,
   FolderArchive,
@@ -46,6 +46,14 @@ import {
 } from '@/lib/api';
 import { generateInitialsAvatar } from '@/components/profile/UserProfileModal';
 import { getErrorMessage } from '@/lib/errors';
+import {
+  TabPageHeader,
+  TAB_ACTION_INPUT,
+  TAB_ACTION_SELECT,
+  TAB_SEGMENT_WRAP,
+  TAB_SEGMENT_ITEM_ACTIVE,
+  TAB_SEGMENT_ITEM_IDLE,
+} from '@/components/ui/TabPageHeader';
 
 export interface MeetingArchiveRepositoryProps {
   userRole: 'OWNER' | 'MANAGER' | 'MEMBER';
@@ -60,6 +68,11 @@ interface ChatMessageItem {
   text: string;
   timestamp: string;
 }
+
+// Time helpers used from event handlers (kept outside the component to stay render-pure)
+const nowMs = () => Date.now();
+const clockLabel = () =>
+  new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
 export function MeetingArchiveRepository({
   userRole,
@@ -103,26 +116,25 @@ export function MeetingArchiveRepository({
   const [meetingToDelete, setMeetingToDelete] = useState<Meeting | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Load meetings and department list
+  const onNotifyRef = useRef(onNotify);
   useEffect(() => {
-    loadMeetings();
-    if (userRole === 'OWNER') {
-      loadDepartments();
-    }
-  }, [userRole]);
+    onNotifyRef.current = onNotify;
+  });
 
-  const loadDepartments = async () => {
+  const loadDepartments = useCallback(async () => {
     try {
       const depts = await departmentApi.list();
       if (depts && Array.isArray(depts)) {
-        setDepartments(depts.map((d: any) => ({ id: d.id, name: d.name })));
+        setDepartments(
+          depts.map((d: { id: string; name: string }) => ({ id: d.id, name: d.name }))
+        );
       }
     } catch {
       // ignore
     }
-  };
+  }, []);
 
-  const loadMeetings = async () => {
+  const loadMeetings = useCallback(async () => {
     setIsLoadingMeetings(true);
     try {
       // Owner sees all org meetings; Manager & Member strictly get own department / invited meetings
@@ -135,13 +147,30 @@ export function MeetingArchiveRepository({
         return s === 'ENDED' || s === 'COMPLETED';
       });
       setMeetings(concluded);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load meetings for archive:', err);
-      onNotify?.('Không thể tải danh sách cuộc họp trong kho');
+      onNotifyRef.current?.('Không thể tải danh sách cuộc họp trong kho');
     } finally {
       setIsLoadingMeetings(false);
     }
-  };
+  }, [userRole]);
+
+  // Load meetings and department list
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      void loadMeetings();
+      if (userRole === 'OWNER') {
+        void loadDepartments();
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadMeetings, loadDepartments, userRole]);
 
   const handleConfirmDelete = async () => {
     if (!meetingToDelete) return;
@@ -169,16 +198,20 @@ export function MeetingArchiveRepository({
 
   // Load details when a meeting is clicked
   useEffect(() => {
-    if (!selectedMeeting) {
-      setTranscripts([]);
-      setSummaryData(null);
-      setDecisions([]);
-      setTasks([]);
-      setChatMessages([]);
-      return;
-    }
+    let cancelled = false;
 
     const fetchDetails = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      if (!selectedMeeting) {
+        setTranscripts([]);
+        setSummaryData(null);
+        setDecisions([]);
+        setTasks([]);
+        setChatMessages([]);
+        return;
+      }
+
       setIsLoadingDetails(true);
       try {
         const [transcriptsRes, summaryRes, decisionsRes, tasksRes] = await Promise.allSettled([
@@ -187,6 +220,7 @@ export function MeetingArchiveRepository({
           meetingApi.getDecisions(selectedMeeting.id),
           meetingApi.getFollowUpTasks(selectedMeeting.id),
         ]);
+        if (cancelled) return;
 
         if (transcriptsRes.status === 'fulfilled') {
           setTranscripts(transcriptsRes.value || []);
@@ -231,7 +265,10 @@ export function MeetingArchiveRepository({
       }
     };
 
-    fetchDetails();
+    void fetchDetails();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedMeeting]);
 
   // Scroll to bottom of chat
@@ -248,15 +285,15 @@ export function MeetingArchiveRepository({
 
     setInputQuestion('');
     const userMsg: ChatMessageItem = {
-      id: `user-${Date.now()}`,
+      id: `user-${nowMs()}`,
       sender: 'user',
       text: q,
-      timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+      timestamp: clockLabel(),
     };
     setChatMessages((prev) => [...prev, userMsg]);
     setIsAskingAi(true);
 
-    const startTime = Date.now();
+    const startTime = nowMs();
 
     try {
       // Build brief chat history for RAG
@@ -274,33 +311,33 @@ export function MeetingArchiveRepository({
       );
 
       // Natural thinking delay: Ensure at least 850ms thinking time so user sees smooth typing animation
-      const elapsed = Date.now() - startTime;
+      const elapsed = nowMs() - startTime;
       const minThinkingTime = 850;
       if (elapsed < minThinkingTime) {
         await new Promise((resolve) => setTimeout(resolve, minThinkingTime - elapsed));
       }
 
       const aiMsg: ChatMessageItem = {
-        id: `ai-${Date.now()}`,
+        id: `ai-${nowMs()}`,
         sender: 'ai',
         text:
           res.answer ||
           'Tôi đã tra cứu nhưng không tìm thấy thông tin phù hợp trong dữ liệu cuộc họp này.',
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        timestamp: clockLabel(),
       };
 
       setChatMessages((prev) => [...prev, aiMsg]);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to query RAG chatbot:', err);
-      const elapsed = Date.now() - startTime;
+      const elapsed = nowMs() - startTime;
       if (elapsed < 600) {
         await new Promise((resolve) => setTimeout(resolve, 600 - elapsed));
       }
       const errMsg: ChatMessageItem = {
-        id: `ai-err-${Date.now()}`,
+        id: `ai-err-${nowMs()}`,
         sender: 'ai',
         text: 'Xin lỗi, không thể kết nối tới dịch vụ AI phân tích cuộc họp lúc này. Vui lòng thử lại sau ít phút.',
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        timestamp: clockLabel(),
       };
       setChatMessages((prev) => [...prev, errMsg]);
     } finally {
@@ -452,24 +489,21 @@ export function MeetingArchiveRepository({
   const renderTypeBadge = (meetingType?: string) => {
     if (meetingType === 'INTERVIEW') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-black bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 border border-purple-300/50 shadow-2xs">
-          <Users size={11} className="text-purple-600 dark:text-purple-400" />
-          PHỎNG VẤN ỨNG VIÊN
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-muted text-foreground">
+          Phỏng vấn
         </span>
       );
     }
     if (meetingType === 'EXECUTIVE') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300/50">
-          <ShieldCheck size={11} className="text-amber-600" />
-          HỌP BAN ĐIỀU HÀNH
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400">
+          Điều hành
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60">
-        <Building2 size={11} className="text-blue-600" />
-        HỌP NỘI BỘ BỘ PHẬN
+      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-primary/10 text-primary">
+        Phòng ban
       </span>
     );
   };
@@ -1056,125 +1090,36 @@ export function MeetingArchiveRepository({
   // VIEW 1: REPOSITORY BROWSER (GRID LIST OF MEETINGS)
   // =========================================================================
   return (
-    <div className="w-full space-y-6">
-      {/* Top Banner & Metric Strip */}
-      <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-blue-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
-              <FolderArchive size={24} />
+    <div className="w-full space-y-5">
+      <TabPageHeader
+        title="Kho tài liệu cuộc họp"
+        subtitle={
+          <>
+            {meetings.length} biên bản · {meetings.reduce((sum, m) => sum + (m.task_count || 0), 0)}{' '}
+            nhiệm vụ
+          </>
+        }
+        actions={
+          <>
+            <div className="relative">
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm biên bản, chủ trì..."
+                className={`${TAB_ACTION_INPUT} w-48 sm:w-56`}
+              />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
-                  Kho Tài Liệu Cuộc Họp
-                </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60">
-                  {userRole === 'OWNER' ? 'Toàn Công Ty' : departmentName || 'Phòng Ban Của Bạn'}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Lưu trữ biên bản hội thoại verbatim, tóm tắt điều hành MoM, danh mục nhiệm vụ và Trợ
-                lý AI tra cứu chuyên sâu.
-              </p>
-            </div>
-          </div>
 
-          {/* Quick Metrics */}
-          <div className="flex items-center gap-2 self-start md:self-center">
-            <div className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 text-center min-w-[90px]">
-              <span className="block text-base font-black text-slate-900 dark:text-white">
-                {meetings.length}
-              </span>
-              <span className="text-[10px] text-slate-400 font-medium">Biên bản lưu trữ</span>
-            </div>
-            <div className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 text-center min-w-[90px]">
-              <span className="block text-base font-black text-emerald-600 dark:text-emerald-400">
-                {meetings.reduce((sum, m) => sum + (m.task_count || 0), 0)}
-              </span>
-              <span className="text-[10px] text-slate-400 font-medium">Nhiệm vụ đã giao</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Meeting Type Category Tabs (ALL vs OFFICIAL vs INTERVIEW) */}
-        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMeetingTypeFilter('ALL')}
-            title="Tất cả biên bản cuộc họp"
-            className={`shrink-0 w-40 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
-              meetingTypeFilter === 'ALL'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            <span className="truncate">Tất cả</span>
-            <span className="shrink-0 w-7 text-center tabular-nums text-[10px] py-0.5 rounded-full bg-black/10 dark:bg-white/10">
-              {meetingTypeCounts.all}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMeetingTypeFilter('OFFICIAL')}
-            title="Biên bản họp điều hành & bộ phận"
-            className={`shrink-0 w-44 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
-              meetingTypeFilter === 'OFFICIAL'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Building2 size={13} className="shrink-0" />
-              <span className="truncate">Cuộc họp</span>
-            </div>
-            <span className="shrink-0 w-7 text-center tabular-nums text-[10px] py-0.5 rounded-full bg-black/10 dark:bg-white/10">
-              {meetingTypeCounts.official}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMeetingTypeFilter('INTERVIEW')}
-            title="Biên bản phỏng vấn tuyển dụng"
-            className={`shrink-0 w-44 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
-              meetingTypeFilter === 'INTERVIEW'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Users size={13} className="shrink-0" />
-              <span className="truncate">Phỏng vấn</span>
-            </div>
-            <span className="shrink-0 w-7 text-center tabular-nums text-[10px] py-0.5 rounded-full bg-black/10 dark:bg-white/10">
-              {meetingTypeCounts.interview}
-            </span>
-          </button>
-        </div>
-
-        {/* Filter & Search Bar */}
-        <div className="mt-3 flex flex-col md:flex-row md:items-center gap-3">
-          {/* Search Box */}
-          <div className="relative flex-1">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm kiếm theo tên cuộc họp, chủ trì, nội dung thảo luận..."
-              className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-            />
-          </div>
-
-          {/* Department Filter (For OWNER only, or locked pill for Manager/Member) */}
-          {userRole === 'OWNER' ? (
-            <div className="shrink-0 w-44">
+            {userRole === 'OWNER' && (
               <select
                 value={selectedDeptFilter}
                 onChange={(e) => setSelectedDeptFilter(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
+                className={`${TAB_ACTION_SELECT} w-44 shrink-0`}
               >
                 <option value="ALL">Tất cả phòng ban</option>
                 {departments.map((d) => (
@@ -1183,43 +1128,62 @@ export function MeetingArchiveRepository({
                   </option>
                 ))}
               </select>
-            </div>
-          ) : (
-            <div
-              className="shrink-0 w-44 px-3 py-2 text-xs font-bold bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 truncate"
-              title={departmentName || 'Phòng ban của bạn'}
-            >
-              {departmentName || 'Phòng ban của bạn'}
-            </div>
-          )}
+            )}
 
-          {/* Sort Order */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSortOrder('NEWEST')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                sortOrder === 'NEWEST'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              Mới nhất
-            </button>
-            <button
-              type="button"
-              onClick={() => setSortOrder('OLDEST')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                sortOrder === 'OLDEST'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              Cũ nhất
-            </button>
+            <div className={TAB_SEGMENT_WRAP}>
+              <button
+                type="button"
+                onClick={() => setSortOrder('NEWEST')}
+                className={sortOrder === 'NEWEST' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE}
+              >
+                Mới nhất
+              </button>
+              <button
+                type="button"
+                onClick={() => setSortOrder('OLDEST')}
+                className={sortOrder === 'OLDEST' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE}
+              >
+                Cũ nhất
+              </button>
+            </div>
+          </>
+        }
+        bottomBar={
+          <div className="flex items-center overflow-x-auto scrollbar-none">
+            <div className={TAB_SEGMENT_WRAP}>
+              <button
+                type="button"
+                onClick={() => setMeetingTypeFilter('ALL')}
+                className={`w-32 truncate tabular-nums ${
+                  meetingTypeFilter === 'ALL' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+                }`}
+              >
+                Tất cả ({meetingTypeCounts.all})
+              </button>
+              <button
+                type="button"
+                onClick={() => setMeetingTypeFilter('OFFICIAL')}
+                className={`w-32 truncate tabular-nums ${
+                  meetingTypeFilter === 'OFFICIAL' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+                }`}
+              >
+                Cuộc họp ({meetingTypeCounts.official})
+              </button>
+              <button
+                type="button"
+                onClick={() => setMeetingTypeFilter('INTERVIEW')}
+                className={`w-32 truncate tabular-nums ${
+                  meetingTypeFilter === 'INTERVIEW'
+                    ? TAB_SEGMENT_ITEM_ACTIVE
+                    : TAB_SEGMENT_ITEM_IDLE
+                }`}
+              >
+                Phỏng vấn ({meetingTypeCounts.interview})
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Grid of Meeting Cards */}
       {isLoadingMeetings ? (
@@ -1256,7 +1220,7 @@ export function MeetingArchiveRepository({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="axiom-grid-cards">
           {filteredMeetings.map((meeting) => {
             const duration = getMeetingDuration(meeting);
             const summarySnippet =
@@ -1268,15 +1232,15 @@ export function MeetingArchiveRepository({
             return (
               <div
                 key={meeting.id}
-                className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between"
+                className="group bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-3 shadow-2xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between min-w-0"
               >
-                <div>
+                <div className="min-w-0">
                   {/* Top Badges */}
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-1.5 truncate">
+                  <div className="flex items-center justify-between gap-1.5 mb-2">
+                    <div className="flex items-center gap-1 min-w-0 truncate">
                       {renderTypeBadge(meeting.meeting_type)}
                       <span
-                        className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/60 truncate max-w-[130px]"
+                        className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/60 truncate max-w-[110px]"
                         title={meeting.department_name || 'Bộ Phận Doanh Nghiệp'}
                       >
                         {meeting.department_name || 'Bộ Phận Doanh Nghiệp'}
@@ -1288,53 +1252,53 @@ export function MeetingArchiveRepository({
                   {/* Title */}
                   <h3
                     onClick={() => setSelectedMeeting(meeting)}
-                    className="text-base font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug cursor-pointer group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors mb-2"
+                    className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug cursor-pointer group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors mb-1.5"
                     title={meeting.title}
                   >
                     {meeting.title}
                   </h3>
 
                   {/* Meta Information Row */}
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mb-3.5">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mb-2">
                     <span className="flex items-center gap-1">
-                      <Calendar size={12} className="text-slate-400" />
+                      <Calendar size={11} className="text-slate-400" />
                       {formatDateTime(
                         meeting.scheduled_at || meeting.started_at || meeting.created_at
                       )}
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
-                      <Clock size={12} className="text-slate-400" />
+                      <Clock size={11} className="text-slate-400" />
                       {duration}
                     </span>
                   </div>
 
                   {/* Host & Attendees Info */}
-                  <div className="flex items-center justify-between gap-2 py-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800/80 mb-3.5">
-                    <div className="flex items-center gap-2 truncate">
+                  <div className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800/80 mb-2">
+                    <div className="flex items-center gap-1.5 min-w-0 truncate">
                       <img
                         src={
                           meeting.host_avatar || generateInitialsAvatar(meeting.host_name || 'Host')
                         }
                         alt="Host"
-                        className="w-5 h-5 rounded-full border border-slate-200 dark:border-slate-700 object-cover shrink-0"
+                        className="w-4 h-4 rounded-full border border-slate-200 dark:border-slate-700 object-cover shrink-0"
                       />
                       <span
-                        className="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate"
+                        className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 truncate"
                         title={meeting.host_name || 'Chủ trì'}
                       >
                         {meeting.host_name || 'Ban Tổ Chức'}
                       </span>
                     </div>
-                    <span className="text-[11px] text-slate-400 shrink-0 flex items-center gap-1 font-medium">
-                      <Users size={12} /> {meeting.participant_count || 1} đại biểu
+                    <span className="text-[10.5px] text-slate-400 shrink-0 flex items-center gap-1 font-medium">
+                      <Users size={11} /> {meeting.participant_count || 1}
                     </span>
                   </div>
 
                   {/* Summary Snippet Box */}
-                  <div className="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/30 border border-slate-200/50 dark:border-slate-800/60 relative mb-4">
+                  <div className="p-2 rounded-lg bg-slate-50/70 dark:bg-slate-800/30 border border-slate-200/50 dark:border-slate-800/60 relative mb-2.5">
                     <p
-                      className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed"
+                      className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed"
                       title={summarySnippet}
                     >
                       {summarySnippet}
@@ -1343,13 +1307,13 @@ export function MeetingArchiveRepository({
                 </div>
 
                 {/* Card Footer Action */}
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400">
-                    <ListTodo size={13} className="text-blue-500" />
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                    <ListTodo size={12} className="text-blue-500" />
                     {meeting.task_count || 0} việc
                   </span>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
                     {isOwner && (
                       <button
                         type="button"
@@ -1358,19 +1322,19 @@ export function MeetingArchiveRepository({
                           setMeetingToDelete(meeting);
                         }}
                         title="Xóa cuộc họp khỏi kho lưu trữ (Chỉ Owner)"
-                        className="w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-600 hover:text-white text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/60 transition-all cursor-pointer shadow-2xs"
+                        className="w-7 h-7 shrink-0 flex items-center justify-center rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-600 hover:text-white text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/60 transition-all cursor-pointer shadow-2xs"
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={12} />
                       </button>
                     )}
 
                     <button
                       type="button"
                       onClick={() => setSelectedMeeting(meeting)}
-                      className="w-38 shrink-0 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200/70 dark:border-blue-800/60 transition-all cursor-pointer shadow-2xs group-hover:bg-blue-600 group-hover:text-white"
+                      className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 text-blue-700 dark:text-blue-300 text-[11px] font-bold border border-blue-200/70 dark:border-blue-800/60 transition-all cursor-pointer shadow-2xs group-hover:bg-blue-600 group-hover:text-white inline-flex items-center gap-1 shrink-0"
                     >
-                      <span>Mở biên bản & AI</span>
-                      <ChevronRight size={13} />
+                      <span>Mở biên bản</span>
+                      <ChevronRight size={12} />
                     </button>
                   </div>
                 </div>

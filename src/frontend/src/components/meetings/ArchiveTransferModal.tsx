@@ -336,11 +336,11 @@ export function ArchiveTransferModal({
             </div>
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                <span>Kết Thúc Cuộc Họp & Phân Bổ Action Items Vào Mini Jira</span>
+                <span>Kết Thúc Cuộc Họp & Lưu Vào Kho Unscheduled Items</span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Giao task trực tiếp cho nhân viên có mặt trong phòng họp, điều chỉnh hạn chót và lưu
-                trữ biên bản
+                Rà soát Action Items trước khi đưa vào kho chờ để kéo thả lên lịch trên tab Calendar
+                của Space
               </p>
             </div>
           </div>
@@ -390,7 +390,7 @@ export function ArchiveTransferModal({
               </span>
               <span className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
                 <Shield className="w-3.5 h-3.5" />
-                <span>Tự động đồng bộ sang bảng Mini Jira của Quản lý & Thành viên</span>
+                <span>Chuyển vào kho Unscheduled Items (kéo thả vào Space Calendar)</span>
               </span>
             </div>
           </div>
@@ -410,8 +410,7 @@ export function ArchiveTransferModal({
                   <span>Danh Sách Nhiệm Vụ Cần Giao ({tasks.length} tasks)</span>
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Chọn người chịu trách nhiệm và điều chỉnh hạn chót hoàn thành trước khi chuyển vào
-                  Kanban Board
+                  Kiểm tra người dự kiến phụ trách trước khi lưu vào kho chờ Unscheduled Items
                 </p>
               </div>
 
@@ -619,7 +618,7 @@ export function ArchiveTransferModal({
               <>
                 <span>
                   {tasks.filter((t) => t.title.trim()).length > 0
-                    ? `Xác nhận kết thúc & Phân bổ nhiệm vụ (${tasks.filter((t) => t.title.trim()).length})`
+                    ? `Kết thúc & Đưa vào Unscheduled Items (${tasks.filter((t) => t.title.trim()).length})`
                     : 'Xác nhận kết thúc cuộc họp'}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5" />

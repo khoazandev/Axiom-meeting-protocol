@@ -43,7 +43,10 @@ export function CustomDateTimePicker({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => {
+  // Sync internal state when the controlled value prop changes (adjust during render, no effect)
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
     if (value) {
       const d = new Date(value);
       setSelectedDate(d);
@@ -51,7 +54,7 @@ export function CustomDateTimePicker({
       setHours(d.getHours().toString().padStart(2, '0'));
       setMinutes(d.getMinutes().toString().padStart(2, '0'));
     }
-  }, [value]);
+  }
 
   const daysInMonth = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 0).getDate();
   const firstDayOfMonth = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1).getDay();

@@ -583,6 +583,7 @@ class FollowUpTask(database.Base):
         nullable=False,
     )
     issue_id = Column(String(36), ForeignKey("issues.id"), nullable=True)
+    is_dismissed = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.datetime.now(timezone.utc))
     updated_at = Column(
         DateTime,
@@ -790,6 +791,7 @@ class IssuePriorityEnum(str, enum.Enum):
     LOW = "LOW"
     MEDIUM = "MEDIUM"
     HIGH = "HIGH"
+    HIGHEST = "HIGHEST"
     CRITICAL = "CRITICAL"
 
 
@@ -807,6 +809,22 @@ class DurationEnum(str, enum.Enum):
     CUSTOM = "CUSTOM"
 
 
+DEFAULT_SPACE_STATUSES = ["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"]
+DEFAULT_SPACE_WORK_TYPES = ["EPIC", "STORY", "TASK", "BUG"]
+ALLOWED_CHILD_WORK_TYPE_MAP = {
+    "EPIC": "STORY",
+    "STORY": "TASK",
+    "TASK": "BUG",
+    "BUG": None,
+}
+REQUIRED_PARENT_WORK_TYPE_MAP = {
+    "EPIC": None,
+    "STORY": "EPIC",
+    "TASK": "STORY",
+    "BUG": "TASK",
+}
+
+
 class JiraProject(database.Base):
     __tablename__ = "jira_projects"
 
@@ -819,6 +837,14 @@ class JiraProject(database.Base):
     department_id = Column(String, ForeignKey("departments.id"), nullable=True)
     created_by_id = Column(String, ForeignKey("users.id"), nullable=False)
     issue_counter = Column(Integer, default=0, nullable=False)
+    visibility = Column(String(20), default="ORGANIZATION", nullable=True)  # PRIVATE, DEPARTMENT, ORGANIZATION
+    default_access_role = Column(String(20), nullable=True)  # EDITOR, VIEWER, or None (legacy RBAC)
+    statuses_json = Column(Text, nullable=True)  # JSON list of status keys
+    work_types_json = Column(Text, nullable=True)  # JSON list: ["EPIC", "STORY", "TASK", "BUG"]
+    labels_json = Column(Text, nullable=True)  # JSON list of Space-wide label strings
+    strict_hierarchy = Column(Boolean, default=False, nullable=True)
+    baseline_start_date = Column(DateTime, nullable=True)
+    baseline_end_date = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.datetime.now(timezone.utc))
     updated_at = Column(
         DateTime,
@@ -832,6 +858,51 @@ class JiraProject(database.Base):
     created_by = relationship("User", foreign_keys=[created_by_id])
     sprints = relationship("Sprint", back_populates="project", cascade="all, delete-orphan")
     issues = relationship("Issue", back_populates="project", cascade="all, delete-orphan")
+    space_members = relationship(
+        "JiraSpaceMember", back_populates="project", cascade="all, delete-orphan"
+    )
+    space_docs = relationship(
+        "JiraSpaceDoc", back_populates="project", cascade="all, delete-orphan"
+    )
+
+    @property
+    def statuses(self) -> list[str]:
+        if self.statuses_json:
+            try:
+                import json
+
+                parsed = json.loads(self.statuses_json)
+                if isinstance(parsed, list) and len(parsed) > 0:
+                    return [str(s) for s in parsed]
+            except Exception:
+                pass
+        return list(DEFAULT_SPACE_STATUSES)
+
+    @property
+    def work_types(self) -> list[str]:
+        if self.work_types_json:
+            try:
+                import json
+
+                parsed = json.loads(self.work_types_json)
+                if isinstance(parsed, list) and len(parsed) > 0:
+                    return [str(w).upper() for w in parsed]
+            except Exception:
+                pass
+        return list(DEFAULT_SPACE_WORK_TYPES)
+
+    @property
+    def labels(self) -> list[str]:
+        if self.labels_json:
+            try:
+                import json
+
+                parsed = json.loads(self.labels_json)
+                if isinstance(parsed, list):
+                    return [str(lb).strip() for lb in parsed if str(lb).strip()]
+            except Exception:
+                pass
+        return []
 
 
 class Sprint(database.Base):
@@ -868,21 +939,25 @@ class Issue(database.Base):
     status = Column(Enum(IssueStatusEnum), default=IssueStatusEnum.TODO, nullable=False)
     priority = Column(Enum(IssuePriorityEnum), default=IssuePriorityEnum.MEDIUM, nullable=False)
     story_points = Column(Integer, nullable=True)
+    estimated_hours = Column(Float, nullable=True)
 
-    # Hierarchy
+    # Hierarchy & Dependencies
     parent_id = Column(String, ForeignKey("issues.id"), nullable=True)
     epic_id = Column(String, ForeignKey("issues.id"), nullable=True)
+    depends_on_id = Column(String, ForeignKey("issues.id"), nullable=True)
     sprint_id = Column(String, ForeignKey("sprints.id"), nullable=True, index=True)
 
     # Drag-and-drop order
     sprint_position = Column(Integer, default=0, nullable=False)
     board_position = Column(Integer, default=0, nullable=False)
 
-    # People & Department
+    # People, Department & Schedule
     reporter_id = Column(String, ForeignKey("users.id"), nullable=False)
     assignee_id = Column(String, ForeignKey("users.id"), nullable=True)
     department_id = Column(String, ForeignKey("departments.id"), nullable=True, index=True)
+    start_date = Column(DateTime, nullable=True)
     due_date = Column(DateTime, nullable=True)
+    labels_json = Column(Text, nullable=True)
 
     # Meeting provenance
     meeting_id = Column(String, ForeignKey("meetings.id"), nullable=True)
@@ -905,6 +980,7 @@ class Issue(database.Base):
     comments = relationship("IssueComment", back_populates="issue", cascade="all, delete-orphan")
     attachments = relationship("IssueAttachment", back_populates="issue", cascade="all, delete-orphan")
     parent = relationship("Issue", remote_side=[id], foreign_keys=[parent_id], backref="subtasks")
+    depends_on = relationship("Issue", remote_side=[id], foreign_keys=[depends_on_id])
 
     @property
     def assignee_name(self) -> str | None:
@@ -913,6 +989,36 @@ class Issue(database.Base):
     @property
     def reporter_name(self) -> str | None:
         return self.reporter.full_name if self.reporter else None
+
+    @property
+    def depends_on_key(self) -> str | None:
+        return self.depends_on.key if self.depends_on else None
+
+    @property
+    def parent_key(self) -> str | None:
+        return self.parent.key if self.parent else None
+
+    @property
+    def work_type(self) -> str:
+        raw = self.type.value if hasattr(self.type, "value") else str(self.type or "TASK")
+        return raw.upper()
+
+    @property
+    def allowed_child_work_type(self) -> str | None:
+        return ALLOWED_CHILD_WORK_TYPE_MAP.get(self.work_type)
+
+    @property
+    def labels(self) -> list[str]:
+        if self.labels_json:
+            try:
+                import json
+
+                parsed = json.loads(self.labels_json)
+                if isinstance(parsed, list):
+                    return [str(lb).strip() for lb in parsed if str(lb).strip()]
+            except Exception:
+                pass
+        return []
 
 
 class IssueComment(database.Base):
@@ -930,6 +1036,60 @@ class IssueComment(database.Base):
     )
 
     issue = relationship("Issue", back_populates="comments")
+    author = relationship("User", foreign_keys=[author_id])
+
+    @property
+    def author_name(self) -> str | None:
+        return self.author.full_name if self.author else None
+
+
+class JiraSpaceMember(database.Base):
+    __tablename__ = "jira_space_members"
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    project_id = Column(
+        String, ForeignKey("jira_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id = Column(
+        String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    space_role = Column(String(20), default="EDITOR", nullable=False)  # SPACE_ADMIN, EDITOR, VIEWER
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(timezone.utc))
+
+    project = relationship("JiraProject", back_populates="space_members")
+    user = relationship("User", foreign_keys=[user_id])
+
+    @property
+    def full_name(self) -> str | None:
+        return self.user.full_name if self.user else None
+
+    @property
+    def email(self) -> str | None:
+        return self.user.email if self.user else None
+
+    @property
+    def avatar_url(self) -> str | None:
+        return self.user.avatar_url if self.user else None
+
+
+class JiraSpaceDoc(database.Base):
+    __tablename__ = "jira_space_docs"
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    project_id = Column(
+        String, ForeignKey("jira_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    title = Column(String, nullable=False)
+    content = Column(Text, default="", nullable=False)
+    author_id = Column(String, ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(timezone.utc))
+    updated_at = Column(
+        DateTime,
+        default=lambda: datetime.datetime.now(timezone.utc),
+        onupdate=lambda: datetime.datetime.now(timezone.utc),
+    )
+
+    project = relationship("JiraProject", back_populates="space_docs")
     author = relationship("User", foreign_keys=[author_id])
 
     @property

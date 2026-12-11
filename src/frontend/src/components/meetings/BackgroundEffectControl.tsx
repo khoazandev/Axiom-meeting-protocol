@@ -216,7 +216,7 @@ export function BackgroundEffectControl({
                 Trình duyệt không hỗ trợ hiệu ứng phông nền
               </span>
             ) : !hasCamera ? (
-              <span className="text-slate-500 truncate">Bật camera để thấy hiệu ứng</span>
+              <span className="text-slate-500 truncate">Chọn phông nền để tự động bật camera</span>
             ) : status === 'applying' ? (
               <>
                 <Loader2 className="w-3 h-3 animate-spin text-blue-600 shrink-0" />

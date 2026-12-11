@@ -78,6 +78,59 @@ export interface AssessmentQuestion {
   required?: boolean;
 }
 
+export interface ParsedQuestionItem {
+  id: string;
+  type: 'MULTIPLE_CHOICE' | 'ESSAY';
+  question: string;
+  options?: string[];
+  correct_option?: number | string;
+  rubric?: string;
+  points: number;
+}
+
+export interface PublicAssessmentQuestion {
+  id: string;
+  type?: string;
+  text?: string;
+  question?: string;
+  options?: string[];
+  points?: number;
+  required?: boolean;
+  rubric?: string;
+  correct_option?: number | string;
+}
+
+export interface PublicAssessmentResponse {
+  attempt_id: string;
+  application_id: string;
+  title?: string;
+  opening_title?: string;
+  department_name?: string;
+  organization_name?: string;
+  candidate_name?: string;
+  candidate_email?: string;
+  status: string;
+  score?: number | null;
+  duration_minutes: number;
+  passing_score?: number;
+  questions: PublicAssessmentQuestion[];
+  requires_webcam?: boolean;
+  stage?: string;
+  answers_json?: string | null;
+  submitted_at?: string | null;
+  expires_at?: string | null;
+  created_at?: string | null;
+}
+
+export interface PublicAssessmentSubmitResult {
+  attempt_id?: string;
+  application_id?: string;
+  status?: string;
+  score?: number | null;
+  submitted_at?: string | null;
+  message?: string;
+}
+
 export interface AssessmentAttempt {
   id: string;
   application_id: string;
@@ -389,7 +442,7 @@ export const recruitmentApi = {
     multiple_choice_count: number;
     essay_count: number;
     total_points: number;
-    questions: any[];
+    questions: ParsedQuestionItem[];
   }> => {
     const formData = new FormData();
     formData.append('file', file);
@@ -921,23 +974,26 @@ export const publicCareersApi = {
     });
   },
 
-  getAssessment: async (token: string): Promise<any> => {
-    return apiFetch<any>(`/api/v1/public/careers/assessment/${token}`);
+  getAssessment: async (token: string): Promise<PublicAssessmentResponse> => {
+    return apiFetch<PublicAssessmentResponse>(`/api/v1/public/careers/assessment/${token}`);
   },
 
   submitAssessment: async (
     token: string,
     payload: {
-      answers?: Record<string, any>;
+      answers?: Record<string, unknown>;
       answers_json?: string;
       violations_count?: number;
       is_violation_terminated?: boolean;
       termination_reason?: string;
     }
-  ): Promise<any> => {
-    return apiFetch<any>(`/api/v1/public/careers/assessment/${token}/submit`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+  ): Promise<PublicAssessmentSubmitResult> => {
+    return apiFetch<PublicAssessmentSubmitResult>(
+      `/api/v1/public/careers/assessment/${token}/submit`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
   },
 };

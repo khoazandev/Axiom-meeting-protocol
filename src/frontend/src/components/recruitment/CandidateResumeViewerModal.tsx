@@ -21,16 +21,13 @@ export function CandidateResumeViewerModal({
   candidateName,
   jobTitle,
 }: CandidateResumeViewerModalProps) {
-  const [zoomScale, setZoomScale] = useState(0.85);
-
-  React.useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const w = window.innerWidth;
-      if (w < 640) setZoomScale(0.42);
-      else if (w < 1024) setZoomScale(0.68);
-      else setZoomScale(0.85);
-    }
-  }, [isOpen]);
+  const [zoomScale, setZoomScale] = useState(() => {
+    if (typeof window === 'undefined') return 0.85;
+    const w = window.innerWidth;
+    if (w < 640) return 0.42;
+    if (w < 1024) return 0.68;
+    return 0.85;
+  });
 
   // Handle ESC key to dismiss modal
   React.useEffect(() => {
@@ -94,7 +91,7 @@ export function CandidateResumeViewerModal({
         templateId:
           parsed.templateId ||
           (resume.template_id && resume.template_id !== 'standard'
-            ? (resume.template_id as any)
+            ? (resume.template_id as CVData['templateId'])
             : 'harvard'),
         personalInfo: {
           fullName:
@@ -128,7 +125,7 @@ export function CandidateResumeViewerModal({
       console.error('Failed to parse cv_data_json', err);
       return null;
     }
-  }, [resume?.cv_data_json, resume?.template_id, pdfInfo, candidateName, jobTitle]);
+  }, [resume, pdfInfo, candidateName, jobTitle]);
 
   if (!isOpen || !resume) return null;
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, use } from 'react';
+import React, { useCallback, useEffect, useState, use } from 'react';
 import { jiraApi, JiraProject, Sprint, Issue } from '@/lib/api';
 import { JiraSidebar } from '@/components/jira/layout/JiraSidebar';
 import { JiraWorkspaceHeader } from '@/components/jira/layout/JiraWorkspaceHeader';
@@ -21,7 +21,7 @@ export default function JiraSummaryPage({ params }: { params: Promise<{ projectK
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       const proj = await jiraApi.getProject(projectKey);
@@ -38,11 +38,19 @@ export default function JiraSummaryPage({ params }: { params: Promise<{ projectK
     } finally {
       setLoading(false);
     }
-  };
+  }, [projectKey]);
 
   useEffect(() => {
-    loadData();
-  }, [projectKey]);
+    let cancelled = false;
+    const run = async () => {
+      await Promise.resolve();
+      if (!cancelled) await loadData();
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadData]);
 
   if (loading && !project) {
     return (

@@ -73,7 +73,7 @@ export function EditableInlineText({
     }
   };
 
-  const Tag = as as any;
+  const Tag = as as React.ElementType;
 
   return (
     <Tag

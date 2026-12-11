@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { publicCareersApi, PublicTrackResponse } from '@/lib/recruitment-api';
+import { getErrorMessage } from '@/lib/api';
 import { CompanyLogo } from '@/lib/companyLogos';
 import { toast } from 'sonner';
 
@@ -72,17 +73,18 @@ export function PublicTrackerModal({
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<PublicTrackResponse | null>(null);
 
-  useEffect(() => {
+  // Sync inputs when initial props change (adjust during render, no effect)
+  const [prevInitial, setPrevInitial] = useState({ initialTrackingCode, initialEmail });
+  if (
+    prevInitial.initialTrackingCode !== initialTrackingCode ||
+    prevInitial.initialEmail !== initialEmail
+  ) {
+    setPrevInitial({ initialTrackingCode, initialEmail });
     if (initialTrackingCode) setTrackingCode(initialTrackingCode);
     if (initialEmail) setEmail(initialEmail);
-    if (initialTrackingCode && initialEmail && isOpen) {
-      handleQuery(initialEmail, initialTrackingCode);
-    }
-  }, [initialTrackingCode, initialEmail, isOpen]);
+  }
 
-  if (!isOpen) return null;
-
-  const handleQuery = async (queryEmail: string, queryCode: string) => {
+  const handleQuery = useCallback(async (queryEmail: string, queryCode: string) => {
     setError(null);
     if (!queryEmail.trim() || !queryEmail.includes('@')) {
       setError('Vui lòng nhập email chính xác để tra cứu.');
@@ -97,13 +99,28 @@ export function PublicTrackerModal({
       setLoading(true);
       const res = await publicCareersApi.track(queryEmail.trim(), queryCode.trim());
       setData(res);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setData(null);
-      setError(err?.message || 'Không tìm thấy hồ sơ phù hợp với thông tin đã nhập.');
+      setError(getErrorMessage(err, 'Không tìm thấy hồ sơ phù hợp với thông tin đã nhập.'));
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!(initialTrackingCode && initialEmail && isOpen)) return;
+    let cancelled = false;
+    const run = async () => {
+      await Promise.resolve();
+      if (!cancelled) await handleQuery(initialEmail, initialTrackingCode);
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialTrackingCode, initialEmail, isOpen, handleQuery]);
+
+  if (!isOpen) return null;
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();

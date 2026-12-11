@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MatIcon } from './MatIcon';
 import { AppNotification, notificationsApi } from '@/lib/notifications-api';
@@ -36,7 +36,7 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
   }, [isOpen]);
 
   // Initial Fetch & Fallback Polling
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     if (!token) return;
     try {
       const data = await notificationsApi.list(30);
@@ -45,16 +45,26 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
     } catch {
       // Ignore background fetch error
     }
-  };
+  }, [token]);
 
   useEffect(() => {
     if (!token) return;
-    fetchNotifications();
+    let cancelled = false;
+    const run = async () => {
+      await Promise.resolve();
+      if (!cancelled) await fetchNotifications();
+    };
+    void run();
 
     // 25s background polling fallback
-    const interval = setInterval(fetchNotifications, 25000);
-    return () => clearInterval(interval);
-  }, [token]);
+    const interval = setInterval(() => {
+      void fetchNotifications();
+    }, 25000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [token, fetchNotifications]);
 
   // Realtime SSE Stream Connection
   useEffect(() => {

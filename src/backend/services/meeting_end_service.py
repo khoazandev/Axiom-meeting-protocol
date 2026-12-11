@@ -69,7 +69,7 @@ def _generate_meeting_summary(db: Session, meeting_id: str, transcript_text: str
     meeting = db.query(Meeting).filter(Meeting.id == meeting_id).first()
     agenda = (meeting.description or meeting.agenda or getattr(meeting, 'agenda_text', None) or "").strip() if meeting else ""
 
-    if not settings.ollama_base_url or (not transcript_text.strip() and not agenda):
+    if (not settings.openai_api_key and not settings.ollama_base_url) or (not transcript_text.strip() and not agenda):
         return _generate_heuristic_meeting_summary(db, meeting_id, transcript_text)
 
     combined_context = ""
@@ -89,25 +89,50 @@ def _generate_meeting_summary(db: Session, meeting_id: str, transcript_text: str
     )
 
     try:
-        model_name = settings.default_model
-
-        response = requests.post(
-            f"{settings.ollama_base_url.rstrip('/')}/api/generate",
-            json={
-                "model": model_name,
-                "system": system_prompt,
-                "prompt": f"Dữ liệu cuộc họp cần tổng hợp:\n\n{combined_context}",
-                "stream": False,
-                "options": {
-                    "temperature": 0.3,
-                    "top_p": 0.9,
-                    "num_predict": 2000,
+        raw = ""
+        if settings.openai_api_key:
+            logger.info("Generating meeting summary via OpenAI API (gpt-4o-mini)")
+            oai_resp = requests.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {settings.openai_api_key}",
+                    "Content-Type": "application/json",
                 },
-            },
-            timeout=settings.ollama_timeout,
-        )
-        response.raise_for_status()
-        raw = response.json().get("response", "").strip()
+                json={
+                    "model": "gpt-4o-mini",
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": f"Dữ liệu cuộc họp cần tổng hợp:\n\n{combined_context}"},
+                    ],
+                    "temperature": 0.3,
+                    "max_tokens": 1500,
+                },
+                timeout=30,
+            )
+            oai_resp.raise_for_status()
+            choices = oai_resp.json().get("choices", [])
+            if choices:
+                raw = (choices[0].get("message", {}).get("content") or "").strip()
+        else:
+            model_name = settings.default_model
+
+            response = requests.post(
+                f"{settings.ollama_base_url.rstrip('/')}/api/generate",
+                json={
+                    "model": model_name,
+                    "system": system_prompt,
+                    "prompt": f"Dữ liệu cuộc họp cần tổng hợp:\n\n{combined_context}",
+                    "stream": False,
+                    "options": {
+                        "temperature": 0.3,
+                        "top_p": 0.9,
+                        "num_predict": 2000,
+                    },
+                },
+                timeout=settings.ollama_timeout,
+            )
+            response.raise_for_status()
+            raw = response.json().get("response", "").strip()
 
         if not raw:
             return _generate_heuristic_meeting_summary(db, meeting_id, transcript_text)
@@ -404,6 +429,8 @@ def end_meeting(
             "deadline": task.deadline.isoformat() if task.deadline else None,
             "status": task.status.value,
             "source": task.source.value,
+            "evidence_quote": task.evidence_quote,
+            "transcript_segment_id": task.transcript_segment_id,
             "created_at": task.created_at.isoformat() if task.created_at else None,
         })
 

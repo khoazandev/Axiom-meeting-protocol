@@ -41,7 +41,7 @@ export function CVBATemplate({
     onUpdate({ ...data, summary: val });
   };
 
-  const updateExp = (id: string, field: string, val: any) => {
+  const updateExp = (id: string, field: string, val: string) => {
     if (!onUpdate) return;
     onUpdate({
       ...data,

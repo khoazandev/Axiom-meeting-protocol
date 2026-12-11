@@ -9,6 +9,24 @@ import { recruitmentApi, JobOpening } from '@/lib/recruitment-api';
 import { CompanyLogo } from '@/lib/companyLogos';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 
+function sortEligibleManagers(list: OrgMemberDetail[]): OrgMemberDetail[] {
+  const eligible = list.filter((m) => ['MANAGER', 'ADMIN', 'OWNER'].includes(m.role));
+  const pool = eligible.length > 0 ? eligible : list;
+  const isHr = (m: OrgMemberDetail) =>
+    (m.department_name || '').toLowerCase().includes('nhân sự') ||
+    (m.job_title || '').toLowerCase().includes('hr') ||
+    (m.full_name || '').includes('Hương');
+  return [...pool].sort((a, b) => {
+    const isAHr = isHr(a);
+    const isBHr = isHr(b);
+    if (isAHr && !isBHr) return -1;
+    if (!isAHr && isBHr) return 1;
+    if (a.role === 'MANAGER' && b.role !== 'MANAGER') return -1;
+    if (a.role !== 'MANAGER' && b.role === 'MANAGER') return 1;
+    return 0;
+  });
+}
+
 interface CreateProfessionalJobModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -52,7 +70,7 @@ export function parseRawQuestionsText(raw: string): QuestionItem[] {
       const parsed = JSON.parse(text);
       const list = Array.isArray(parsed) ? parsed : parsed.questions || parsed.data || [];
       if (Array.isArray(list) && list.length > 0) {
-        return list.map((item: any, idx: number) => {
+        return list.map((item: Record<string, unknown>, idx: number) => {
           const isEssay =
             item.type === 'ESSAY' ||
             (!item.options && !item.choices) ||
@@ -66,8 +84,8 @@ export function parseRawQuestionsText(raw: string): QuestionItem[] {
             id: String(item.id || `parsed_q_${Date.now()}_${idx}`),
             type: isEssay ? 'ESSAY' : 'MULTIPLE_CHOICE',
             question: String(item.question || item.title || item.text || `Câu hỏi ${idx + 1}`),
-            options: isEssay ? undefined : rawOpts.map((o: any) => String(o)),
-            correct_option: item.correct_option ?? item.answer ?? item.key ?? 0,
+            options: isEssay ? undefined : rawOpts.map((o: unknown) => String(o)),
+            correct_option: Number(item.correct_option ?? item.answer ?? item.key ?? 0),
             rubric: isEssay
               ? String(item.rubric || item.criteria || item.sample_answer || '')
               : undefined,
@@ -268,9 +286,19 @@ export function CreateProfessionalJobModal({
 
   // ── Step 1: Role Information ──
   const [title, setTitle] = useState('');
-  const [availableDepartments, setAvailableDepartments] = useState<Department[]>(departments || []);
-  const [loadingDepartments, setLoadingDepartments] = useState(false);
-  const [departmentId, setDepartmentId] = useState(departments[0]?.id || '');
+  const [fetchedDepartments, setFetchedDepartments] = useState<Department[]>([]);
+  const [createdDepartments, setCreatedDepartments] = useState<Department[]>([]);
+  const [departmentFetchDone, setDepartmentFetchDone] = useState(false);
+  const [departmentChoice, setDepartmentId] = useState('');
+  const hasDepartmentsProp = Boolean(departments && departments.length > 0);
+  const availableDepartments = useMemo<Department[]>(
+    () => [...createdDepartments, ...(hasDepartmentsProp ? departments : fetchedDepartments)],
+    [createdDepartments, hasDepartmentsProp, departments, fetchedDepartments]
+  );
+  const loadingDepartments = !hasDepartmentsProp && Boolean(organizationId) && !departmentFetchDone;
+  const departmentId = availableDepartments.some((d) => d.id === departmentChoice)
+    ? departmentChoice
+    : availableDepartments[0]?.id || '';
   const [level, setLevel] = useState('Senior');
   const [salaryRange, setSalaryRange] = useState('25.000.000 - 45.000.000 VNĐ');
   const [workType, setWorkType] = useState('Hybrid (3 ngày VP / 2 ngày Remote)');
@@ -286,33 +314,25 @@ export function CreateProfessionalJobModal({
   );
   const [initialStatus, setInitialStatus] = useState<'ACTIVE' | 'DRAFT'>('ACTIVE');
 
-  // Synchronize or fallback fetch available departments
+  // Fallback fetch available departments when none are provided via props
   useEffect(() => {
-    if (departments && departments.length > 0) {
-      setAvailableDepartments(departments);
-    } else if (organizationId) {
-      setLoadingDepartments(true);
-      departmentAdminApi
-        .list(organizationId)
-        .then((list) => {
-          if (Array.isArray(list) && list.length > 0) {
-            setAvailableDepartments(list);
-          }
-        })
-        .catch(console.warn)
-        .finally(() => setLoadingDepartments(false));
-    }
-  }, [departments, organizationId]);
-
-  // Sync departmentId when availableDepartments updates
-  useEffect(() => {
-    if (availableDepartments.length > 0) {
-      const exists = availableDepartments.some((d) => d.id === departmentId);
-      if (!departmentId || !exists) {
-        setDepartmentId(availableDepartments[0].id);
-      }
-    }
-  }, [availableDepartments, departmentId]);
+    if (hasDepartmentsProp || !organizationId) return;
+    let ignore = false;
+    departmentAdminApi
+      .list(organizationId)
+      .then((list) => {
+        if (!ignore && Array.isArray(list) && list.length > 0) {
+          setFetchedDepartments(list);
+        }
+      })
+      .catch(console.warn)
+      .finally(() => {
+        if (!ignore) setDepartmentFetchDone(true);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [hasDepartmentsProp, organizationId]);
 
   // Quick create default department if organization has 0 departments
   const handleQuickCreateDefaultDept = async () => {
@@ -322,7 +342,7 @@ export function CreateProfessionalJobModal({
         name: 'Phòng Kỹ Thuật & Công Nghệ',
         description: 'Phát triển kiến trúc phần mềm, hạ tầng hệ thống và bảo mật dữ liệu',
       });
-      setAvailableDepartments((prev) => [newDept, ...prev]);
+      setCreatedDepartments((prev) => [newDept, ...prev]);
       setDepartmentId(newDept.id);
       onNotify?.('Đã tạo phòng ban "Phòng Kỹ Thuật & Công Nghệ" thành công!');
     } catch (err: unknown) {
@@ -360,82 +380,57 @@ export function CreateProfessionalJobModal({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // ── Step 3: Interview Stage & Auto-Meeting Automation ──
-  const [availableManagers, setAvailableManagers] = useState<OrgMemberDetail[]>(managers || []);
-  const [assignedManagerId, setAssignedManagerId] = useState<string>(managers[0]?.id || '');
+  const [fetchedManagers, setFetchedManagers] = useState<OrgMemberDetail[]>([]);
+  const [assignedManagerChoice, setAssignedManagerId] = useState<string>('');
+  const hasManagersProp = Boolean(managers && managers.length > 0);
+  const availableManagers = useMemo(
+    () => sortEligibleManagers(hasManagersProp ? managers : fetchedManagers),
+    [hasManagersProp, managers, fetchedManagers]
+  );
+  const assignedManagerId = useMemo(() => {
+    if (availableManagers.length === 0) return assignedManagerChoice;
+    if (assignedManagerChoice && availableManagers.some((m) => m.id === assignedManagerChoice)) {
+      return assignedManagerChoice;
+    }
+    // 1. Prefer manager from the selected department if available
+    const deptManager = availableManagers.find(
+      (m) =>
+        m.department_id === departmentId &&
+        (m.role === 'MANAGER' || m.role === 'ADMIN' || m.role === 'OWNER')
+    );
+    // 2. Otherwise prefer HR Manager or manager with role MANAGER
+    const hrManager = availableManagers.find(
+      (m) =>
+        m.role === 'MANAGER' &&
+        ((m.department_name || '').toLowerCase().includes('nhân sự') ||
+          (m.job_title || '').toLowerCase().includes('hr') ||
+          (m.full_name || '').includes('Hương'))
+    );
+    const generalManager = availableManagers.find((m) => m.role === 'MANAGER');
+    return (deptManager || hrManager || generalManager || availableManagers[0]).id;
+  }, [availableManagers, assignedManagerChoice, departmentId]);
   const [interviewDuration, setInterviewDuration] = useState<number>(45);
   const [autoMeetingEnabled, setAutoMeetingEnabled] = useState(true);
   const [interviewAgenda, setInterviewAgenda] = useState(
     '1. Chào mừng & giới thiệu tổng quan vai trò.\n2. Phân tích kết quả bài kiểm tra và câu hỏi tình huống thực tế.\n3. Trao đổi chuyên sâu về năng lực giải quyết vấn đề.\n4. Giới thiệu văn hóa doanh nghiệp và giải đáp kỳ vọng ứng viên.'
   );
 
-  // Synchronize or fallback fetch available managers
+  // Fallback fetch available managers when none are provided via props
   useEffect(() => {
-    const processList = (list: OrgMemberDetail[]) => {
-      const eligible = list.filter((m) => ['MANAGER', 'ADMIN', 'OWNER'].includes(m.role));
-      const pool = eligible.length > 0 ? eligible : list;
-      return [...pool].sort((a, b) => {
-        const isAHr =
-          (a.department_name || '').toLowerCase().includes('nhân sự') ||
-          (a.job_title || '').toLowerCase().includes('hr') ||
-          (a.full_name || '').includes('Hương');
-        const isBHr =
-          (b.department_name || '').toLowerCase().includes('nhân sự') ||
-          (b.job_title || '').toLowerCase().includes('hr') ||
-          (b.full_name || '').includes('Hương');
-        if (isAHr && !isBHr) return -1;
-        if (!isAHr && isBHr) return 1;
-        if (a.role === 'MANAGER' && b.role !== 'MANAGER') return -1;
-        if (a.role !== 'MANAGER' && b.role === 'MANAGER') return 1;
-        return 0;
-      });
+    if (hasManagersProp || !organizationId) return;
+    let ignore = false;
+    organizationAdminApi
+      .getMembers(organizationId)
+      .then((list) => {
+        if (!ignore && Array.isArray(list) && list.length > 0) {
+          setFetchedManagers(list);
+        }
+      })
+      .catch(console.warn);
+    return () => {
+      ignore = true;
     };
-
-    if (managers && managers.length > 0) {
-      setAvailableManagers(processList(managers));
-    } else if (organizationId) {
-      organizationAdminApi
-        .getMembers(organizationId)
-        .then((list) => {
-          if (Array.isArray(list) && list.length > 0) {
-            setAvailableManagers(processList(list));
-          }
-        })
-        .catch(console.warn);
-    }
-  }, [managers, organizationId]);
-
-  // Sync assignedManagerId when availableManagers or departmentId updates
-  useEffect(() => {
-    if (availableManagers.length > 0) {
-      const exists = availableManagers.some((m) => m.id === assignedManagerId);
-      if (!assignedManagerId || !exists) {
-        // 1. Prefer manager from the selected department if available
-        const deptManager = availableManagers.find(
-          (m) =>
-            m.department_id === departmentId &&
-            (m.role === 'MANAGER' || m.role === 'ADMIN' || m.role === 'OWNER')
-        );
-        // 2. Otherwise prefer HR Manager or manager with role MANAGER
-        const hrManager = availableManagers.find(
-          (m) =>
-            m.role === 'MANAGER' &&
-            ((m.department_name || '').toLowerCase().includes('nhân sự') ||
-              (m.job_title || '').toLowerCase().includes('hr') ||
-              (m.full_name || '').includes('Hương'))
-        );
-        const generalManager = availableManagers.find((m) => m.role === 'MANAGER');
-        setAssignedManagerId(
-          deptManager
-            ? deptManager.id
-            : hrManager
-              ? hrManager.id
-              : generalManager
-                ? generalManager.id
-                : availableManagers[0].id
-        );
-      }
-    }
-  }, [availableManagers, departmentId, assignedManagerId]);
+  }, [hasManagersProp, organizationId]);
 
   if (!isOpen) return null;
 

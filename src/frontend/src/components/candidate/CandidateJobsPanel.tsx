@@ -225,7 +225,7 @@ export function CandidateJobsPanel({
           LOADING SKELETON (Matching Owner Preview Card Structure)
       ────────────────────────────────────────────────────────── */}
       {isLoading && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className="axiom-grid-cards">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
@@ -294,7 +294,7 @@ export function CandidateJobsPanel({
           SUCCESS JOB CARDS GRID (Harmonized with Owner Live Preview)
       ────────────────────────────────────────────────────────── */}
       {!isLoading && filteredOpenings.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className="axiom-grid-cards">
           {filteredOpenings.map((job) => {
             return (
               <div

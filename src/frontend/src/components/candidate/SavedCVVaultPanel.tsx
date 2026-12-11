@@ -280,37 +280,46 @@ export function SavedCVVaultPanel({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredResumes.map((resume) => {
             const parsedData = parseCVData(resume.cv_data_json);
+            const parsedRecord = parsedData as Record<string, unknown> | null;
+            const resumeRecord = resume as unknown as Record<string, unknown>;
             const pdfUrl =
-              (parsedData as any)?.pdf_data_url ||
-              (parsedData as any)?.dataUrl ||
-              (resume as any).file_url;
+              (parsedRecord?.pdf_data_url as string | undefined) ||
+              (parsedRecord?.dataUrl as string | undefined) ||
+              (resumeRecord.file_url as string | undefined);
             const isPdf =
               resume.template_id === 'pdf' ||
               resume.template_id === 'pdf-upload' ||
               resume.template_id?.startsWith('pdf') ||
-              (resume as any).file_type === 'application/pdf' ||
-              Boolean(pdfUrl || (parsedData as any)?.source === 'PDF_UPLOAD');
+              resumeRecord.file_type === 'application/pdf' ||
+              Boolean(pdfUrl || parsedRecord?.source === 'PDF_UPLOAD');
 
             const candFullName =
               parsedData?.personalInfo?.fullName ||
-              (parsedData as any)?.fullName ||
-              (parsedData as any)?.name ||
-              (parsedData as any)?.fileName?.replace(/\.[^/.]+$/, '') ||
+              (parsedRecord?.fullName as string | undefined) ||
+              (parsedRecord?.name as string | undefined) ||
+              (typeof parsedRecord?.fileName === 'string'
+                ? parsedRecord.fileName.replace(/\.[^/.]+$/, '')
+                : undefined) ||
               resume.title;
             const candTitle =
               parsedData?.personalInfo?.title ||
-              (parsedData as any)?.title ||
+              (parsedRecord?.title as string | undefined) ||
               'Chuyên viên chuyên môn';
-            const candEmail = parsedData?.personalInfo?.email || (parsedData as any)?.email || '';
-            const candPhone = parsedData?.personalInfo?.phone || (parsedData as any)?.phone || '';
+            const candEmail =
+              parsedData?.personalInfo?.email || (parsedRecord?.email as string | undefined) || '';
+            const candPhone =
+              parsedData?.personalInfo?.phone || (parsedRecord?.phone as string | undefined) || '';
             const candSummary =
               parsedData?.summary ||
-              (parsedData?.personalInfo as any)?.summary ||
-              (parsedData as any)?.extractedText ||
+              ((parsedData?.personalInfo as Record<string, unknown> | undefined)?.summary as
+                string | undefined) ||
+              (parsedRecord?.extractedText as string | undefined) ||
               '';
             const candSkills: string[] = Array.isArray(parsedData?.skills)
               ? parsedData.skills
-                  .map((s: any) => (typeof s === 'string' ? s : s?.name || ''))
+                  .map((s: string | { name?: string }) =>
+                    typeof s === 'string' ? s : s?.name || ''
+                  )
                   .filter(Boolean)
               : [];
 
@@ -566,20 +575,21 @@ export function SavedCVVaultPanel({
       {viewingResume &&
         (() => {
           const viewingParsed = parseCVData(viewingResume.cv_data_json);
+          const viewingParsedRecord = viewingParsed as Record<string, unknown> | null;
+          const viewingResumeRecord = viewingResume as unknown as Record<string, unknown>;
           const isViewingPdf = Boolean(
             viewingResume.template_id === 'pdf' ||
             viewingResume.template_id === 'pdf-upload' ||
             viewingResume.template_id?.startsWith('pdf') ||
-            (viewingResume as any).file_type === 'application/pdf' ||
+            viewingResumeRecord.file_type === 'application/pdf' ||
             Boolean(
-              (viewingParsed as any)?.pdf_data_url ||
-              (viewingParsed as any)?.source === 'PDF_UPLOAD'
+              viewingParsedRecord?.pdf_data_url || viewingParsedRecord?.source === 'PDF_UPLOAD'
             )
           );
           const viewingPdfUrl =
-            (viewingParsed as any)?.pdf_data_url ||
-            (viewingParsed as any)?.dataUrl ||
-            (viewingResume as any).file_url;
+            (viewingParsedRecord?.pdf_data_url as string | undefined) ||
+            (viewingParsedRecord?.dataUrl as string | undefined) ||
+            (viewingResumeRecord.file_url as string | undefined);
           const hasValidViewingPersonalInfo = Boolean(
             !isViewingPdf &&
             viewingParsed &&

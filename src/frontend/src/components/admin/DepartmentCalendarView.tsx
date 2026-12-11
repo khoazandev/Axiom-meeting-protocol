@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { MatIcon } from '@/components/ui/MatIcon';
 import { TimelineGanttItem, DepartmentProgressItem } from '@/lib/api';
 import { AxiomSelect } from '@/components/ui/AxiomSelect';
@@ -30,6 +30,15 @@ interface WeekTaskSpan {
   deptColor: string;
   deptCode: string;
 }
+
+// Department symbols legend & color mapping
+const deptLegends = [
+  { code: 'ENG', name: 'Kỹ thuật', color: '#2563EB' },
+  { code: 'PROD', name: 'Sản phẩm', color: '#8B5CF6' },
+  { code: 'BIZ', name: 'Kinh doanh', color: '#EC4899' },
+  { code: 'OPS', name: 'Vận hành', color: '#10B981' },
+  { code: 'FIN', name: 'Tài chính', color: '#F59E0B' },
+];
 
 export function DepartmentCalendarView({
   departments,
@@ -100,16 +109,7 @@ export function DepartmentCalendarView({
     });
   };
 
-  // Department symbols legend & color mapping
-  const deptLegends = [
-    { code: 'ENG', name: 'Kỹ thuật', color: '#2563EB' },
-    { code: 'PROD', name: 'Sản phẩm', color: '#8B5CF6' },
-    { code: 'BIZ', name: 'Kinh doanh', color: '#EC4899' },
-    { code: 'OPS', name: 'Vận hành', color: '#10B981' },
-    { code: 'FIN', name: 'Tài chính', color: '#F59E0B' },
-  ];
-
-  const getDeptColor = (task: TimelineGanttItem) => {
+  const getDeptColor = useCallback((task: TimelineGanttItem) => {
     if (task.department_color) return task.department_color;
     const code = (task.department_code || '').toUpperCase();
     const found = deptLegends.find((l) => l.code === code);
@@ -121,9 +121,9 @@ export function DepartmentCalendarView({
     if (name.includes('vận hành') || name.includes('ops')) return '#10B981';
     if (name.includes('tài chính') || name.includes('fin')) return '#F59E0B';
     return '#3B82F6';
-  };
+  }, []);
 
-  const getDeptCode = (task: TimelineGanttItem) => {
+  const getDeptCode = useCallback((task: TimelineGanttItem) => {
     if (task.department_code) return task.department_code.toUpperCase();
     const name = (task.department_name || '').toLowerCase();
     if (name.includes('kỹ thuật') || name.includes('eng')) return 'ENG';
@@ -132,7 +132,7 @@ export function DepartmentCalendarView({
     if (name.includes('vận hành') || name.includes('ops')) return 'OPS';
     if (name.includes('tài chính') || name.includes('fin')) return 'FIN';
     return 'AXM';
-  };
+  }, []);
 
   // Filter tasks
   const filteredTasks = useMemo(() => {
@@ -250,7 +250,7 @@ export function DepartmentCalendarView({
 
       return spansInWeek;
     });
-  }, [weeks, filteredTasks]);
+  }, [weeks, filteredTasks, getDeptColor, getDeptCode]);
 
   const monthNames = [
     'Tháng 1',
@@ -426,191 +426,195 @@ export function DepartmentCalendarView({
       </div>
 
       {/* ── CALENDAR VIEW (100% MATCHING THE ATTACHED DESIGN) ── */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-        {/* Days of Week Header: Su, Mo, Tu, We, Th, Fr, Sa */}
-        <div className="grid grid-cols-7 border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-          {weekDayHeaders.map((dayName, idx) => (
-            <div
-              key={dayName}
-              className={`py-3 text-center text-xs font-semibold tracking-wide ${
-                idx === 0 || idx === 6
-                  ? 'text-slate-500 dark:text-slate-400'
-                  : 'text-slate-700 dark:text-slate-300'
-              }`}
-            >
-              {dayName}
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div className="axiom-scroll-x">
+          <div className="min-w-[680px]">
+            {/* Days of Week Header: Su, Mo, Tu, We, Th, Fr, Sa */}
+            <div className="grid grid-cols-7 border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+              {weekDayHeaders.map((dayName, idx) => (
+                <div
+                  key={dayName}
+                  className={`py-2 text-center text-xs font-semibold tracking-wide ${
+                    idx === 0 || idx === 6
+                      ? 'text-slate-500 dark:text-slate-400'
+                      : 'text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  {dayName}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
 
-        {/* 6 Week Rows with Spanning Multi-Day Continuous Task Pills */}
-        <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-          {weeks.map((weekDays, weekIdx) => {
-            const spans = weekSpans[weekIdx];
+            {/* 6 Week Rows with Spanning Multi-Day Continuous Task Pills */}
+            <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+              {weeks.map((weekDays, weekIdx) => {
+                const spans = weekSpans[weekIdx];
 
-            return (
-              <div
-                key={weekIdx}
-                className="relative min-h-[115px] flex flex-col border-b border-slate-100 dark:border-slate-800/80 last:border-b-0"
-              >
-                {/* Dedicated Top Row: Date Numbers for each day */}
-                <div className="grid grid-cols-7 divide-x divide-slate-100 dark:divide-slate-800/80 border-b border-slate-100/70 dark:border-slate-800/70 bg-slate-50/20 dark:bg-slate-900/20">
-                  {weekDays.map((dayInfo) => {
-                    const dayFormatted = String(dayInfo.dayNumber).padStart(2, '0');
+                return (
+                  <div
+                    key={weekIdx}
+                    className="relative min-h-[100px] flex flex-col border-b border-slate-100 dark:border-slate-800/80 last:border-b-0"
+                  >
+                    {/* Dedicated Top Row: Date Numbers for each day */}
+                    <div className="grid grid-cols-7 divide-x divide-slate-100 dark:divide-slate-800/80 border-b border-slate-100/70 dark:border-slate-800/70 bg-slate-50/20 dark:bg-slate-900/20">
+                      {weekDays.map((dayInfo) => {
+                        const dayFormatted = String(dayInfo.dayNumber).padStart(2, '0');
 
-                    return (
-                      <div
-                        key={dayInfo.dateStr}
-                        className={`py-1.5 px-2 text-right transition-colors ${
-                          dayInfo.isToday
-                            ? 'bg-blue-50/80 dark:bg-blue-950/40'
-                            : dayInfo.isCurrentMonth
-                              ? 'bg-transparent'
-                              : 'bg-slate-50/40 dark:bg-slate-950/30'
-                        }`}
-                      >
-                        <span
-                          className={`text-xs inline-block ${
-                            dayInfo.isToday
-                              ? 'text-blue-600 dark:text-blue-400 font-extrabold'
-                              : dayInfo.isCurrentMonth
-                                ? 'text-slate-700 dark:text-slate-200 font-medium'
-                                : 'text-slate-300 dark:text-slate-600'
-                          }`}
-                        >
-                          {dayFormatted}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Background Column Dividers for Task Area */}
-                <div className="absolute inset-0 top-8 grid grid-cols-7 divide-x divide-slate-100 dark:divide-slate-800/80 pointer-events-none">
-                  {weekDays.map((dayInfo) => (
-                    <div
-                      key={`col-${dayInfo.dateStr}`}
-                      className={`h-full ${
-                        dayInfo.isToday ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                {/* Foreground Task Tracks: Spans across days as continuous rounded pills */}
-                <div className="relative z-10 py-2 px-1 space-y-1.5 flex-1 min-h-[75px]">
-                  {spans.map((span, spanIdx) => {
-                    const {
-                      task,
-                      colStart,
-                      colSpan,
-                      isStartOfTask,
-                      isEndOfTask,
-                      progress,
-                      deptColor,
-                      deptCode,
-                    } = span;
-
-                    const isDone = progress === 100;
-                    const isTodo = progress === 0;
-                    const isPartial = progress > 0 && progress < 100;
-
-                    return (
-                      <div key={`${task.id}-${spanIdx}`} className="grid grid-cols-7 gap-0">
-                        <div
-                          style={{
-                            gridColumnStart: colStart + 1,
-                            gridColumnEnd: colStart + colSpan + 1,
-                          }}
-                          className="px-0.5"
-                        >
+                        return (
                           <div
-                            onClick={() => setSelectedTaskForModal(task)}
-                            title={`[${deptCode}] ${task.title} • Tiến độ: ${progress}% • ${task.status}`}
-                            className={`group relative h-6 sm:h-7 flex items-center px-2 cursor-pointer shadow-xs transition-transform hover:scale-[1.01] overflow-hidden select-none border border-black/5 dark:border-white/5 ${
-                              isStartOfTask ? 'rounded-l-full' : 'rounded-l-none'
-                            } ${isEndOfTask ? 'rounded-r-full' : 'rounded-r-none'}`}
+                            key={dayInfo.dateStr}
+                            className={`py-1.5 px-2 text-right transition-colors ${
+                              dayInfo.isToday
+                                ? 'bg-blue-50/80 dark:bg-blue-950/40'
+                                : dayInfo.isCurrentMonth
+                                  ? 'bg-transparent'
+                                  : 'bg-slate-50/40 dark:bg-slate-950/30'
+                            }`}
                           >
-                            {/* Finished portion in Department Color */}
+                            <span
+                              className={`text-xs inline-block ${
+                                dayInfo.isToday
+                                  ? 'text-blue-600 dark:text-blue-400 font-extrabold'
+                                  : dayInfo.isCurrentMonth
+                                    ? 'text-slate-700 dark:text-slate-200 font-medium'
+                                    : 'text-slate-300 dark:text-slate-600'
+                              }`}
+                            >
+                              {dayFormatted}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Background Column Dividers for Task Area */}
+                    <div className="absolute inset-0 top-8 grid grid-cols-7 divide-x divide-slate-100 dark:divide-slate-800/80 pointer-events-none">
+                      {weekDays.map((dayInfo) => (
+                        <div
+                          key={`col-${dayInfo.dateStr}`}
+                          className={`h-full ${
+                            dayInfo.isToday ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''
+                          }`}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Foreground Task Tracks: Spans across days as continuous rounded pills */}
+                    <div className="relative z-10 py-2 px-1 space-y-1.5 flex-1 min-h-[75px]">
+                      {spans.map((span, spanIdx) => {
+                        const {
+                          task,
+                          colStart,
+                          colSpan,
+                          isStartOfTask,
+                          isEndOfTask,
+                          progress,
+                          deptColor,
+                          deptCode,
+                        } = span;
+
+                        const isDone = progress === 100;
+                        const isTodo = progress === 0;
+                        const isPartial = progress > 0 && progress < 100;
+
+                        return (
+                          <div key={`${task.id}-${spanIdx}`} className="grid grid-cols-7 gap-0">
                             <div
-                              className="absolute inset-y-0 left-0 transition-all pointer-events-none"
                               style={{
-                                width: `${progress}%`,
-                                backgroundColor: deptColor,
+                                gridColumnStart: colStart + 1,
+                                gridColumnEnd: colStart + colSpan + 1,
                               }}
-                            />
-
-                            {/* Remaining Unfinished portion in SOLID NEUTRAL GRAY (as requested) */}
-                            {progress < 100 && (
+                              className="px-0.5"
+                            >
                               <div
-                                className="absolute inset-y-0 right-0 bg-slate-300 dark:bg-slate-700 transition-all pointer-events-none"
-                                style={{
-                                  width: `${100 - progress}%`,
-                                }}
-                              />
-                            )}
-
-                            {/* Divider seam between finished color & unfinished gray */}
-                            {isPartial && (
-                              <div
-                                className="absolute inset-y-0 w-0.5 bg-black/20 dark:bg-white/20 z-10 pointer-events-none"
-                                style={{ left: `${progress}%` }}
-                              />
-                            )}
-
-                            {/* Task Content: Department Code + Title + Progress */}
-                            <div className="relative z-20 flex items-center gap-1.5 min-w-0 w-full">
-                              <span
-                                className="text-[9px] font-black px-1.5 py-0.5 rounded text-white shrink-0 uppercase shadow-2xs"
-                                style={{
-                                  backgroundColor: isTodo ? deptColor : 'rgba(0,0,0,0.3)',
-                                }}
+                                onClick={() => setSelectedTaskForModal(task)}
+                                title={`[${deptCode}] ${task.title} • Tiến độ: ${progress}% • ${task.status}`}
+                                className={`group relative h-6 sm:h-7 flex items-center px-2 cursor-pointer shadow-xs transition-transform hover:scale-[1.01] overflow-hidden select-none border border-black/5 dark:border-white/5 ${
+                                  isStartOfTask ? 'rounded-l-full' : 'rounded-l-none'
+                                } ${isEndOfTask ? 'rounded-r-full' : 'rounded-r-none'}`}
                               >
-                                {deptCode}
-                              </span>
+                                {/* Finished portion in Department Color */}
+                                <div
+                                  className="absolute inset-y-0 left-0 transition-all pointer-events-none"
+                                  style={{
+                                    width: `${progress}%`,
+                                    backgroundColor: deptColor,
+                                  }}
+                                />
 
-                              <span
-                                className={`text-[11px] sm:text-xs font-semibold truncate ${
-                                  isTodo
-                                    ? 'text-slate-800 dark:text-slate-100'
-                                    : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]'
-                                }`}
-                              >
-                                {task.title}
-                              </span>
+                                {/* Remaining Unfinished portion in SOLID NEUTRAL GRAY (as requested) */}
+                                {progress < 100 && (
+                                  <div
+                                    className="absolute inset-y-0 right-0 bg-slate-300 dark:bg-slate-700 transition-all pointer-events-none"
+                                    style={{
+                                      width: `${100 - progress}%`,
+                                    }}
+                                  />
+                                )}
 
-                              {/* Unfinished percentage indicator if partially complete */}
-                              {isPartial && (
-                                <span className="ml-auto text-[9.5px] font-extrabold text-slate-800 dark:text-slate-100 bg-white/80 dark:bg-slate-900/80 px-1.5 py-0.2 rounded shrink-0 shadow-2xs">
-                                  {progress}%
-                                </span>
-                              )}
-                              {isDone && (
-                                <span className="ml-auto text-[11px] text-white/90 shrink-0 font-bold">
-                                  ✓
-                                </span>
-                              )}
+                                {/* Divider seam between finished color & unfinished gray */}
+                                {isPartial && (
+                                  <div
+                                    className="absolute inset-y-0 w-0.5 bg-black/20 dark:bg-white/20 z-10 pointer-events-none"
+                                    style={{ left: `${progress}%` }}
+                                  />
+                                )}
+
+                                {/* Task Content: Department Code + Title + Progress */}
+                                <div className="relative z-20 flex items-center gap-1.5 min-w-0 w-full">
+                                  <span
+                                    className="text-[9px] font-black px-1.5 py-0.5 rounded text-white shrink-0 uppercase shadow-2xs"
+                                    style={{
+                                      backgroundColor: isTodo ? deptColor : 'rgba(0,0,0,0.3)',
+                                    }}
+                                  >
+                                    {deptCode}
+                                  </span>
+
+                                  <span
+                                    className={`text-[11px] sm:text-xs font-semibold truncate ${
+                                      isTodo
+                                        ? 'text-slate-800 dark:text-slate-100'
+                                        : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]'
+                                    }`}
+                                  >
+                                    {task.title}
+                                  </span>
+
+                                  {/* Unfinished percentage indicator if partially complete */}
+                                  {isPartial && (
+                                    <span className="ml-auto text-[9.5px] font-extrabold text-slate-800 dark:text-slate-100 bg-white/80 dark:bg-slate-900/80 px-1.5 py-0.2 rounded shrink-0 shadow-2xs">
+                                      {progress}%
+                                    </span>
+                                  )}
+                                  {isDone && (
+                                    <span className="ml-auto text-[11px] text-white/90 shrink-0 font-bold">
+                                      ✓
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 
       {/* ── TASK DETAIL MODAL ── */}
       {selectedTaskForModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
           onClick={() => setSelectedTaskForModal(null)}
         >
           <div
-            className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-lg w-full p-6 text-slate-900 dark:text-white space-y-4 animate-in zoom-in-95 duration-150"
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-[min(calc(100vw-1.5rem),32rem)] max-h-[90dvh] overflow-y-auto w-full p-4 sm:p-5 text-slate-900 dark:text-white space-y-4 animate-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

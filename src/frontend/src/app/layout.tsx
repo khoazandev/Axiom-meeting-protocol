@@ -1,21 +1,22 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, Be_Vietnam_Pro } from 'next/font/google';
+import { Be_Vietnam_Pro, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { ErrorBoundary } from '@/components/shared/error-boundary';
 import { Toaster } from '@/components/ui/sonner';
 import { GlobalErrorListener } from '@/components/shared/global-error-listener';
+import { ThemeFactorySwitcher } from '@/components/layout/ThemeFactorySwitcher';
 
 const beVietnam = Be_Vietnam_Pro({
   variable: '--font-be-vietnam',
   subsets: ['latin', 'vietnamese'],
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: '--font-sans',
+const jetbrainsMono = JetBrains_Mono({
+  variable: '--font-geist-mono',
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '500', '600'],
   display: 'swap',
 });
 
@@ -58,8 +59,8 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
-      className={`${beVietnam.variable} ${plusJakarta.variable} h-full antialiased font-sans bg-background text-foreground`}
+      lang="vi"
+      className={`${beVietnam.variable} ${jetbrainsMono.variable} h-full antialiased font-sans bg-background text-foreground`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
@@ -68,10 +69,10 @@ export default function RootLayout({
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Material+Symbols-Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Material+Symbols-Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
         />
-        {/* Anti-FOUC: set theme class before React hydrates */}
+        {/* Anti-FOUC: set theme class & theme-factory preset before React hydrates */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var raw=localStorage.getItem('axiom_theme');var theme='dark';if(raw){if(raw.indexOf('{')===0){var data=JSON.parse(raw);theme=(data&&data.state&&data.state.theme)||'dark';}else{theme=raw;}}var isDark=theme==='dark'||(theme==='system'&&window.matchMedia('(prefers-color-scheme:dark)').matches);if(isDark){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){document.documentElement.classList.add('dark');}})();`,
+            __html: `(function(){try{var raw=localStorage.getItem('axiom_theme');var theme='dark';var preset='default';if(raw){if(raw.indexOf('{')===0){var data=JSON.parse(raw);theme=(data&&data.state&&data.state.theme)||'dark';preset=(data&&data.state&&data.state.preset)||'default';}else{theme=raw;}}var isDark=theme==='dark'||(theme==='system'&&window.matchMedia('(prefers-color-scheme:dark)').matches);if(isDark){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}if(preset&&preset!=='default'){document.documentElement.setAttribute('data-theme-preset',preset);}else{document.documentElement.removeAttribute('data-theme-preset');}}catch(e){document.documentElement.classList.add('dark');}})();`,
           }}
         />
       </head>
@@ -79,7 +80,14 @@ export default function RootLayout({
         className="min-h-full flex flex-col bg-background text-foreground"
         suppressHydrationWarning
       >
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-primary-foreground focus:text-xs focus:font-semibold"
+        >
+          Chuyển đến nội dung chính
+        </a>
         <ErrorBoundary>{children}</ErrorBoundary>
+        <ThemeFactorySwitcher />
         <Toaster />
         <GlobalErrorListener />
       </body>

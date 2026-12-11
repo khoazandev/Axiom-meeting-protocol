@@ -45,30 +45,33 @@ export default function DocToc() {
 
   // Scan document for actual headings or fall back to pre-defined items
   useEffect(() => {
-    setFeedbackGiven(false);
-    const sections = Array.from(document.querySelectorAll('section[id], h2[id]'));
-    if (sections.length > 0) {
-      const extracted: TocItem[] = sections.map((sec) => {
-        const heading = sec.querySelector('h2') || sec;
-        const rawTitle =
-          heading.querySelector('span')?.textContent || heading.textContent || sec.id;
-        const cleanTitle = rawTitle.replace(/[#\s]+$/, '').trim();
-        return {
-          id: sec.id,
-          title: cleanTitle || sec.id,
-        };
-      });
-      setItems(extracted);
-      if (extracted[0]) {
-        setActiveId(extracted[0].id);
+    const frame = requestAnimationFrame(() => {
+      setFeedbackGiven(false);
+      const sections = Array.from(document.querySelectorAll('section[id], h2[id]'));
+      if (sections.length > 0) {
+        const extracted: TocItem[] = sections.map((sec) => {
+          const heading = sec.querySelector('h2') || sec;
+          const rawTitle =
+            heading.querySelector('span')?.textContent || heading.textContent || sec.id;
+          const cleanTitle = rawTitle.replace(/[#\s]+$/, '').trim();
+          return {
+            id: sec.id,
+            title: cleanTitle || sec.id,
+          };
+        });
+        setItems(extracted);
+        if (extracted[0]) {
+          setActiveId(extracted[0].id);
+        }
+      } else {
+        const fallback = ROUTE_TOCS[pathname] || [];
+        setItems(fallback);
+        if (fallback[0]) {
+          setActiveId(fallback[0].id);
+        }
       }
-    } else {
-      const fallback = ROUTE_TOCS[pathname] || [];
-      setItems(fallback);
-      if (fallback[0]) {
-        setActiveId(fallback[0].id);
-      }
-    }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [pathname]);
 
   // Track scroll position to update activeId
@@ -103,7 +106,7 @@ export default function DocToc() {
   };
 
   return (
-    <aside className="hidden xl:block w-64 lg:w-72 shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto px-6 py-8 bg-[#F8FAFC] dark:bg-neutral-950">
+    <aside className="hidden xl:block w-64 lg:w-72 shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto px-6 py-8 bg-background">
       <div className="flex flex-col gap-8">
         {/* Section 1: In-page navigation */}
         <div>
@@ -127,12 +130,12 @@ export default function DocToc() {
                     className={clsx(
                       'group relative pl-4 py-1.5 text-[13px] transition-all leading-snug block',
                       isActive
-                        ? 'text-[#2563EB] dark:text-blue-400 font-semibold'
-                        : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'text-primary font-semibold'
+                        : 'text-muted-foreground hover:text-foreground'
                     )}
                   >
                     {isActive && (
-                      <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-[#2563EB] dark:bg-blue-400 rounded-full" />
+                      <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-primary rounded-full" />
                     )}
                     <span className="group-hover:translate-x-0.5 transition-transform duration-150 inline-block">
                       {item.title}
@@ -162,24 +165,21 @@ export default function DocToc() {
           <div className="flex flex-col gap-2">
             <Link
               href="/member"
-              className="flex items-center justify-between px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200/80 dark:border-neutral-800 text-[12px] font-medium text-slate-700 dark:text-neutral-300 hover:text-[#2563EB] dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-xs transition-all group"
+              className="flex items-center justify-between px-3 py-2 rounded-lg bg-card border border-border text-[12px] font-medium text-foreground hover:text-primary hover:border-primary/40 transition-all group"
             >
               <span className="flex items-center gap-2">
-                <MaterialIcon
-                  name="graphic_eq"
-                  className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400"
-                />
+                <MaterialIcon name="graphic_eq" className="w-3.5 h-3.5 text-primary" />
                 <span>Trải nghiệm phòng họp</span>
               </span>
               <MaterialIcon
                 name="arrow_forward"
-                className="w-3 h-3 text-slate-400 group-hover:text-[#2563EB] dark:group-hover:text-blue-400 group-hover:translate-x-0.5 transition-all"
+                className="w-3 h-3 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all"
               />
             </Link>
 
             <Link
               href="/docs/installation"
-              className="flex items-center justify-between px-3 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200/80 dark:border-neutral-800 text-[12px] font-medium text-slate-700 dark:text-neutral-300 hover:text-[#2563EB] dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-xs transition-all group"
+              className="flex items-center justify-between px-3 py-2 rounded-lg bg-card border border-border text-[12px] font-medium text-foreground hover:text-primary hover:border-primary/40 transition-all group"
             >
               <span className="flex items-center gap-2">
                 <MaterialIcon

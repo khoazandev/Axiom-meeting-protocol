@@ -6,6 +6,12 @@ import { MatIcon } from '@/components/ui/MatIcon';
 import { OrgAnalytics, Meeting, OrgMemberDetail, meetingsApi, analyticsApi } from '@/lib/api';
 import { resolveMeetingState, getMeetingStateBadge, MeetingState } from '@/lib/meetingState';
 import { MeetingDetailsModal } from '@/components/knowledge/MeetingDetailsModal';
+import {
+  TabPageHeader,
+  TAB_ACTION_ICON,
+  TAB_ACTION_PRIMARY,
+  TAB_ACTION_SECONDARY,
+} from '@/components/ui/TabPageHeader';
 
 interface OverviewPulseTabProps {
   orgId?: string;
@@ -69,15 +75,15 @@ export function OverviewPulseTab({
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-    } catch (err: any) {
-      alert(err.message || 'Không thể xuất dữ liệu phân tích');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Không thể xuất dữ liệu phân tích');
     } finally {
       setIsExportingAnalytics(false);
     }
   };
 
   // 3-State Meeting Filter State
-  const [meetingFilter, setMeetingFilter] = useState<'ALL' | 'LIVE' | 'UPCOMING' | 'ENDED'>('ALL');
+  const [meetingFilter, setMeetingFilter] = useState<'LIVE' | 'UPCOMING' | 'ENDED'>('LIVE');
   const [selectedMeetingForDetails, setSelectedMeetingForDetails] = useState<{
     id: string;
     title: string;
@@ -129,9 +135,10 @@ export function OverviewPulseTab({
         setExecAgenda(extractedContent);
         setExecUploadedFile(file.name);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       alert(
-        err?.message || 'Không thể trích xuất nội dung tệp. Vui lòng thử lại hoặc dán trực tiếp.'
+        (err instanceof Error ? err.message : '') ||
+          'Không thể trích xuất nội dung tệp. Vui lòng thử lại hoặc dán trực tiếp.'
       );
     } finally {
       setIsParsingExecFile(false);
@@ -168,8 +175,8 @@ export function OverviewPulseTab({
         participant_ids: selectedManagerIds,
       });
       setIsExecModalOpen(false);
-    } catch (err: any) {
-      alert(err.message || 'Không thể tạo cuộc họp cấp cao');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Không thể tạo cuộc họp cấp cao');
     } finally {
       setIsSubmitting(false);
     }
@@ -198,208 +205,112 @@ export function OverviewPulseTab({
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* ── Top Executive Action Bar ── */}
-      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <h2 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Tổng Quan Vận Hành
-            </h2>
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-mono">
-              Live Pulse
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Giám sát vận hành thời gian thực, thẩm định phê duyệt cuộc họp phòng ban và điều hành
-            các phiên họp trọng yếu.
-          </p>
-        </div>
+    <div className="space-y-5 animate-in fade-in duration-200">
+      <TabPageHeader
+        title="Tổng quan vận hành"
+        subtitle={`${metrics.total_departments} phòng ban · ${metrics.total_members} nhân sự`}
+        actions={
+          <>
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                className={TAB_ACTION_ICON}
+                title="Làm mới số liệu"
+              >
+                <MatIcon name="refresh" className="text-[16px]" />
+              </button>
+            )}
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          {onRefresh && (
             <button
-              onClick={onRefresh}
-              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
-              title="Làm mới số liệu"
+              type="button"
+              onClick={handleExportAnalytics}
+              disabled={isExportingAnalytics || !orgId}
+              className={TAB_ACTION_SECONDARY}
+              title="Xuất dữ liệu phân tích NDJSON"
             >
-              <MatIcon name="refresh" className="text-[18px]" />
+              <span>{isExportingAnalytics ? 'Đang xuất...' : 'Xuất dữ liệu'}</span>
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={handleExportAnalytics}
-            disabled={isExportingAnalytics || !orgId}
-            className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-            title="Xuất bản ghi phân tích vận hành dạng NDJSON"
-          >
-            <MatIcon
-              name={isExportingAnalytics ? 'sync' : 'download'}
-              className={`text-[18px] ${isExportingAnalytics ? 'animate-spin' : ''}`}
-            />
-            <span>{isExportingAnalytics ? 'Đang xuất...' : 'Xuất Analytics'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsExecModalOpen(true)}
+              className={TAB_ACTION_PRIMARY}
+            >
+              <span>Tạo cuộc họp</span>
+            </button>
+          </>
+        }
+      />
 
-          <button
-            onClick={() => setIsExecModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-95"
-          >
-            <MatIcon name="add_moderator" className="text-[18px]" />
-            <span>Tạo cuộc họp cấp cao</span>
-          </button>
-        </div>
-      </div>
-
-      {/* ── 4 Top Executive Pulse KPI Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Cuộc họp tháng */}
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs relative overflow-hidden group hover:border-blue-300 dark:hover:border-blue-700 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Tổng cuộc họp tháng
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-              <MatIcon name="groups" filled className="text-[20px]" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2.5">
-            <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
+      {/* ── 4 Clean Compact KPI Cards ── */}
+      <div className="axiom-grid-kpi">
+        <div className="bg-card p-3.5 rounded-xl border border-border">
+          <span className="text-[11px] font-medium text-muted-foreground">Cuộc họp tháng này</span>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-foreground tracking-tight font-mono">
               {metrics.total_meetings_this_month}
             </span>
-            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md flex items-center gap-0.5 border border-emerald-200/60 dark:border-emerald-800/60">
-              <MatIcon name="trending_up" className="text-[14px]" />
-              <span>{metrics.meetings_growth}</span>
+            <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 font-mono">
+              {metrics.meetings_growth}
             </span>
           </div>
-          <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
-            <MatIcon name="verified" className="text-blue-500 text-[14px]" />
-            <span>{metrics.total_departments} Phòng ban đang hoạt động</span>
-          </p>
         </div>
 
-        {/* Card 2: Tỷ lệ đúng giờ */}
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs relative overflow-hidden group hover:border-emerald-300 dark:hover:border-emerald-700 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Tỷ lệ đúng giờ
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <MatIcon name="timer" filled className="text-[20px]" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2.5">
-            <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
+        <div className="bg-card p-3.5 rounded-xl border border-border">
+          <span className="text-[11px] font-medium text-muted-foreground">Tỷ lệ đúng giờ</span>
+          <div className="mt-1">
+            <span className="text-2xl font-semibold text-foreground tracking-tight font-mono">
               {metrics.on_time_punctual_rate}%
             </span>
-            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950 px-2 py-0.5 rounded-md">
-              Kỷ luật DX-OS
-            </span>
           </div>
-          <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
-            <MatIcon name="speed" className="text-emerald-500 text-[14px]" />
-            <span>Cổng Agenda bắt buộc ≥ 20 ký tự</span>
-          </p>
         </div>
 
-        {/* Card 3: Thực thi tác vụ Action Items */}
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs relative overflow-hidden group hover:border-purple-300 dark:hover:border-purple-700 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Thực thi Action Items
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-              <MatIcon name="fact_check" filled className="text-[20px]" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2.5">
-            <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
+        <div className="bg-card p-3.5 rounded-xl border border-border">
+          <span className="text-[11px] font-medium text-muted-foreground">Hoàn thành đầu việc</span>
+          <div className="mt-1">
+            <span className="text-2xl font-semibold text-foreground tracking-tight font-mono">
               {metrics.task_execution_rate}%
             </span>
-            <span className="text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-950 px-2 py-0.5 rounded-md">
-              Đạt chuẩn
-            </span>
           </div>
-          <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
-            <MatIcon name="task_alt" className="text-purple-500 text-[14px]" />
-            <span>Tự động trích xuất & giao việc Jira</span>
-          </p>
         </div>
 
-        {/* Card 4: Tiết kiệm thời gian nhờ AI */}
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs relative overflow-hidden group hover:border-amber-300 dark:hover:border-amber-700 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Tiết kiệm nhờ Qwen AI
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-              <MatIcon name="auto_awesome" filled className="text-[20px]" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2.5">
-            <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
+        <div className="bg-card p-3.5 rounded-xl border border-border">
+          <span className="text-[11px] font-medium text-muted-foreground">
+            Giờ tiết kiệm bởi AI
+          </span>
+          <div className="mt-1 flex items-baseline gap-1.5">
+            <span className="text-2xl font-semibold text-foreground tracking-tight font-mono">
               {metrics.hours_saved_by_ai}
             </span>
-            <span className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950 px-2 py-0.5 rounded-md">
-              Giờ làm việc
-            </span>
+            <span className="text-[11px] text-muted-foreground">giờ</span>
           </div>
-          <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
-            <MatIcon name="psychology" className="text-amber-500 text-[14px]" />
-            <span>Tự động lập biên bản & nghị quyết</span>
-          </p>
         </div>
       </div>
 
-      {/* ── DUAL CORE WORKSPACE: QUẢN LÝ XÉT DUYỆT VS ĐIỀU HÀNH TRỰC TIẾP ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* ── ZONE A: TRUNG TÂM XÉT DUYỆT CUỘC HỌP (APPROVAL WORKFLOW) ── */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs p-5 flex flex-col justify-between">
+      {/* ── DUAL CORE WORKSPACE: APPROVALS & LIVE MEETINGS ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        {/* ── ZONE A: APPROVAL WORKFLOW ── */}
+        <div className="bg-card rounded-xl border border-border p-3.5 flex flex-col justify-between min-w-0">
           <div>
-            {/* Header Zone A */}
-            <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <MatIcon name="assignment" className="text-[18px]" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
-                      Xét duyệt yêu cầu cuộc họp
-                    </h3>
-                    <span
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full font-mono ${
-                        pendingMeetings.length > 0
-                          ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300 border border-amber-300'
-                          : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200'
-                      }`}
-                    >
-                      {pendingMeetings.length > 0
-                        ? `${pendingMeetings.length} YÊU CẦU CHỜ DUYỆT`
-                        : 'ĐÃ DUYỆT HẾT'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Thẩm quyền Chủ tịch: Phê duyệt Agenda trước khi kích hoạt phòng LiveKit.
-                  </p>
-                </div>
-              </div>
+            <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-border/60">
+              <h3 className="text-sm font-semibold text-foreground">Phê duyệt cuộc họp</h3>
+              <span
+                className={`text-[11px] font-medium px-2 py-0.5 rounded-md font-mono ${
+                  pendingMeetings.length > 0
+                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                    : 'bg-muted text-muted-foreground'
+                }`}
+              >
+                {pendingMeetings.length > 0 ? `${pendingMeetings.length} chờ duyệt` : 'Đã xử lý'}
+              </span>
             </div>
 
-            {/* List of Pending Meetings or Empty State */}
             <div className="mt-4 space-y-3">
               {pendingMeetings.length === 0 ? (
-                <div className="py-12 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 px-4">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center mb-3">
-                    <MatIcon name="check_circle" className="text-[26px]" />
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                <div className="py-12 text-center rounded-xl border border-dashed border-border px-4">
+                  <p className="text-xs font-medium text-muted-foreground">
                     Không có yêu cầu nào chờ phê duyệt
-                  </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-                    Toàn bộ đề xuất họp từ các phòng ban đã được xử lý. Hệ thống đang vận hành theo
-                    chuẩn kỷ luật DX-OS.
                   </p>
                 </div>
               ) : (
@@ -427,7 +338,7 @@ export function OverviewPulseTab({
 
                       {/* Agenda Quote */}
                       <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-700/60 text-xs text-slate-600 dark:text-slate-300 leading-relaxed italic">
-                        "{m.description || m.agenda || 'Không có mô tả chi tiết'}"
+                        &ldquo;{m.description || m.agenda || 'Không có mô tả chi tiết'}&rdquo;
                       </div>
 
                       <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1">
@@ -505,7 +416,9 @@ export function OverviewPulseTab({
                 {(() => {
                   const effectiveAll =
                     allMeetings && allMeetings.length > 0
-                      ? allMeetings.filter((m) => (m as any).approval_status !== 'PENDING')
+                      ? allMeetings.filter(
+                          (m) => (m as { approval_status?: string }).approval_status !== 'PENDING'
+                        )
                       : [...liveMeetings, ...(upcomingMeetings || []), ...(endedMeetings || [])];
 
                   const liveCount = effectiveAll.filter(
@@ -520,18 +433,6 @@ export function OverviewPulseTab({
 
                   return (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => setMeetingFilter('ALL')}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          meetingFilter === 'ALL'
-                            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                            : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                        }`}
-                      >
-                        Tất cả ({effectiveAll.length})
-                      </button>
-
                       <button
                         type="button"
                         onClick={() => setMeetingFilter('LIVE')}
@@ -579,7 +480,9 @@ export function OverviewPulseTab({
               {(() => {
                 const effectiveAll =
                   allMeetings && allMeetings.length > 0
-                    ? allMeetings.filter((m) => (m as any).approval_status !== 'PENDING')
+                    ? allMeetings.filter(
+                        (m) => (m as { approval_status?: string }).approval_status !== 'PENDING'
+                      )
                     : [...liveMeetings, ...(upcomingMeetings || []), ...(endedMeetings || [])];
 
                 const STATE_ORDER: Record<MeetingState, number> = {
@@ -589,11 +492,7 @@ export function OverviewPulseTab({
                 };
 
                 const displayed = effectiveAll
-                  .filter((m) => {
-                    const s = resolveMeetingState(m);
-                    if (meetingFilter === 'ALL') return true;
-                    return s === meetingFilter;
-                  })
+                  .filter((m) => resolveMeetingState(m) === meetingFilter)
                   .sort((a, b) => {
                     const orderA = STATE_ORDER[resolveMeetingState(a)] || 99;
                     const orderB = STATE_ORDER[resolveMeetingState(b)] || 99;
@@ -618,7 +517,6 @@ export function OverviewPulseTab({
                         {meetingFilter === 'UPCOMING' && 'Không có cuộc họp nào sắp diễn ra'}
                         {meetingFilter === 'ENDED' &&
                           'Chưa có cuộc họp nào kết thúc trong danh mục'}
-                        {meetingFilter === 'ALL' && 'Hiện chưa có cuộc họp nào được ghi nhận'}
                       </h4>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
                         Bạn có thể mở phòng họp cấp cao với các Trưởng phòng ngay bây giờ hoặc xem
@@ -765,8 +663,8 @@ export function OverviewPulseTab({
                           <div className="flex items-center gap-2 pt-1 text-[11px] text-blue-600 dark:text-blue-400 font-medium">
                             <MatIcon name="info" className="text-[14px]" />
                             <span>
-                              Phòng họp đã lên lịch. Chủ tịch / Quản trị viên có thể bấm "Bắt đầu
-                              sớm" để triệu tập họp ngay.
+                              Phòng họp đã lên lịch. Chủ tịch / Quản trị viên có thể bấm &ldquo;Bắt
+                              đầu sớm&rdquo; để triệu tập họp ngay.
                             </span>
                           </div>
                         )}

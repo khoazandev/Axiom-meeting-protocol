@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { MatIcon } from '@/components/ui/MatIcon';
 import { AxiomSelect } from '@/components/ui/AxiomSelect';
 import { Department, OrgMemberDetail } from '@/lib/api';
@@ -19,7 +19,13 @@ export interface EditJobOpeningModalProps {
   onNotify?: (msg: string) => void;
 }
 
-export function EditJobOpeningModal({
+export function EditJobOpeningModal(props: EditJobOpeningModalProps) {
+  if (!props.isOpen) return null;
+  // key remounts the form (resetting its state) whenever a different opening is edited
+  return <EditJobOpeningModalContent key={props.opening.id} {...props} />;
+}
+
+function EditJobOpeningModalContent({
   isOpen,
   onClose,
   organizationId,
@@ -98,22 +104,6 @@ export function EditJobOpeningModal({
     setBenefits(preset.benefits);
     onNotify?.(`✨ Đã nạp mẫu vị trí chuẩn: ${preset.title}`);
   };
-
-  // Sync state if opening changes
-  useEffect(() => {
-    setTitle(opening.title || '');
-    setDepartmentId(opening.department_id || departments[0]?.id || '');
-    setStatus((opening.status as any) || 'ACTIVE');
-    setLevel(opening.level || initialMeta.level || 'Senior');
-    setWorkType(opening.work_type || initialMeta.work_type || 'Hybrid');
-    setSalaryRange(opening.salary_range || initialMeta.salary_range || '');
-    setLocation(opening.location || initialMeta.location || '');
-    setDescription(opening.description || '');
-    setRequirements(opening.requirements || '');
-    setBenefits(opening.benefits || initialMeta.benefits || '');
-    setAssignedHrId(opening.assigned_hr_member_id || managers[0]?.id || '');
-    setRequiresTest(Boolean(opening.requires_assessment));
-  }, [opening]);
 
   if (!isOpen) return null;
 
@@ -332,7 +322,7 @@ export function EditJobOpeningModal({
                   </label>
                   <AxiomSelect
                     value={status}
-                    onChange={(val) => setStatus(val as any)}
+                    onChange={(val) => setStatus(val as typeof status)}
                     options={[
                       {
                         value: 'ACTIVE',

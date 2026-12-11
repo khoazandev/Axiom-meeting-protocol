@@ -33,6 +33,18 @@ export function JobOpeningDetailModal({
   companyInfo,
   onEdit,
 }: JobOpeningDetailModalProps) {
+  const rubricJson = opening?.competency_rubric_json;
+
+  // Parse rubric metadata fallback if top-level fields are missing
+  const parsedMeta = React.useMemo(() => {
+    if (!rubricJson) return null;
+    try {
+      return JSON.parse(rubricJson);
+    } catch {
+      return null;
+    }
+  }, [rubricJson]);
+
   if (!isOpen || !opening) return null;
 
   const statusLabel =
@@ -50,16 +62,6 @@ export function JobOpeningDetailModal({
       : opening.status === 'PAUSED'
         ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
         : 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30';
-
-  // Parse rubric metadata fallback if top-level fields are missing
-  const parsedMeta = React.useMemo(() => {
-    if (!opening?.competency_rubric_json) return null;
-    try {
-      return JSON.parse(opening.competency_rubric_json);
-    } catch {
-      return null;
-    }
-  }, [opening?.competency_rubric_json]);
 
   const displayLevel = opening.level || parsedMeta?.level || 'Tất cả cấp bậc';
   const displayWorkType = opening.work_type || parsedMeta?.work_type || 'Toàn thời gian';

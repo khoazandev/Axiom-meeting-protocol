@@ -106,8 +106,8 @@ export function CompanyOrgTree({
         await onUpdateDepartment(selectedMember.user_id, newDeptVal || null);
       }
       setSelectedMember(null);
-    } catch (err: any) {
-      alert(err.message || 'Không thể lưu thay đổi');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Không thể lưu thay đổi');
     } finally {
       setIsUpdating(false);
     }
@@ -139,8 +139,8 @@ export function CompanyOrgTree({
     if (userId) {
       try {
         await onUpdateDepartment(userId, deptId);
-      } catch (err: any) {
-        alert(err.message || 'Không thể chuyển phòng ban');
+      } catch (err: unknown) {
+        alert(err instanceof Error ? err.message : 'Không thể chuyển phòng ban');
       }
     }
   };
@@ -156,8 +156,8 @@ export function CompanyOrgTree({
       setDeptNameInput('');
       setDeptDescInput('');
       setDeptIconInput('code');
-    } catch (err: any) {
-      alert(err.message || 'Lỗi khi tạo phòng ban');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Lỗi khi tạo phòng ban');
     }
   };
 
@@ -171,8 +171,8 @@ export function CompanyOrgTree({
       setDeptNameInput('');
       setDeptDescInput('');
       setDeptIconInput('code');
-    } catch (err: any) {
-      alert(err.message || 'Lỗi khi sửa phòng ban');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Lỗi khi sửa phòng ban');
     }
   };
 
@@ -180,8 +180,8 @@ export function CompanyOrgTree({
     if (confirm(`Bạn có chắc muốn xóa phòng ban "${dept.name}"?`)) {
       try {
         await onDeleteDepartment(dept.id);
-      } catch (err: any) {
-        alert(err.message || 'Lỗi khi xóa phòng ban');
+      } catch (err: unknown) {
+        alert(err instanceof Error ? err.message : 'Lỗi khi xóa phòng ban');
       }
     }
   };
@@ -248,8 +248,8 @@ export function CompanyOrgTree({
       </div>
 
       {/* ── ORG TREE CANVAS CONTAINER (TREE HIERARCHY) ── */}
-      <div className="p-8 rounded-3xl bg-slate-50/60 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto min-h-[520px]">
-        <div className="min-w-[900px] flex flex-col items-center">
+      <div className="p-4 sm:p-6 rounded-2xl bg-slate-50/60 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800/80 axiom-scroll-x min-h-[420px]">
+        <div className="min-w-[780px] flex flex-col items-center">
           {/* ── LEVEL 1: ROOT - ONLY 1 CHAIRMAN / OWNER ── */}
           {chairman && (
             <div className="flex flex-col items-center relative z-20">
@@ -617,7 +617,7 @@ export function CompanyOrgTree({
                 </label>
                 <AxiomSelect
                   value={newRoleVal}
-                  onChange={(val) => setNewRoleVal(val as any)}
+                  onChange={(val) => setNewRoleVal(val as 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER')}
                   options={[
                     { value: 'MEMBER', label: 'MEMBER' },
                     { value: 'MANAGER', label: 'MANAGER' },

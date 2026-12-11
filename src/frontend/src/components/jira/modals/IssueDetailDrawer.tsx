@@ -49,15 +49,19 @@ export function IssueDetailDrawer({
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (!issueId) {
-      setIssue(null);
-      return;
-    }
+    let cancelled = false;
 
     async function loadIssue() {
+      await Promise.resolve();
+      if (cancelled) return;
+      if (!issueId) {
+        setIssue(null);
+        return;
+      }
       try {
         setLoading(true);
-        const data = await jiraApi.getIssue(issueId!);
+        const data = await jiraApi.getIssue(issueId);
+        if (cancelled) return;
         setIssue(data);
         setSummary(data.summary);
         setDescription(data.description || '');
@@ -70,11 +74,14 @@ export function IssueDetailDrawer({
       } catch (err) {
         console.error('Failed to load issue detail:', err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
-    loadIssue();
+    void loadIssue();
+    return () => {
+      cancelled = true;
+    };
   }, [issueId]);
 
   if (!issueId) return null;

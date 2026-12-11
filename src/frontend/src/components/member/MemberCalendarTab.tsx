@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Calendar as CalendarIcon,
@@ -22,9 +22,20 @@ import {
 import { meetingsApi, meetingApi, Meeting } from '@/lib/api';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { resolveMeetingState, getMeetingStateBadge, MeetingState } from '@/lib/meetingState';
+import {
+  TabPageHeader,
+  TAB_ACTION_ICON,
+  TAB_ACTION_SECONDARY,
+  TAB_SEGMENT_WRAP,
+  TAB_SEGMENT_ITEM_ACTIVE,
+  TAB_SEGMENT_ITEM_IDLE,
+} from '@/components/ui/TabPageHeader';
 
 interface MemberCalendarTabProps {
   onNotify: (msg: string) => void;
+  embedded?: boolean;
+  externalMeetings?: Meeting[];
+  externalLoading?: boolean;
 }
 
 interface CalendarDayColumn {
@@ -35,14 +46,41 @@ interface CalendarDayColumn {
   isToday: boolean;
 }
 
-export function MemberCalendarTab({ onNotify }: MemberCalendarTabProps) {
+const isHighLevelMeeting = (m: Meeting): boolean => {
+  if (!m.department_id) return true;
+  const typeUpper = (m.meeting_type || '').toUpperCase();
+  if (typeUpper === 'EXECUTIVE' || typeUpper === 'BOARD') return true;
+  const titleLower = (m.title || '').toLowerCase();
+  return (
+    titleLower.includes('cấp cao') ||
+    titleLower.includes('ban điều hành') ||
+    titleLower.includes('hội nghị ban')
+  );
+};
+
+// Priority order: LIVE (1) -> UPCOMING (2) -> ENDED (3)
+const STATE_ORDER: Record<MeetingState, number> = {
+  LIVE: 1,
+  UPCOMING: 2,
+  ENDED: 3,
+};
+
+export function MemberCalendarTab({
+  onNotify,
+  embedded = false,
+  externalMeetings,
+  externalLoading,
+}: MemberCalendarTabProps) {
   const router = useRouter();
   const { user } = useAuthStore();
 
-  const [meetings, setMeetings] = useState<Meeting[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [internalMeetings, setInternalMeetings] = useState<Meeting[]>([]);
+  const [internalLoading, setInternalLoading] = useState(!externalMeetings);
   const [weekOffset, setWeekOffset] = useState(0);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+
+  const isLoading = externalLoading ?? (externalMeetings ? false : internalLoading);
+  const activeViewMode = embedded ? 'grid' : viewMode;
 
   // Smooth Scroll Refs & Loop for Grid Navigation Arrows
   const gridScrollRef = useRef<HTMLDivElement>(null);
@@ -88,50 +126,53 @@ export function MemberCalendarTab({ onNotify }: MemberCalendarTabProps) {
     };
   }, []);
 
-  const isHighLevelMeeting = (m: Meeting) => {
-    if (!m.department_id) return true;
-    const typeUpper = ((m as any).meeting_type || '').toUpperCase();
-    if (typeUpper === 'EXECUTIVE' || typeUpper === 'BOARD') return true;
-    const titleLower = (m.title || '').toLowerCase();
-    return (
-      titleLower.includes('cấp cao') ||
-      titleLower.includes('ban điều hành') ||
-      titleLower.includes('hội nghị ban')
-    );
-  };
+  const meetings = useMemo(
+    () =>
+      externalMeetings !== undefined
+        ? externalMeetings.filter((m) => !isHighLevelMeeting(m))
+        : internalMeetings,
+    [externalMeetings, internalMeetings]
+  );
 
-  // Fetch live meetings for member
-  const loadCalendarMeetings = async (showLoading = false) => {
-    if (showLoading) setIsLoading(true);
+  // Fetch live meetings for member only when standalone
+  const loadCalendarMeetings = useCallback(async (showLoading = false) => {
+    if (showLoading) setInternalLoading(true);
     try {
       const data = await meetingApi.listWithFilters();
       if (data && Array.isArray(data)) {
-        setMeetings(data.filter((m) => !isHighLevelMeeting(m)));
+        setInternalMeetings(data.filter((m) => !isHighLevelMeeting(m)));
       } else {
         const fallback = await meetingsApi.list(0, 100);
-        setMeetings((fallback || []).filter((m) => !isHighLevelMeeting(m)));
+        setInternalMeetings((fallback || []).filter((m) => !isHighLevelMeeting(m)));
       }
     } catch (err) {
       console.error('Failed to load meetings for member calendar:', err);
     } finally {
-      if (showLoading) setIsLoading(false);
+      if (showLoading) setInternalLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadCalendarMeetings(true);
+    if (externalMeetings !== undefined) return;
+    let cancelled = false;
+    const run = async () => {
+      await Promise.resolve();
+      if (!cancelled) await loadCalendarMeetings(true);
+    };
+    void run();
     const interval = setInterval(() => {
-      loadCalendarMeetings(false);
+      void loadCalendarMeetings(false);
     }, 4000);
     const handleFocus = () => {
-      loadCalendarMeetings(false);
+      void loadCalendarMeetings(false);
     };
     window.addEventListener('focus', handleFocus);
     return () => {
+      cancelled = true;
       clearInterval(interval);
       window.removeEventListener('focus', handleFocus);
     };
-  }, [user?.department_id]);
+  }, [externalMeetings, loadCalendarMeetings]);
 
   // Compute Current Week Days
   const weekDays: CalendarDayColumn[] = useMemo(() => {
@@ -219,13 +260,6 @@ export function MemberCalendarTab({ onNotify }: MemberCalendarTabProps) {
     onNotify(`Đã tải xuống Agenda cuộc họp: "${mtg.title}"`);
   };
 
-  // Priority order: LIVE (1) -> UPCOMING (2) -> ENDED (3)
-  const STATE_ORDER: Record<MeetingState, number> = {
-    LIVE: 1,
-    UPCOMING: 2,
-    ENDED: 3,
-  };
-
   const sortedMeetings = useMemo(() => {
     return [...meetings].sort((a, b) => {
       const orderA = STATE_ORDER[resolveMeetingState(a)] || 99;
@@ -274,95 +308,80 @@ export function MemberCalendarTab({ onNotify }: MemberCalendarTabProps) {
     );
   };
 
+  const weekControls = (
+    <>
+      <button
+        type="button"
+        onClick={() => setWeekOffset((prev) => prev - 1)}
+        className={TAB_ACTION_ICON}
+        title="Tuần trước"
+      >
+        <ChevronLeft size={15} />
+      </button>
+
+      <button type="button" onClick={() => setWeekOffset(0)} className={TAB_ACTION_SECONDARY}>
+        Tuần này
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setWeekOffset((prev) => prev + 1)}
+        className={TAB_ACTION_ICON}
+        title="Tuần sau"
+      >
+        <ChevronRight size={15} />
+      </button>
+    </>
+  );
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* ── Top Header Bar ── */}
-      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
-              Lịch Trình Họp & Kế Hoạch Phòng Ban
-            </h2>
-            <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-              {viewMode === 'grid'
-                ? `${weekDays[0]?.dateStr} - ${weekDays[6]?.dateStr}`
-                : `${sortedMeetings.length} cuộc họp`}
-            </span>
+    <div className="space-y-4 animate-in fade-in duration-200">
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-2.5">
+          <div className="text-sm font-semibold text-foreground tabular-nums">
+            Tuần {weekDays[0]?.dateStr} – {weekDays[6]?.dateStr}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Theo dõi các phiên họp do Quản lý tổ chức và tham gia đúng giờ. Nhấp vào cuộc họp để xem
-            chi tiết hoặc tải Agenda.
-          </p>
+          <div className="flex items-center gap-2">{weekControls}</div>
         </div>
+      ) : (
+        <TabPageHeader
+          title="Lịch cuộc họp"
+          subtitle={
+            viewMode === 'grid'
+              ? `${weekDays[0]?.dateStr} – ${weekDays[6]?.dateStr}`
+              : `${sortedMeetings.length} cuộc họp`
+          }
+          actions={
+            <>
+              <div className={TAB_SEGMENT_WRAP}>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  className={viewMode === 'grid' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE}
+                >
+                  Lưới tuần
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  className={viewMode === 'list' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE}
+                >
+                  Danh sách
+                </button>
+              </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Dual View Mode Switcher */}
-          <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                viewMode === 'grid'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <Grid size={14} />
-              <span>Lưới Tuần</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                viewMode === 'list'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <List size={14} />
-              <span>Danh Sách</span>
-            </button>
-          </div>
-
-          {/* Week Navigator Controls (Only in Grid Mode) */}
-          {viewMode === 'grid' && (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setWeekOffset((prev) => prev - 1)}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
-                title="Tuần trước"
-              >
-                <ChevronLeft size={16} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setWeekOffset(0)}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
-              >
-                Tuần Này
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setWeekOffset((prev) => prev + 1)}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
-                title="Tuần sau"
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+              {activeViewMode === 'grid' && weekControls}
+            </>
+          }
+        />
+      )}
 
       {isLoading ? (
-        <div className="p-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-          <Loader2 className="w-6 h-6 animate-spin text-blue-600 mx-auto mb-2" />
-          <p className="text-xs text-slate-500">Đang đồng bộ dữ liệu lịch họp...</p>
+        <div className="p-16 text-center bg-card rounded-2xl border border-border">
+          <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto mb-2" />
+          <p className="text-xs text-muted-foreground">Đang đồng bộ dữ liệu lịch họp...</p>
         </div>
-      ) : viewMode === 'grid' ? (
+      ) : activeViewMode === 'grid' ? (
         /* ── DẠNG 1: LƯỚI TUẦN VỚI 2 MŨI TÊN LƯỚT MƯỢT Ở 2 ĐẦU ── */
         <div className="relative group">
           {/* Mũi tên lướt lùi ở đầu */}

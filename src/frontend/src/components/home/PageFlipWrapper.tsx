@@ -31,19 +31,22 @@ export function PageFlipWrapper({ children, pageType }: PageFlipWrapperProps) {
   const [incomingTransition, setIncomingTransition] = useState(false);
 
   useEffect(() => {
+    let stored: string | null = null;
     try {
-      const stored = sessionStorage.getItem('axiom_flip_direction');
+      stored = sessionStorage.getItem('axiom_flip_direction');
       if (stored) {
         sessionStorage.removeItem('axiom_flip_direction');
-        setIncomingTransition(true);
-        const timer = setTimeout(() => {
-          setIncomingTransition(false);
-        }, 400);
-        return () => clearTimeout(timer);
       }
     } catch {
       // ignore
     }
+    if (!stored) return;
+    const startTimer = setTimeout(() => setIncomingTransition(true), 0);
+    const endTimer = setTimeout(() => setIncomingTransition(false), 400);
+    return () => {
+      clearTimeout(startTimer);
+      clearTimeout(endTimer);
+    };
   }, [pathname]);
 
   const triggerFlip = (target: 'careers' | 'home') => {

@@ -46,23 +46,22 @@ export function AxiomIcon({
       )}
     >
       <defs>
-        {/* Main Electric Blue -> Cyan Gradient */}
+        {/* Main Theme-Synced Primary Gradient */}
         <linearGradient id={gradPrimary} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#4F7BF7" />
-          <stop offset="60%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#06B6D4" />
+          <stop offset="0%" stopColor="var(--core-primary)" />
+          <stop offset="100%" stopColor="var(--core-primary)" stopOpacity="0.72" />
         </linearGradient>
 
-        {/* Luminous Cyan Accent */}
+        {/* Secondary Accent */}
         <linearGradient id={gradCyan} x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#06B6D4" />
-          <stop offset="100%" stopColor="#38BDF8" />
+          <stop offset="0%" stopColor="var(--core-primary)" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="var(--core-primary)" stopOpacity="0.55" />
         </linearGradient>
 
         {/* Top Isometric Facet Gradient */}
         <linearGradient id={gradFacet} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#4F7BF7" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#06B6D4" stopOpacity="0.1" />
+          <stop offset="0%" stopColor="var(--core-primary)" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="var(--core-primary)" stopOpacity="0.1" />
         </linearGradient>
       </defs>
 
@@ -197,7 +196,7 @@ export default function AxiomLogo({
                 'font-extrabold tracking-tight text-[17px] font-sans',
                 variant === 'white'
                   ? 'text-white drop-shadow-[0_1px_4px_rgba(255,255,255,0.2)]'
-                  : 'text-[#18181a] dark:text-white'
+                  : 'text-foreground'
               )}
             >
               AXIOM
@@ -207,8 +206,8 @@ export default function AxiomLogo({
                 className={clsx(
                   'text-[10px] font-bold px-1.5 py-0.5 rounded-md tracking-wider uppercase',
                   variant === 'white'
-                    ? 'bg-blue-500/25 text-blue-300 border border-blue-400/40 shadow-sm'
-                    : 'bg-[#4F7BF7]/10 text-[#4F7BF7] border border-[#4F7BF7]/20'
+                    ? 'bg-primary/25 text-white border border-primary/40 shadow-sm'
+                    : 'bg-primary/10 text-primary border border-primary/20'
                 )}
               >
                 {subtitle}
@@ -218,7 +217,7 @@ export default function AxiomLogo({
           <span
             className={clsx(
               'text-[9px] font-medium tracking-[0.16em] uppercase mt-0.5',
-              variant === 'white' ? 'text-slate-300' : 'text-[#757f9c] dark:text-slate-400'
+              variant === 'white' ? 'text-slate-300' : 'text-muted-foreground'
             )}
           >
             Digital Enterprise

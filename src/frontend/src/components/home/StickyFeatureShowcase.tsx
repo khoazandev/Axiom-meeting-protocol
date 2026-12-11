@@ -31,7 +31,7 @@ const scatterVariants = {
     scale: 1,
     filter: 'blur(0px)',
     transition: {
-      type: 'spring' as any,
+      type: 'spring' as const,
       stiffness: 75,
       damping: 14,
       mass: 0.9,
@@ -45,7 +45,7 @@ const scatterVariants = {
     rotate: custom.r * -0.5,
     scale: 0.8,
     filter: 'blur(6px)',
-    transition: { duration: 0.35, ease: 'anticipate' as any },
+    transition: { duration: 0.35, ease: 'anticipate' as const },
   }),
 };
 
@@ -96,16 +96,9 @@ export function StickyFeatureShowcase() {
   return (
     <section
       ref={containerRef}
-      className="relative h-[380vh] bg-[#f0f2f5] dark:bg-black overflow-clip transition-colors"
+      className="relative h-[380vh] bg-background overflow-clip transition-colors"
     >
-      <div className="sticky top-0 h-screen w-full flex items-center justify-center p-6 z-10 overflow-hidden">
-        {/* Static Ambient Background Blobs */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] bg-gradient-to-br from-indigo-300/30 to-purple-300/30 dark:from-indigo-900/20 dark:to-purple-900/20 blur-[80px] rounded-full" />
-          <div className="absolute bottom-[-10%] right-[-10%] w-[700px] h-[700px] bg-gradient-to-br from-blue-300/30 to-cyan-300/30 dark:from-blue-900/20 dark:to-cyan-900/20 blur-[80px] rounded-full" />
-          <div className="absolute top-[20%] left-[40%] w-[400px] h-[400px] bg-gradient-to-br from-pink-200/20 to-orange-200/20 dark:from-pink-900/10 dark:to-orange-900/10 blur-[80px] rounded-full" />
-        </div>
-
+      <div className="sticky top-0 h-dvh w-full flex items-center justify-center p-6 z-10 overflow-hidden">
         <div className="container mx-auto w-full max-w-[1060px] h-full max-h-[620px] flex relative z-10">
           <div className="flex-1 relative h-full">
             <AnimatePresence mode="wait">
@@ -143,82 +136,59 @@ export function StickyFeatureShowcase() {
                     exit="exit"
                     className="absolute top-10 left-1/2 -translate-x-1/2 text-center w-full px-10"
                   >
-                    <h2 className="text-[38px] md:text-[46px] font-black text-transparent bg-clip-text bg-gradient-to-r from-[#18181a] to-[#4F7BF7] dark:from-white dark:to-blue-400 tracking-tight leading-tight mb-2">
+                    <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight leading-tight mb-2">
                       {t.landing.protocolSectionTitle}
                     </h2>
-                    <p className="text-[16px] text-[#757f9c] dark:text-neutral-400 max-w-2xl mx-auto font-medium">
+                    <p className="text-sm text-muted-foreground max-w-xl mx-auto">
                       {t.landing.protocolSectionSubtitle}
                     </p>
                   </motion.div>
 
-                  <div className="w-full max-w-[1000px] flex flex-col md:flex-row items-center gap-10 mt-20 relative z-10">
+                  <div className="w-full max-w-[980px] flex flex-col md:flex-row items-center gap-12 mt-20 relative z-10">
                     {/* Left: Lottie Animation */}
                     <motion.div
-                      custom={{ x: -400, y: Math.random() * 200 - 100, r: -25 }}
+                      custom={{ x: -300, y: 0, r: -8 }}
                       variants={scatterVariants}
                       initial="hidden"
                       animate="visible"
                       exit="exit"
                       className="w-full md:w-1/2 relative flex items-center justify-center"
                     >
-                      <div className="absolute inset-0 bg-white/40 dark:bg-neutral-800/40 backdrop-blur-2xl rounded-[40px] border border-white/60 dark:border-neutral-700/60 shadow-2xl rotate-3 scale-105"></div>
-                      <div className="relative z-10 w-full bg-white/80 dark:bg-neutral-900/80 backdrop-blur-3xl rounded-[40px] border border-white dark:border-neutral-700 p-10 flex items-center justify-center shadow-[0_20px_60px_rgba(0,0,0,0.08)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.4)]">
-                        <div className="w-[300px] h-[300px] flex items-center justify-center">
+                      <div className="relative z-10 w-full bg-card rounded-3xl border border-border p-10 flex items-center justify-center">
+                        <div className="w-[260px] h-[260px] flex items-center justify-center">
                           <LottiePlayer
                             animationData={ADV_ANIMATIONS[activeIndex]}
                             loop={true}
-                            className="w-full h-full drop-shadow-2xl"
+                            className="w-full h-full"
                           />
                         </div>
                       </div>
                     </motion.div>
 
-                    {/* Right: Info Text */}
+                    {/* Right: Clean Typography */}
                     <motion.div
-                      custom={{ x: 400, y: Math.random() * 200 - 100, r: 25 }}
+                      custom={{ x: 300, y: 0, r: 8 }}
                       variants={scatterVariants}
                       initial="hidden"
                       animate="visible"
                       exit="exit"
                       className="w-full md:w-1/2 flex flex-col justify-center"
                     >
-                      <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.2, duration: 0.5 }}
-                        className={`inline-block px-4 py-1.5 rounded-full text-[12px] font-bold tracking-wider mb-6 border w-fit ${ADVANTAGES[activeIndex - 1].tagColor}`}
-                      >
+                      <span className="text-xs font-mono font-medium text-primary mb-3">
                         {ADVANTAGES[activeIndex - 1].tag}
-                      </motion.div>
+                      </span>
 
-                      <h3 className="text-[36px] font-bold text-[#18181a] dark:text-white mb-6 leading-[1.1]">
+                      <h3 className="text-3xl font-bold text-foreground mb-4 leading-tight tracking-tight">
                         {ADVANTAGES[activeIndex - 1].title}
                       </h3>
 
-                      <p className="text-[16px] text-[#757f9c] dark:text-neutral-400 leading-relaxed mb-8">
+                      <p className="text-sm text-muted-foreground leading-relaxed mb-6 max-w-[55ch]">
                         {ADVANTAGES[activeIndex - 1].description}
                       </p>
 
-                      <div className="flex gap-4 items-center">
-                        <div className="w-12 h-12 rounded-full bg-white dark:bg-neutral-800 flex items-center justify-center shadow-md border border-[#e3e7f1] dark:border-neutral-700 text-[#4F7BF7] dark:text-blue-400">
-                          <svg
-                            className="w-6 h-6"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M5 13l4 4L19 7"
-                            />
-                          </svg>
-                        </div>
-                        <span className="font-semibold text-[#18181a] dark:text-white">
-                          {t.landing.uptimeBadge}
-                        </span>
-                      </div>
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {t.landing.uptimeBadge}
+                      </span>
                     </motion.div>
                   </div>
                 </motion.div>

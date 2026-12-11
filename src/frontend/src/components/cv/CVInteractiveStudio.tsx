@@ -175,7 +175,7 @@ export function CVInteractiveStudio({
   };
 
   // Load Saved Resumes
-  const loadSavedVault = async () => {
+  const loadSavedVault = React.useCallback(async () => {
     setIsLoadingVault(true);
     try {
       const list = await candidatePortalApi.getSavedResumes();
@@ -195,16 +195,50 @@ export function CVInteractiveStudio({
           }
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn('Could not load saved resumes vault:', err);
     } finally {
       setIsLoadingVault(false);
     }
-  };
+  }, [initialResumeId]);
 
   useEffect(() => {
-    loadSavedVault();
-  }, []);
+    let ignore = false;
+    candidatePortalApi
+      .getSavedResumes()
+      .then((list) => {
+        if (ignore) return;
+        setSavedResumes(list);
+        if (initialResumeId) {
+          const found = list.find((r) => r.id === initialResumeId);
+          if (found) {
+            try {
+              const parsed = JSON.parse(found.cv_data_json);
+              setCvData(parsed);
+              setResumeTitle(found.title);
+              setSelectedTemplate((found.template_id as CVTemplateId) || 'harvard');
+              setCurrentResumeId(found.id);
+              setViewMode('studio');
+            } catch (e) {
+              console.error('Error parsing resume data:', e);
+            }
+          }
+        }
+      })
+      .catch((err: unknown) => {
+        if (!ignore) {
+          console.warn('Could not load saved resumes vault:', err);
+        }
+      })
+      .finally(() => {
+        if (!ignore) {
+          setIsLoadingVault(false);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [initialResumeId]);
 
   // Template change handler
   const handleTemplateChange = (tpl: CVTemplateId) => {
@@ -303,8 +337,8 @@ export function CVInteractiveStudio({
       await loadSavedVault();
       onSaveSuccess?.(targetResume);
       return targetResume;
-    } catch (err: any) {
-      notify(`Lỗi khi lưu CV: ${err.message || 'Thao tác thất bại'}`);
+    } catch (err: unknown) {
+      notify(`Lỗi khi lưu CV: ${err instanceof Error ? err.message : 'Thao tác thất bại'}`);
       return null;
     } finally {
       setIsSavingResume(false);
@@ -499,7 +533,11 @@ export function CVInteractiveStudio({
     setCvData({ ...cvData, experience: cvData.experience.filter((x) => x.id !== id) });
   };
 
-  const updateExperience = (id: string, field: keyof Experience, val: any) => {
+  const updateExperience = <K extends keyof Experience>(
+    id: string,
+    field: K,
+    val: Experience[K]
+  ) => {
     setCvData({
       ...cvData,
       experience: cvData.experience.map((x) => (x.id === id ? { ...x, [field]: val } : x)),
@@ -561,7 +599,7 @@ export function CVInteractiveStudio({
     setCvData({ ...cvData, projects: cvData.projects.filter((p) => p.id !== id) });
   };
 
-  const updateProject = (id: string, field: keyof Project, val: any) => {
+  const updateProject = <K extends keyof Project>(id: string, field: K, val: Project[K]) => {
     setCvData({
       ...cvData,
       projects: cvData.projects.map((p) => (p.id === id ? { ...p, [field]: val } : p)),

@@ -98,13 +98,42 @@ def _chunk_transcript(text: str) -> list[str]:
 
 
 def _call_ollama_extraction(transcript_text: str) -> list[dict] | None:
-    """Call Ollama LLM to extract action items from transcript."""
+    """Call OpenAI (if configured) or Ollama LLM to extract action items from transcript."""
     settings = get_settings()
 
-    if not settings.ollama_base_url:
+    if not settings.openai_api_key and not settings.ollama_base_url:
         return None
 
     user_prompt = USER_PROMPT_TEMPLATE.format(transcript=transcript_text)
+
+    if settings.openai_api_key:
+        try:
+            oai_resp = requests.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {settings.openai_api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": "gpt-4o-mini",
+                    "messages": [
+                        {"role": "system", "content": settings.extraction_system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                    "temperature": 0.2,
+                    "max_tokens": 1500,
+                },
+                timeout=30,
+            )
+            oai_resp.raise_for_status()
+            choices = oai_resp.json().get("choices", [])
+            if choices:
+                raw = (choices[0].get("message", {}).get("content") or "").strip()
+                return _parse_llm_json(raw)
+        except Exception as exc:
+            logger.warning("OpenAI action item extraction failed: %s", exc)
+            return None
+
     model_to_use = settings.extraction_model
 
     try:

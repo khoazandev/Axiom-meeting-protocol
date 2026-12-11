@@ -335,7 +335,6 @@ export function getTemplateSampleData(
   templateId: CVTemplateId = 'harvard',
   seed: CVIdentitySeed = {}
 ): CVData {
-  const isDev = ['modern', 'aesthetic'].includes(templateId);
   const isFinance = templateId === 'banking';
   const isSales = templateId === 'sales';
   const isDesigner = templateId === 'designer';

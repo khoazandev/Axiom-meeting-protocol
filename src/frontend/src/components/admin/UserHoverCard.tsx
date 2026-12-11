@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { OrgMemberDetail } from '@/lib/api';
 import { MatIcon } from '@/components/ui/MatIcon';
@@ -19,7 +19,11 @@ export function UserHoverCard({
   className = '',
 }: UserHoverCardProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [coords, setCoords] = useState<{ top: number; left: number; placeAbove: boolean } | null>(
     null
   );
@@ -27,7 +31,6 @@ export function UserHoverCard({
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    setMounted(true);
     return () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };

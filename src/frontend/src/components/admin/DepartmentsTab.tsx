@@ -5,6 +5,7 @@ import { MatIcon } from '@/components/ui/MatIcon';
 import { DepartmentNode } from '@/types/admin';
 import { DepartmentProgressItem, TimelineGanttItem } from '@/lib/api';
 import { DepartmentGanttTimeline } from './DepartmentGanttTimeline';
+import { TabPageHeader, TAB_ACTION_ICON, TAB_ACTION_PRIMARY } from '@/components/ui/TabPageHeader';
 import {
   DEPARTMENT_ICONS,
   getDepartmentIcon,
@@ -106,106 +107,61 @@ export function DepartmentsTab({
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* ── TOP EXECUTIVE BANNER: WORKLOAD & PROGRESS RADAR ── */}
-      <div className="bg-linear-to-r from-blue-900 via-indigo-900 to-slate-900 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden border border-blue-800/40">
-        <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-0 right-1/4 w-40 h-40 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
-
-        <div className="relative z-10">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-white/10">
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-                <MatIcon name="task_alt" className="text-blue-400 text-[24px]" />
-                <span>Quản Lý Công Việc & Tiến Độ</span>
-              </h1>
-              <p className="text-xs text-slate-300 max-w-xl mt-1 leading-relaxed">
-                Theo dõi tiến độ thực thi nhiệm vụ, sơ đồ phân bổ nguồn lực và lộ trình dự án các bộ
-                phận chức năng.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2.5 shrink-0">
-              {onRefreshProgress && (
-                <button
-                  type="button"
-                  onClick={onRefreshProgress}
-                  disabled={loadingProgress}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-xl transition-all cursor-pointer border border-white/20 active:scale-95"
-                  title="Làm mới tiến độ"
-                >
-                  <MatIcon
-                    name="refresh"
-                    className={`text-[16px] ${loadingProgress ? 'animate-spin' : ''}`}
-                  />
-                  <span>Làm mới</span>
-                </button>
-              )}
-
+    <div className="space-y-5 animate-in fade-in duration-200">
+      <TabPageHeader
+        title="Tiến độ phòng ban"
+        subtitle={`${progressList.length} phòng ban · ${doneTasks}/${totalTasks} nhiệm vụ hoàn thành`}
+        actions={
+          <>
+            {onRefreshProgress && (
               <button
                 type="button"
-                onClick={() => setIsAddModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-500 hover:bg-blue-400 text-white text-xs font-bold rounded-xl shadow-md transition-all cursor-pointer active:scale-95 border border-blue-400/40"
+                onClick={onRefreshProgress}
+                disabled={loadingProgress}
+                className={TAB_ACTION_ICON}
+                title="Làm mới tiến độ"
               >
-                <MatIcon name="add" className="text-[16px]" />
-                <span>Thêm phòng ban</span>
+                <MatIcon
+                  name="refresh"
+                  className={`text-[16px] ${loadingProgress ? 'animate-spin text-primary' : ''}`}
+                />
               </button>
-            </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsAddModalOpen(true)}
+              className={TAB_ACTION_PRIMARY}
+            >
+              <MatIcon name="add" className="text-[15px]" />
+              <span>Thêm phòng ban</span>
+            </button>
+          </>
+        }
+      />
+
+      <div className="axiom-grid-kpi">
+        <div className="bg-card border border-border rounded-xl p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Hoàn thành</div>
+          <div className="text-xl font-semibold font-mono text-foreground mt-1">{overallRate}%</div>
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Đang triển khai</div>
+          <div className="text-xl font-semibold font-mono text-foreground mt-1">
+            {inProgressTasks}
           </div>
+        </div>
 
-          {/* 4 Macro KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-5">
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 backdrop-blur-xs">
-              <div className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
-                <MatIcon name="trending_up" className="text-blue-400 text-[16px]" />
-                <span>Tiến Độ Nghiệm Thu</span>
-              </div>
-              <div className="flex items-baseline gap-2 mt-1.5">
-                <span className="text-2xl font-black font-mono text-white">{overallRate}%</span>
-                <span className="text-[11px] text-emerald-400 font-bold">● Vận hành thực tế</span>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-1">
-                {doneTasks} / {totalTasks} tasks đã hoàn thành
-              </div>
-            </div>
+        <div className="bg-card border border-border rounded-xl p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Chờ tiếp nhận</div>
+          <div className="text-xl font-semibold font-mono text-foreground mt-1">{todoTasks}</div>
+        </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 backdrop-blur-xs">
-              <div className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
-                <MatIcon name="pending_actions" className="text-amber-400 text-[16px]" />
-                <span>Đang Triển Khai</span>
-              </div>
-              <div className="flex items-baseline gap-2 mt-1.5">
-                <span className="text-2xl font-black font-mono text-white">{inProgressTasks}</span>
-                <span className="text-[11px] text-amber-300 font-bold">Nhiệm vụ</span>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-1">Đang được các bộ phận xử lý</div>
-            </div>
-
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 backdrop-blur-xs">
-              <div className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
-                <MatIcon name="assignment" className="text-purple-400 text-[16px]" />
-                <span>Chờ Tiếp Nhận</span>
-              </div>
-              <div className="flex items-baseline gap-2 mt-1.5">
-                <span className="text-2xl font-black font-mono text-white">{todoTasks}</span>
-                <span className="text-[11px] text-purple-300 font-bold">Nhiệm vụ</span>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-1">Đã phân bổ từ các cuộc họp</div>
-            </div>
-
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 backdrop-blur-xs">
-              <div className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
-                <MatIcon name="domain" className="text-emerald-400 text-[16px]" />
-                <span>Bộ Phận Chức Năng</span>
-              </div>
-              <div className="flex items-baseline gap-2 mt-1.5">
-                <span className="text-2xl font-black font-mono text-white">
-                  {progressList.length}
-                </span>
-                <span className="text-[11px] text-emerald-300 font-bold">Bộ phận</span>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-1">Cơ cấu tổ chức thời gian thực</div>
-            </div>
+        <div className="bg-card border border-border rounded-xl p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Phòng ban</div>
+          <div className="text-xl font-semibold font-mono text-foreground mt-1">
+            {progressList.length}
           </div>
         </div>
       </div>
@@ -253,8 +209,8 @@ export function DepartmentsTab({
 
       {/* ── SUB-VIEW 2: TIẾN ĐỘ PHÒNG BAN ── */}
       {activeSubTab === 'PROGRESS' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="space-y-3">
+          <div className="axiom-grid-cards">
             {progressList.map((dept) => {
               const deptIcon = getDepartmentIcon({
                 name: dept.name,
@@ -265,7 +221,7 @@ export function DepartmentsTab({
               return (
                 <div
                   key={dept.id}
-                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xs space-y-4 hover:border-blue-300 dark:hover:border-blue-700 transition-all flex flex-col justify-between"
+                  className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-3 shadow-2xs space-y-2.5 hover:border-blue-300 dark:hover:border-blue-700 transition-all flex flex-col justify-between min-w-0"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
@@ -354,8 +310,8 @@ export function DepartmentsTab({
 
       {/* ── MODAL: THÊM PHÒNG BAN MỚI ── */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-[min(calc(100vw-1.5rem),32rem)] max-h-[90dvh] flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <h2 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                 <MatIcon name="domain" className="text-blue-600" />

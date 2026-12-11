@@ -15,19 +15,21 @@ export default function CalendarRedirectPage() {
     }
     const role = user?.role;
     if (role === 'MANAGER') {
-      router.replace('/manager?tab=calendar');
+      router.replace('/manager?tab=meetings&view=calendar');
     } else if (role === 'OWNER' || role === 'ADMIN') {
       router.replace('/admin');
     } else {
-      router.replace('/member?tab=calendar');
+      router.replace('/member?tab=meetings&view=calendar');
     }
   }, [user, token, router]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F6F8FC] dark:bg-slate-950">
+    <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-3">
-        <div className="w-7 h-7 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs text-slate-500 font-medium">Đang chuyển tiếp tới lịch trình...</p>
+        <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-muted-foreground font-medium">
+          Đang chuyển tiếp tới lịch trình...
+        </p>
       </div>
     </div>
   );

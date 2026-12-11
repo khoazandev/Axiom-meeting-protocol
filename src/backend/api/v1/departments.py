@@ -1,6 +1,6 @@
 """Department CRUD API endpoints (nested under organizations)."""
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from src.backend.api import deps
@@ -130,11 +130,66 @@ def add_department_member(
 
     # Determine role (default to MEMBER)
     role_id = payload.role_id
-    if not role_id:
+    assigned_role_obj = None
+    if role_id:
+        assigned_role_obj = db.query(Role).filter(Role.id == role_id).first()
+    else:
         member_role = db.query(Role).filter(
             Role.name == "MEMBER", Role.is_system == True
         ).first()
-        role_id = member_role.id
+        if not member_role:
+            member_role = db.query(Role).filter(Role.name == "MEMBER").first()
+        if member_role:
+            role_id = member_role.id
+            assigned_role_obj = member_role
+
+    org_role_name = (
+        target_membership.role.name.upper()
+        if target_membership.role and target_membership.role.name
+        else "MEMBER"
+    )
+    dept_role_name = (
+        assigned_role_obj.name.upper()
+        if assigned_role_obj and assigned_role_obj.name
+        else "MEMBER"
+    )
+    is_manager_or_higher = org_role_name in ("OWNER", "ADMIN", "MANAGER") or dept_role_name in (
+        "OWNER",
+        "ADMIN",
+        "MANAGER",
+    )
+
+    existing_same = (
+        db.query(DepartmentMember)
+        .filter(
+            DepartmentMember.department_id == dept_id,
+            DepartmentMember.user_id == payload.user_id,
+        )
+        .first()
+    )
+    if existing_same:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Nhân sự này đã thuộc về Team hiện tại",
+        )
+
+    if not is_manager_or_higher:
+        other_dept_membership = (
+            db.query(DepartmentMember, Department)
+            .join(Department, Department.id == DepartmentMember.department_id)
+            .filter(
+                Department.organization_id == org_id,
+                DepartmentMember.user_id == payload.user_id,
+                DepartmentMember.department_id != dept_id,
+            )
+            .first()
+        )
+        if other_dept_membership:
+            _, conflict_dept = other_dept_membership
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Thành viên chỉ được tham gia vào 1 Team tại một thời điểm (hiện đang thuộc Team '{conflict_dept.name}')",
+            )
 
     dm = DepartmentMember(
         department_id=dept_id,
@@ -286,12 +341,28 @@ def get_departments_progress(
             if u:
                 manager_name = u.full_name
 
-        # Tasks / Issues in this department (100% real database records)
-        issues = (
+        # Tasks / Issues in this department (prefer executable TASK/BUG items in 4-tier Spaces; fallback to top-level issues)
+        all_dept_issues = (
             db.query(Issue)
-            .filter(Issue.department_id == d.id, Issue.parent_id.is_(None))
-            .order_by(Issue.created_at.asc())
+            .filter(Issue.department_id == d.id)
+            .order_by(Issue.start_date.asc(), Issue.due_date.asc(), Issue.created_at.asc())
             .all()
+        )
+        exec_issues = [
+            i
+            for i in all_dept_issues
+            if (i.type.value if hasattr(i.type, "value") else str(i.type)).upper()
+            in ("TASK", "BUG")
+        ]
+        issues = exec_issues if exec_issues else [i for i in all_dept_issues if i.parent_id is None]
+        issues.sort(
+            key=lambda i: (
+                (i.start_date or i.created_at).isoformat()
+                if (i.start_date or i.created_at)
+                else "",
+                i.due_date.isoformat() if i.due_date else "",
+                i.key or "",
+            )
         )
         total_tasks = len(issues)
         done_tasks = sum(
@@ -348,11 +419,12 @@ def get_departments_progress(
                 if issue.assignee_id
                 else None
             )
+            raw_start = issue.start_date or issue.created_at
             start_dt = (
-                issue.created_at.strftime("%Y-%m-%d")
-                if hasattr(issue.created_at, "strftime")
-                else str(issue.created_at)[:10]
-                if issue.created_at
+                raw_start.strftime("%Y-%m-%d")
+                if hasattr(raw_start, "strftime")
+                else str(raw_start)[:10]
+                if raw_start
                 else (now - timedelta(days=5)).strftime("%Y-%m-%d")
             )
             due_dt = (

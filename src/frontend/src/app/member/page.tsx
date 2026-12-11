@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -10,57 +10,53 @@ import {
 } from '@/components/member/MemberCurlyBracketSidebar';
 import { MemberMeetingsTab } from '@/components/member/MemberMeetingsTab';
 import { MemberJiraWorkspaceTab } from '@/components/member/MemberJiraWorkspaceTab';
-import { MemberCalendarTab } from '@/components/member/MemberCalendarTab';
-import { MemberKnowledgeTab } from '@/components/member/MemberKnowledgeTab';
 import { MeetingArchiveRepository } from '@/components/archive/MeetingArchiveRepository';
 import { MemberSettingsTab } from '@/components/member/MemberSettingsTab';
 import { UserProfileModal, generateInitialsAvatar } from '@/components/profile/UserProfileModal';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import Logo from '@/components/Logo';
-import {
-  Search,
-  CheckCircle2,
-  Video,
-  Clock,
-  Bell,
-  LogOut,
-  Sparkles,
-  ChevronRight,
-  Shield,
-  Layers,
-  Building2,
-} from 'lucide-react';
+import { CheckCircle2, Bell, Shield } from 'lucide-react';
+import { ThemeToggle } from '@/components/layout/theme-toggle';
 
 import { authApi, invitationApi, organizationApi } from '@/lib/api';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 function MemberWorkspaceInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { logout, user, activeOrganization, updateUser } = useAuthStore();
 
-  const tabParam = searchParams.get('tab') as MemberSectionKey | null;
-  const initialTab: MemberSectionKey =
-    tabParam && MEMBER_NAV_SECTIONS.some((s) => s.id === tabParam) ? tabParam : 'meetings';
+  const rawTabParam = searchParams.get('tab');
+  const rawViewParam = searchParams.get('view');
+  const resolvedTabParam: MemberSectionKey | null =
+    rawTabParam === 'timeline'
+      ? 'jira'
+      : rawTabParam === 'calendar'
+        ? 'meetings'
+        : rawTabParam && MEMBER_NAV_SECTIONS.some((s) => s.id === rawTabParam)
+          ? (rawTabParam as MemberSectionKey)
+          : null;
+  const meetingsInitialView: 'list' | 'calendar' =
+    rawTabParam === 'calendar' || rawViewParam === 'calendar' ? 'calendar' : 'list';
+  const initialTab: MemberSectionKey = resolvedTabParam || 'meetings';
 
   // Navigation State
   const [activeSection, setActiveSection] = useState<MemberSectionKey>(initialTab);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [timeStr, setTimeStr] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
-  // Sync tab with URL if param changes
-  useEffect(() => {
-    if (tabParam && MEMBER_NAV_SECTIONS.some((s) => s.id === tabParam)) {
-      setActiveSection(tabParam);
+  // Sync tab with URL if param changes (adjust state during render, no effect)
+  const [prevResolvedTab, setPrevResolvedTab] = useState(resolvedTabParam);
+  if (resolvedTabParam !== prevResolvedTab) {
+    setPrevResolvedTab(resolvedTabParam);
+    if (resolvedTabParam) {
+      setActiveSection(resolvedTabParam);
     }
-  }, [tabParam]);
+  }
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
-  };
+  }, []);
 
   const [inviteCodeInput, setInviteCodeInput] = useState('');
   const [acceptingInvite, setAcceptingInvite] = useState(false);
@@ -100,24 +96,6 @@ function MemberWorkspaceInner() {
     router.push('/login');
   };
 
-  // Clock ticker matching Owner page
-  useEffect(() => {
-    const update = () => {
-      const now = new Date();
-      setTimeStr(
-        now.toLocaleTimeString('vi-VN', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false,
-        })
-      );
-    };
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   // Ensure member session has up-to-date department_id and department_name
   useEffect(() => {
     authApi
@@ -128,20 +106,16 @@ function MemberWorkspaceInner() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [updateUser]);
 
   const handleSelectSection = (section: MemberSectionKey) => {
     setActiveSection(section);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const currentSection =
-    MEMBER_NAV_SECTIONS.find((s) => s.id === activeSection) || MEMBER_NAV_SECTIONS[0];
-  const CurrentIcon = currentSection.icon;
-
   return (
-    <div className="min-h-screen bg-[#F6F8FC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors selection:bg-blue-500 selection:text-white antialiased">
-      {/* ── 1. Floating Auto-Hide Curly Bracket Sidebar (Mirrors Owner /admin) ── */}
+    <div className="min-h-dvh bg-background text-foreground flex flex-col font-sans transition-colors selection:bg-primary selection:text-primary-foreground antialiased">
+      {/* ── 1. Floating Navigation Dock ── */}
       <MemberCurlyBracketSidebar
         activeSection={activeSection}
         onSelectSection={handleSelectSection}
@@ -149,217 +123,86 @@ function MemberWorkspaceInner() {
         onLogout={handleLogout}
       />
 
-      {/* ── 2. Top Executive Command Header (Mirrors Owner Sovereign Header) ── */}
-      <header className="sticky top-0 z-30 w-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Left: Brand Identity & Company */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Link href="/member" className="flex items-center gap-2 group">
-              <Logo size={32} showText={true} subtitle="DX-OS" />
+      {/* ── 2. Minimalist Top Header ── */}
+      <header className="sticky top-0 z-30 w-full bg-card/90 backdrop-blur-md border-b border-border">
+        <div className="axiom-shell-fluid h-12 flex items-center justify-between gap-3">
+          {/* Left: Clean Brand Identity */}
+          <div className="flex items-center gap-3 min-w-0">
+            <Link href="/member" className="flex items-center gap-2 shrink-0">
+              <Logo size={28} showText={true} />
             </Link>
-            <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
-            {activeOrganization ? (
-              <>
-                <div
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs font-bold text-slate-800 dark:text-slate-200 max-w-[200px]"
-                  title={`Doanh nghiệp: ${activeOrganization.name}`}
-                >
-                  <Building2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span className="truncate">{activeOrganization.name}</span>
-                </div>
-                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-mono font-extrabold tracking-tight shrink-0">
-                  MEMBER
-                </div>
-              </>
-            ) : (
-              <>
-                <div
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs font-bold text-amber-700 dark:text-amber-300 max-w-[200px]"
-                  title="Tài khoản chưa gia nhập doanh nghiệp nào"
-                >
-                  <Building2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <span className="truncate">Chưa vào công ty</span>
-                </div>
-                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] font-mono font-extrabold tracking-tight shrink-0">
-                  GUEST
-                </div>
-              </>
-            )}
           </div>
 
-          {/* Center: Search & Live Chronometer matching Owner Page */}
-          <div className="hidden md:flex items-center gap-3 flex-1 max-w-md mx-4">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm kiếm task, cuộc họp, sprint, tài liệu... (⌘K)"
-                className="w-full pl-9 pr-12 py-1.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-2xs"
-              />
-              <Search
-                size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-              />
-              <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono bg-white dark:bg-slate-700 text-slate-400 dark:text-slate-300 border border-slate-200 dark:border-slate-600 px-1.5 py-0.5 rounded shadow-2xs">
-                ⌘K
-              </kbd>
-            </div>
-          </div>
-
-          {/* Right: Actions matching Owner Page */}
-          <div className="flex items-center gap-3 shrink-0">
-            {/* Live Clock */}
-            <div className="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-[11px] font-mono text-slate-600 dark:text-slate-300">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
-              <span className="font-semibold text-slate-800 dark:text-slate-100">
-                {timeStr || '14:55:00'} ICT
-              </span>
-              <span className="text-slate-300 dark:text-slate-600">|</span>
-              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-sans font-medium">
-                Sẵn sàng
-              </span>
-            </div>
-
-            {/* Quick Meeting Action */}
+          {/* Right: Actions */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => handleSelectSection('meetings')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer"
-            >
-              <Video size={14} />
-              <span>+ Vào Họp Nhanh</span>
-            </button>
-
-            {/* Notification Button */}
-            <button
-              type="button"
-              onClick={() => showToast('Tất cả hệ thống bình thường • 0 cảnh báo khẩn cấp')}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer relative"
-              title="Thông báo cá nhân"
+              onClick={() => showToast('Không có thông báo mới')}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+              title="Thông báo"
             >
               <Bell size={16} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-blue-500 rounded-full" />
             </button>
 
-            <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
+            <ThemeToggle />
 
-            {/* Member Profile Trigger (Click to open UserProfileModal) */}
+            <span className="h-4 w-px bg-border mx-1" />
+
             <button
               type="button"
               onClick={() => setIsProfileModalOpen(true)}
-              className="flex items-center gap-2.5 group cursor-pointer p-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors"
-              title={`Hồ sơ: ${user?.full_name || 'Người dùng'} • ${activeOrganization ? `Thuộc ${activeOrganization.name}` : 'Chưa gia nhập tổ chức'}`}
+              className="flex items-center gap-2.5 group cursor-pointer px-1.5 py-1 rounded-xl hover:bg-muted transition-colors"
+              title={user?.full_name || 'Người dùng'}
             >
-              <div className="relative w-8 h-8 rounded-full overflow-hidden border border-emerald-400 ring-2 ring-emerald-100 dark:ring-emerald-950 group-hover:ring-emerald-500 transition-all shrink-0">
-                <img
-                  src={user?.avatar_url || generateInitialsAvatar(user?.full_name || 'Người dùng')}
-                  alt={user?.full_name || 'Người dùng'}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                />
-              </div>
-              <div className="hidden sm:block text-left max-w-[170px]">
-                <div
-                  className="text-xs font-bold text-slate-900 dark:text-white leading-tight group-hover:text-blue-600 transition-colors truncate"
-                  title={user?.full_name || 'Người dùng'}
-                >
+              <img
+                src={user?.avatar_url || generateInitialsAvatar(user?.full_name || 'Người dùng')}
+                alt={user?.full_name || 'Người dùng'}
+                className="w-7 h-7 rounded-lg object-cover border border-border shrink-0"
+              />
+              <div className="hidden sm:block text-left max-w-[140px]">
+                <div className="text-xs font-semibold text-foreground leading-tight truncate">
                   {user?.full_name || 'Người dùng'}
                 </div>
-                <div
-                  className="text-[10px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate"
-                  title={
-                    activeOrganization
-                      ? `${activeOrganization.name} • ${user?.department_name || 'Thành viên trực thuộc'}`
-                      : 'Chưa gia nhập tổ chức'
-                  }
-                >
-                  {activeOrganization ? (
-                    <>
-                      <span className="truncate">{activeOrganization.name}</span>
-                      <span>•</span>
-                      <span className="font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">
-                        MEMBER
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-amber-600 dark:text-amber-400 font-semibold truncate">
-                        Tài khoản tự do
-                      </span>
-                      <span>•</span>
-                      <span className="font-extrabold text-amber-600 dark:text-amber-400 shrink-0">
-                        GUEST
-                      </span>
-                    </>
-                  )}
+                <div className="text-[10px] font-mono text-muted-foreground leading-tight">
+                  {activeOrganization ? 'MEMBER' : 'GUEST'}
                 </div>
               </div>
             </button>
           </div>
         </div>
-      </header>
 
-      {/* ── 3. Tab Page Content Stage (Mirrors Owner /admin Tab Page Content Stage) ── */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Active Page Header Banner & Tab Switcher Bar */}
-        <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
-              <CurrentIcon size={22} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
-                  {currentSection.label}
-                </h1>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {currentSection.sublabel} • Phím tắt chuyển nhanh:{' '}
-                <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">
-                  {currentSection.shortcut}
-                </kbd>
-              </p>
-            </div>
-          </div>
-
-          {/* Quick Horizontal Pill Switcher Bar - Icon Only with Hover Tooltip */}
-          <TooltipProvider delayDuration={100}>
-            <div className="flex items-center gap-1 p-1 bg-slate-200/60 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shrink-0">
+        {/* Tier 2: Prominent Pill Navigation Tabs */}
+        {!isUnjoined && (
+          <div className="axiom-shell-fluid border-t border-border/60 py-1">
+            <nav
+              className="flex items-center gap-1.5 overflow-x-auto scrollbar-none"
+              aria-label="Member Navigation Tabs"
+            >
               {MEMBER_NAV_SECTIONS.map((sec) => {
                 const isSelected = activeSection === sec.id;
-                const Icon = sec.icon;
                 return (
-                  <Tooltip key={sec.id}>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectSection(sec.id)}
-                        aria-label={sec.label}
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer shrink-0 ${
-                          isSelected
-                            ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/80 dark:border-slate-700'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-800/50'
-                        }`}
-                      >
-                        <Icon size={16} className="shrink-0" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent
-                      side="bottom"
-                      className="text-xs font-semibold py-1 px-2.5 shadow-md"
-                    >
-                      <span>{sec.label}</span>
-                    </TooltipContent>
-                  </Tooltip>
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => handleSelectSection(sec.id)}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                      isSelected
+                        ? 'bg-primary text-primary-foreground font-semibold shadow-2xs'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted font-medium'
+                    }`}
+                    title={`${sec.label} (${sec.shortcut})`}
+                  >
+                    {sec.label}
+                  </button>
                 );
               })}
-            </div>
-          </TooltipProvider>
-        </div>
+            </nav>
+          </div>
+        )}
+      </header>
 
+      {/* ── 3. Content Stage ── */}
+      <main id="main-content" className="flex-1 axiom-shell-fluid py-4 sm:py-5">
         {/* Tab View Container - 100% Full Width, EXACTLY 1 SIDEBAR */}
         {isUnjoined ? (
           <div className="max-w-3xl mx-auto py-8">
@@ -507,9 +350,15 @@ function MemberWorkspaceInner() {
           </div>
         ) : (
           <div className="w-full transition-opacity duration-200">
-            {activeSection === 'meetings' && <MemberMeetingsTab onNotify={showToast} />}
-            {activeSection === 'jira' && <MemberJiraWorkspaceTab onNotify={showToast} />}
-            {activeSection === 'calendar' && <MemberCalendarTab onNotify={showToast} />}
+            {activeSection === 'meetings' && (
+              <MemberMeetingsTab onNotify={showToast} initialViewMode={meetingsInitialView} />
+            )}
+            {activeSection === 'jira' && (
+              <MemberJiraWorkspaceTab
+                onNotify={showToast}
+                initialSubTab={rawTabParam === 'timeline' ? 'timeline' : undefined}
+              />
+            )}
             {activeSection === 'knowledge' && (
               <MeetingArchiveRepository
                 userRole="MEMBER"
@@ -547,8 +396,8 @@ export default function MemberWorkspacePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F6F8FC] dark:bg-slate-950 flex items-center justify-center">
-          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

@@ -2,6 +2,12 @@
 
 import React, { useState, useEffect } from 'react';
 import {
+  TabPageHeader,
+  TAB_SEGMENT_WRAP,
+  TAB_SEGMENT_ITEM_ACTIVE,
+  TAB_SEGMENT_ITEM_IDLE,
+} from '@/components/ui/TabPageHeader';
+import {
   Settings,
   Mic,
   Video,
@@ -85,74 +91,55 @@ export function MemberSettingsTab({ onNotify }: MemberSettingsTabProps) {
   };
 
   return (
-    <div className="space-y-6 max-w-5xl">
-      {/* Top Banner & Sub-Tab Switcher */}
-      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
-              Cài Đặt Thiết Bị & Hồ Sơ Năng Lực
-            </h2>
-            <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-              MEMBER PROFILE & TOOLS
-            </span>
+    <div className="space-y-5 max-w-5xl">
+      <TabPageHeader
+        title="Cài đặt & hồ sơ"
+        subtitle="Thiết bị âm thanh & kho CV cá nhân"
+        actions={
+          <div className={TAB_SEGMENT_WRAP}>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSubTab('audio');
+                setIsStudioOpen(false);
+              }}
+              className={`w-36 truncate ${
+                activeSubTab === 'audio' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+              }`}
+              title="Thiết bị âm thanh & micro"
+            >
+              Thiết bị âm thanh
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('cv_vault')}
+              className={`w-36 truncate ${
+                activeSubTab === 'cv_vault' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
+              }`}
+              title="Kho CV cá nhân"
+            >
+              Kho CV ({savedResumes.length})
+            </button>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Quản trị thiết bị đàm thoại WebRTC, chất lượng âm thanh và xem lại toàn bộ kho bản CV cá
-            nhân của bạn.
-          </p>
-        </div>
-
-        {/* Sub-Tab Switcher (Fixed widths per AGENTS.md rule) */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSubTab('audio');
-              setIsStudioOpen(false);
-            }}
-            className={`w-44 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer truncate ${
-              activeSubTab === 'audio'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-            title="Kiểm tra thiết bị âm thanh & micro"
-          >
-            Âm Thanh & Thiết Bị
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('cv_vault')}
-            className={`w-44 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer truncate ${
-              activeSubTab === 'cv_vault'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-            title="Kho bản CV & Studio cá nhân"
-          >
-            Kho CV Cá Nhân ({savedResumes.length})
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* ── Sub-Tab 1: Audio & Hardware Testing ────────────────────────── */}
       {activeSubTab === 'audio' && (
         <div className="space-y-6 animate-in fade-in duration-150">
-          {/* Hardware Settings Card */}
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-6">
-            <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <Mic size={16} className="text-blue-600" />
-              <span>Kiểm Tra Thiết Bị Âm Thanh (WebRTC Audio Test)</span>
+          <div className="bg-card p-6 rounded-2xl border border-border space-y-5">
+            <h3 className="text-sm font-semibold text-foreground border-b border-border/60 pb-3">
+              Thiết bị âm thanh
             </h3>
 
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Microphone Đầu Vào (Input)
+                  <label className="block text-xs font-medium text-muted-foreground mb-1.5">
+                    Microphone
                   </label>
-                  <select className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 font-medium text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500">
-                    <option>Microphone Mặc Định (Realtek High Definition Audio)</option>
+                  <select className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background font-medium text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                    <option>Microphone mặc định</option>
                     <option>Headset Microphone (Logitech H390)</option>
                   </select>
                 </div>

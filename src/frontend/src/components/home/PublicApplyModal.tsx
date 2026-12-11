@@ -241,9 +241,12 @@ export function PublicApplyModal({
       setUploadedFile(fileInfo);
       setCvUrl(serverRes.file_url);
       toast.success(`Đã tải lên tệp CV thành công: ${file.name}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('File upload failed:', err);
-      setError(err?.message || 'Có lỗi xảy ra khi tải lên tệp CV. Vui lòng thử lại.');
+      setError(
+        (err instanceof Error ? err.message : '') ||
+          'Có lỗi xảy ra khi tải lên tệp CV. Vui lòng thử lại.'
+      );
     } finally {
       setIsUploading(false);
       setUploadProgress(0);
@@ -441,9 +444,12 @@ export function PublicApplyModal({
       if (onSuccessTracking) {
         onSuccessTracking(res.tracking_code, email.trim().toLowerCase());
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Application submission failed:', err);
-      setError(err?.message || 'Có lỗi xảy ra khi nộp hồ sơ. Vui lòng kiểm tra lại thông tin.');
+      setError(
+        (err instanceof Error ? err.message : '') ||
+          'Có lỗi xảy ra khi nộp hồ sơ. Vui lòng kiểm tra lại thông tin.'
+      );
     } finally {
       setSubmitting(false);
     }

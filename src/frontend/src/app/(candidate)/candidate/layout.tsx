@@ -69,10 +69,10 @@ export default function CandidateLayout({ children }: { children: React.ReactNod
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-black text-neutral-900 dark:text-neutral-100 flex flex-col font-sans antialiased selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black">
+    <div className="min-h-dvh bg-neutral-50 dark:bg-black text-neutral-900 dark:text-neutral-100 flex flex-col font-sans antialiased selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black">
       {/* Candidate Portal Minimalist Monochrome Navigation Bar */}
       <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-black/90 backdrop-blur-md border-b border-neutral-200/90 dark:border-neutral-800 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="axiom-shell-fluid h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-6">
             <Link href="/candidate/discovery" className="flex items-center gap-2 group">
               <Logo size={28} showText={true} subtitle="CANDIDATE" />
@@ -158,7 +158,7 @@ export default function CandidateLayout({ children }: { children: React.ReactNod
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 relative isolate">
+      <main className="flex-1 axiom-shell-fluid py-4 sm:py-5 relative isolate">
         <Suspense
           fallback={<div className="py-20 text-center text-xs text-neutral-400">Đang tải...</div>}
         >
@@ -168,8 +168,8 @@ export default function CandidateLayout({ children }: { children: React.ReactNod
 
       {/* Join Meeting Modal */}
       {showJoinMeetingModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl max-w-md w-full p-6 shadow-2xl animate-in fade-in zoom-in-95 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4">
+          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl max-w-[min(calc(100vw-1.5rem),28rem)] max-h-[90dvh] overflow-y-auto w-full p-4 sm:p-5 shadow-2xl animate-in fade-in zoom-in-95 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800">
               <h3 className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
                 <Video className="w-4 h-4 text-blue-600" />

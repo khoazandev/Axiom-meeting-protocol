@@ -8,13 +8,13 @@ import { WholePageFlipWidget } from '@/components/home/WholePageFlipWidget';
 export default function HomePage() {
   return (
     <PageFlipWrapper pageType="home">
-      <div className="min-h-screen bg-[#f6f8fc] dark:bg-black text-neutral-900 dark:text-neutral-100 selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black transition-colors">
+      <div className="min-h-dvh bg-background text-foreground selection:bg-primary selection:text-primary-foreground transition-colors">
         <HomeNavbar />
 
         {/* 3D Whole Page Flip widget on the right screen edge (hidden until hover) */}
         <WholePageFlipWidget />
 
-        <main>
+        <main id="main-content">
           <HeroSection />
           <StickyFeatureShowcase />
         </main>

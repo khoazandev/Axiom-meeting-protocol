@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,12 +10,12 @@ export function WholePageFlipWidget() {
   const pathname = usePathname();
   const isCareersPage = pathname.startsWith('/careers') || pathname.startsWith('/recruitment');
   const { triggerFlip, isFlipping } = usePageFlip();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [isHovered, setIsHovered] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
