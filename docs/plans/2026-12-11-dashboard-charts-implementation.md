@@ -17,6 +17,7 @@ Design: `docs/plans/2026-12-11-dashboard-charts-design.md`
 ### Task 1: `completed_at` column and migration
 
 **Files:**
+
 - Modify: `src/backend/models.py` (class `Issue`, after `due_date`)
 - Modify: `src/backend/main.py` (inline migration block for `issues`, near line 72-80)
 - Test: `src/backend/tests/test_jira_analytics.py` (create)
@@ -26,6 +27,7 @@ Design: `docs/plans/2026-12-11-dashboard-charts-design.md`
 **Step 2:** Run `.venv\Scripts\python.exe -m pytest src/backend/tests/test_jira_analytics.py -v` — expect FAIL (attribute missing).
 
 **Step 3: Implement**
+
 - `models.py`: `completed_at = Column(DateTime, nullable=True, index=True)`.
 - `main.py`, in the `issues` block add:
   ```python
@@ -43,6 +45,7 @@ Design: `docs/plans/2026-12-11-dashboard-charts-design.md`
 ### Task 2: `apply_status_change` helper
 
 **Files:**
+
 - Create: `src/backend/services/issue_status.py`
 - Modify: `src/backend/api/v1/jira.py:2037`, `:2115`, `:2183`
 - Modify: `src/backend/seed_company_hierarchy.py:506`, `src/backend/services/enterprise_seeder.py` (where Issues are created with DONE status)
@@ -53,6 +56,7 @@ Design: `docs/plans/2026-12-11-dashboard-charts-design.md`
 **Step 2:** Run the tests — expect FAIL (module missing).
 
 **Step 3: Implement**
+
 ```python
 import datetime
 from datetime import timezone
@@ -68,6 +72,7 @@ def apply_status_change(issue: models.Issue, new_status: models.IssueStatusEnum)
     else:
         issue.completed_at = None
 ```
+
 Replace each `issue.status = ...` / `item.status = ...` in `jira.py` with `apply_status_change(issue, ...)`. For direct creation as DONE (seeders and `jira.py` create paths), set `completed_at` to a sensible timestamp. Search for any remaining writes with `Get-ChildItem src/backend -Recurse -Include *.py | Select-String "\.status\s*=" ` and review each one that targets an `Issue`.
 
 **Step 4:** Run `pytest src/backend/tests/test_jira_analytics.py src/backend/tests/test_jira_api.py -v` — expect PASS.
@@ -77,6 +82,7 @@ Replace each `issue.status = ...` / `item.status = ...` in `jira.py` with `apply
 ### Task 3: Space analytics endpoint
 
 **Files:**
+
 - Modify: `src/backend/schemas/jira.py` (add `SpaceAnalyticsResponse`, `DailyPoint`, `WorkloadRow`)
 - Modify: `src/backend/api/v1/jira.py` (add `GET /projects/{project_id}/analytics`, reuse the existing Space access dependency used by the summary/issues endpoints)
 - Test: `src/backend/tests/test_jira_analytics.py`
@@ -94,6 +100,7 @@ Replace each `issue.status = ...` / `item.status = ...` in `jira.py` with `apply
 ### Task 4: Organization overview trends endpoint
 
 **Files:**
+
 - Modify: `src/backend/api/v1/organizations.py` (near the existing stats at lines ~558-572; add `GET /analytics/overview-trends` or under the existing organization router, matching the admin permission dependency used there)
 - Test: `src/backend/tests/test_jira_analytics.py`
 
@@ -119,10 +126,12 @@ Run the CI command from `AGENTS.md`:
 ### Task 6: Dependency and shared chart components
 
 **Files:**
+
 - Modify: `src/frontend/package.json` (via `npm install recharts` in `src/frontend`)
 - Create: `src/frontend/src/components/charts/ChartCard.tsx`, `DonutChart.tsx`, `BarListChart.tsx`, `TrendChart.tsx`, `chartTheme.ts`
 
 **Steps:**
+
 1. `ChartCard` props: `title`, `height` (fixed, default 220), `loading`, `error`, `empty`, `onRetry`, `note?`, `children`. The container height is always fixed to prevent layout shift.
 2. Each Recharts chart component is a default export, loaded elsewhere with `next/dynamic(() => import(...), { ssr: false })`.
 3. `chartTheme.ts` exports colors as CSS variables (`var(--primary)`, `var(--success)`, etc.).
@@ -132,11 +141,13 @@ Run the CI command from `AGENTS.md`:
 ### Task 7: Space Summary charts
 
 **Files:**
+
 - Modify: `src/frontend/src/lib/api.ts` (add `jiraApi.getSpaceAnalytics(projectId, days)` and types)
 - Create: `src/frontend/src/hooks/useSpaceAnalytics.ts`
 - Modify: `src/frontend/src/components/jira/space/SpaceSummaryAndBoardViews.tsx` (`SpaceSummaryView`)
 
 **Steps:**
+
 1. Add API function and types matching `SpaceAnalyticsResponse`.
 2. Hook returns `{ data, loading, error, reload }` and cancels stale requests on unmount.
 3. In `SpaceSummaryView`, below the status-flow banner, add a responsive grid: donut (status), bar (priority), bar (work type) from existing `issues`; bar (workload), burndown, throughput from the hook, each in its own `ChartCard`. Show the "ước lượng" note on trend charts when the space has backfilled data.
@@ -147,10 +158,12 @@ Run the CI command from `AGENTS.md`:
 ### Task 8: Admin Overview charts
 
 **Files:**
+
 - Modify: `src/frontend/src/lib/api.ts` (add `getOverviewTrends(weeks)`)
 - Modify: `src/frontend/src/components/admin/OverviewPulseTab.tsx`
 
 **Steps:**
+
 1. Add API function, types, and a small hook.
 2. Add two `ChartCard`s (meetings per week stacked by status; completed tasks per week line).
 3. Same checks, rebuild, visual verification.

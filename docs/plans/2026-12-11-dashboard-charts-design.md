@@ -22,15 +22,15 @@
 
 ## Decision Log
 
-| # | Quyết định | Phương án đã xem xét | Lý do |
-| --- | --- | --- | --- |
-| 1 | Phạm vi: Space Summary và Admin Overview | Thêm Manager/Member; tất cả trang | Hai nơi nhiều số liệu nhất, làm đúng trước rồi mở rộng |
-| 2 | Có biểu đồ xu hướng theo thời gian | Chỉ dùng dữ liệu hiện có | Người dùng cần burndown và throughput |
-| 3 | Thêm cột `Issue.completed_at` (migration lấy `updated_at` cho dữ liệu cũ) | Bảng `issue_status_history`; chỉ dùng `created_at`/`updated_at` | Đơn giản, đủ cho burndown và throughput; sai số chỉ ở dữ liệu cũ |
-| 4 | Thư viện Recharts | Tự vẽ SVG; Chart.js | Dựa trên React/SVG, dễ theo theme, có sẵn tooltip và responsive |
-| 5 | Một endpoint thống kê cho mỗi nguồn | Mỗi biểu đồ một endpoint; frontend tự tính | Ít request, tính toán gom ở DB, số liệu nhất quán |
-| 6 | Mọi thay đổi trạng thái qua helper `apply_status_change` | Gán `completed_at` rải rác | Không bỏ sót luồng nào |
-| 7 | Burndown theo số issue | Theo story points | Không phải issue nào cũng có points |
+| #   | Quyết định                                                                | Phương án đã xem xét                                            | Lý do                                                            |
+| --- | ------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 1   | Phạm vi: Space Summary và Admin Overview                                  | Thêm Manager/Member; tất cả trang                               | Hai nơi nhiều số liệu nhất, làm đúng trước rồi mở rộng           |
+| 2   | Có biểu đồ xu hướng theo thời gian                                        | Chỉ dùng dữ liệu hiện có                                        | Người dùng cần burndown và throughput                            |
+| 3   | Thêm cột `Issue.completed_at` (migration lấy `updated_at` cho dữ liệu cũ) | Bảng `issue_status_history`; chỉ dùng `created_at`/`updated_at` | Đơn giản, đủ cho burndown và throughput; sai số chỉ ở dữ liệu cũ |
+| 4   | Thư viện Recharts                                                         | Tự vẽ SVG; Chart.js                                             | Dựa trên React/SVG, dễ theo theme, có sẵn tooltip và responsive  |
+| 5   | Một endpoint thống kê cho mỗi nguồn                                       | Mỗi biểu đồ một endpoint; frontend tự tính                      | Ít request, tính toán gom ở DB, số liệu nhất quán                |
+| 6   | Mọi thay đổi trạng thái qua helper `apply_status_change`                  | Gán `completed_at` rải rác                                      | Không bỏ sót luồng nào                                           |
+| 7   | Burndown theo số issue                                                    | Theo story points                                               | Không phải issue nào cũng có points                              |
 
 ## Thiết kế
 
