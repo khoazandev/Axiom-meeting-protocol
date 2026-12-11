@@ -119,14 +119,6 @@ export function SpaceSummaryView({
     value: countsByStatus[c.key],
     color: STATUS_CHART_COLORS[c.key],
   })).filter((d) => d.value > 0);
-  const priorityChartData = WORK_ITEM_PRIORITIES.map((p) => ({
-    name: p.label,
-    count: issues.filter((i) => getPriorityMeta(i.priority).key === p.key).length,
-  }));
-  const typeChartData = WORK_ITEM_TYPES.map((t) => ({
-    name: t.key,
-    count: issues.filter((i) => (i.type || 'TASK').toUpperCase() === t.key).length,
-  }));
   const workloadData = (analytics.data?.workload ?? []).map((w) => ({
     name: w.name === 'unassigned' ? 'Chưa giao' : w.name,
     open: w.open,
@@ -206,27 +198,11 @@ export function SpaceSummaryView({
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         <ChartCard title="Phân bổ trạng thái" empty={statusChartData.length === 0}>
           <DonutChart
             data={statusChartData}
             ariaLabel="Biểu đồ tròn phân bổ trạng thái công việc"
-          />
-        </ChartCard>
-        <ChartCard title="Theo mức độ ưu tiên" empty={total === 0}>
-          <BarListChart
-            data={priorityChartData}
-            series={[{ key: 'count', label: 'Số việc' }]}
-            colorByCategory
-            ariaLabel="Biểu đồ cột số việc theo mức độ ưu tiên"
-          />
-        </ChartCard>
-        <ChartCard title="Theo loại công việc" empty={total === 0}>
-          <BarListChart
-            data={typeChartData}
-            series={[{ key: 'count', label: 'Số việc' }]}
-            colorByCategory
-            ariaLabel="Biểu đồ cột số việc theo loại công việc"
           />
         </ChartCard>
         <ChartCard
