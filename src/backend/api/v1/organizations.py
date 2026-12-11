@@ -1,6 +1,6 @@
 """Organization CRUD API endpoints."""
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from src.backend.api import deps
@@ -30,6 +30,7 @@ from src.backend.schemas.organization import (
     OrganizationUpdate,
     OrganizationResponse,
     OrgAnalyticsResponse,
+    OverviewTrendsResponse,
     UpdateMemberDepartmentRequest,
     UpdateMemberRoleRequest,
     OrganizationPolicyResponse,
@@ -604,6 +605,99 @@ def get_organization_analytics(
         "active_meetings_count": active_meetings,
         "pending_approvals_count": pending_approvals,
     }
+
+
+def _utc_today():
+    return datetime.now(timezone.utc).date()
+
+
+@router.get("/{org_id}/analytics/overview-trends", response_model=OverviewTrendsResponse)
+def get_organization_overview_trends(
+    org_id: str,
+    weeks: int = Query(8, ge=1, le=26),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Meetings per ISO week (by status) and issues completed per week."""
+    from sqlalchemy import func
+    from src.backend.core.exceptions import ForbiddenException
+    from src.backend.models import Issue, JiraProject
+
+    my_membership = (
+        db.query(OrganizationMember)
+        .filter(
+            OrganizationMember.organization_id == org_id,
+            OrganizationMember.user_id == current_user.id,
+        )
+        .first()
+    )
+    if not my_membership:
+        raise ForbiddenException("Not a member of this organization")
+    org = db.query(Organization).filter(Organization.id == org_id).first()
+    my_role = db.query(Role).filter(Role.id == my_membership.role_id).first()
+    role_name = my_role.name.upper() if my_role and my_role.name else ""
+    if not (
+        role_name in ("OWNER", "ADMIN")
+        or (org is not None and org.created_by_id == current_user.id)
+    ):
+        raise ForbiddenException("Only Owner or Admin can view organization trends")
+
+    today = _utc_today()
+    current_monday = today - timedelta(days=today.weekday())
+    first_monday = current_monday - timedelta(weeks=weeks - 1)
+    start_dt = datetime(first_monday.year, first_monday.month, first_monday.day)
+    end_dt = datetime(current_monday.year, current_monday.month, current_monday.day) + timedelta(days=7)
+
+    def _week_key(value) -> str:
+        if isinstance(value, str):
+            value = datetime.strptime(value[:10], "%Y-%m-%d").date()
+        elif isinstance(value, datetime):
+            value = value.date()
+        return (value - timedelta(days=value.weekday())).isoformat()
+
+    statuses = [s.value for s in MeetingStatusEnum]
+    series = {}
+    for i in range(weeks):
+        key = (first_monday + timedelta(weeks=i)).isoformat()
+        series[key] = {
+            "week_start": key,
+            "meetings": {s: 0 for s in statuses},
+            "meetings_total": 0,
+            "issues_completed": 0,
+        }
+
+    when = func.coalesce(Meeting.scheduled_at, Meeting.created_at)
+    meeting_rows = (
+        db.query(func.date(when), Meeting.status, func.count(Meeting.id))
+        .filter(Meeting.organization_id == org_id, when >= start_dt, when < end_dt)
+        .group_by(func.date(when), Meeting.status)
+        .all()
+    )
+    for day, st, cnt in meeting_rows:
+        point = series.get(_week_key(day))
+        if point is None:
+            continue
+        name = st.value if hasattr(st, "value") else str(st)
+        point["meetings"][name] = point["meetings"].get(name, 0) + int(cnt)
+        point["meetings_total"] += int(cnt)
+
+    issue_rows = (
+        db.query(func.date(Issue.completed_at), func.count(Issue.id))
+        .join(JiraProject, JiraProject.id == Issue.project_id)
+        .filter(
+            JiraProject.organization_id == org_id,
+            Issue.completed_at >= start_dt,
+            Issue.completed_at < end_dt,
+        )
+        .group_by(func.date(Issue.completed_at))
+        .all()
+    )
+    for day, cnt in issue_rows:
+        point = series.get(_week_key(day))
+        if point is not None:
+            point["issues_completed"] += int(cnt)
+
+    return {"weeks": weeks, "series": list(series.values())}
 
 
 # ---------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 """Pydantic schemas for Organization, Department, and related resources."""
 
 from datetime import datetime
+from typing import Dict, List
 
 from pydantic import BaseModel, EmailStr, Field
 
@@ -220,3 +221,15 @@ class OrgInvitationVerifyResponse(BaseModel):
     available_departments: list[dict] = []
     expires_at: datetime
     recruitment_application_id: str | None = None
+
+
+class OverviewTrendPoint(BaseModel):
+    week_start: str
+    meetings: Dict[str, int]
+    meetings_total: int
+    issues_completed: int
+
+
+class OverviewTrendsResponse(BaseModel):
+    weeks: int
+    series: List[OverviewTrendPoint]
