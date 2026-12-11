@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from src.backend.api import deps
 from src.backend.core.exceptions import NotFoundException, ValidationException
 from src.backend.services.attachment_retention import cleanup_orphaned_attachments
+from src.backend.services.issue_status import apply_status_change
 from src.backend.database import get_db
 from src.backend.models import (
     DepartmentMember,
@@ -2034,7 +2035,7 @@ def update_issue(
         issue.description = payload.description
     issue.type = next_type_enum
     if payload.status is not None:
-        issue.status = next_status_enum
+        apply_status_change(issue, next_status_enum)
     if payload.priority is not None:
         issue.priority = _normalize_priority(payload.priority)
     if payload.labels is not None:
@@ -2112,7 +2113,7 @@ def bulk_update_issues(
     )
     for item in issues:
         if payload.status is not None:
-            item.status = _normalize_status(payload.status)
+            apply_status_change(item, _normalize_status(payload.status))
         if payload.priority is not None:
             item.priority = _normalize_priority(payload.priority)
         if payload.assignee_id is not None:
@@ -2180,7 +2181,7 @@ def reorder_issue(
     if payload.sprint_id is not None:
         issue.sprint_id = payload.sprint_id if payload.sprint_id not in ("backlog", "") else None
     if payload.status is not None:
-        issue.status = _normalize_status(payload.status)
+        apply_status_change(issue, _normalize_status(payload.status))
     issue.sprint_position = payload.position
     issue.board_position = payload.position
 

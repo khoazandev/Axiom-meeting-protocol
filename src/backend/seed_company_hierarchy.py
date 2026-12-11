@@ -504,6 +504,11 @@ def seed():
                     existing_issue.summary = t_summary
                     existing_issue.description = f"[{d_spec['code']}] Nhiệm vụ trọng tâm thuộc {dept.name}: {t_summary}"
                     existing_issue.status = status_enum
+                    if status_enum == IssueStatusEnum.DONE:
+                        if existing_issue.completed_at is None:
+                            existing_issue.completed_at = s_date
+                    else:
+                        existing_issue.completed_at = None
                     existing_issue.priority = prio_enum
                     existing_issue.story_points = sp
                     existing_issue.assignee_id = assigned_user.id
