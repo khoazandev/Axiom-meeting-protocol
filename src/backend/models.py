@@ -17,6 +17,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 import hashlib
+from sqlalchemy import event
 from sqlalchemy.orm import relationship
 
 from . import database
@@ -957,6 +958,7 @@ class Issue(database.Base):
     department_id = Column(String, ForeignKey("departments.id"), nullable=True, index=True)
     start_date = Column(DateTime, nullable=True)
     due_date = Column(DateTime, nullable=True)
+    completed_at = Column(DateTime, nullable=True, index=True)
     labels_json = Column(Text, nullable=True)
 
     # Meeting provenance
@@ -1019,6 +1021,13 @@ class Issue(database.Base):
             except Exception:
                 pass
         return []
+
+
+@event.listens_for(Issue, "before_insert")
+def _issue_set_completed_at_on_insert(mapper, connection, target):
+    """Issues created directly as DONE (seeders, imports) get a completed_at."""
+    if target.status == IssueStatusEnum.DONE and target.completed_at is None:
+        target.completed_at = target.created_at or datetime.datetime.now(timezone.utc)
 
 
 class IssueComment(database.Base):

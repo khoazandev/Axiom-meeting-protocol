@@ -80,6 +80,11 @@ def ensure_space_schema(target_engine) -> None:
                     conn.execute(text("ALTER TABLE issues ADD COLUMN labels_json TEXT"))
                 if "estimated_hours" not in issue_cols:
                     conn.execute(text("ALTER TABLE issues ADD COLUMN estimated_hours FLOAT"))
+                if "completed_at" not in issue_cols:
+                    conn.execute(text("ALTER TABLE issues ADD COLUMN completed_at TIMESTAMP"))
+                    conn.execute(
+                        text("UPDATE issues SET completed_at = updated_at WHERE status = 'DONE'")
+                    )
 
             if "follow_up_tasks" in table_names:
                 ft_cols = {c["name"] for c in inspector.get_columns("follow_up_tasks")}
