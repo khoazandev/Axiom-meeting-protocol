@@ -11,7 +11,7 @@ import uuid
 from typing import List, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse, JSONResponse
-from sqlalchemy import or_
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
 from src.backend.api import deps
@@ -51,6 +51,7 @@ from src.backend.models import (
     REQUIRED_PARENT_WORK_TYPE_MAP,
 )
 from src.backend.schemas.jira import (
+    SpaceAnalyticsResponse,
     IssueBulkUpdateRequest,
     IssueCommentCreate,
     IssueCommentResponse,
@@ -1560,6 +1561,101 @@ def update_sprint(
     db.commit()
     db.refresh(sprint)
     return sprint
+
+
+def _utc_today() -> date:
+    return datetime.now(timezone.utc).date()
+
+
+@router.get("/projects/{project_id_or_key}/analytics", response_model=SpaceAnalyticsResponse)
+def get_space_analytics(
+    project_id_or_key: str,
+    days: int = Query(30, ge=1, le=90),
+    current_user: User = Depends(deps.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Throughput, burndown (by issue count) and workload for a Space."""
+    project = _get_project_by_id_or_key(project_id_or_key, db)
+    can_view, _, _, _ = _resolve_space_access(db, current_user, project)
+    if not can_view:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Bạn không có quyền truy cập Space này",
+        )
+
+    end = _utc_today()
+    start = end - timedelta(days=days - 1)
+    start_dt = datetime(start.year, start.month, start.day)
+    end_dt = datetime(end.year, end.month, end.day) + timedelta(days=1)
+
+    def _daily(column):
+        rows = (
+            db.query(func.date(column), func.count(Issue.id))
+            .filter(Issue.project_id == project.id, column >= start_dt, column < end_dt)
+            .group_by(func.date(column))
+            .all()
+        )
+        return {str(d): int(c) for d, c in rows}
+
+    created_by_day = _daily(Issue.created_at)
+    completed_by_day = _daily(Issue.completed_at)
+    created_before = (
+        db.query(func.count(Issue.id))
+        .filter(Issue.project_id == project.id, Issue.created_at < start_dt)
+        .scalar()
+        or 0
+    )
+    completed_before = (
+        db.query(func.count(Issue.id))
+        .filter(Issue.project_id == project.id, Issue.completed_at < start_dt)
+        .scalar()
+        or 0
+    )
+
+    throughput, burndown = [], []
+    open_count = int(created_before) - int(completed_before)
+    first_open = None
+    for i in range(days):
+        key = (start + timedelta(days=i)).isoformat()
+        c = created_by_day.get(key, 0)
+        d = completed_by_day.get(key, 0)
+        open_count += c - d
+        if first_open is None:
+            first_open = open_count
+        throughput.append({"date": key, "created": c, "completed": d})
+        ideal = first_open * (1 - i / (days - 1)) if days > 1 else float(first_open)
+        burndown.append({"date": key, "open": open_count, "ideal": round(ideal, 2)})
+
+    is_done = Issue.status == IssueStatusEnum.DONE
+    wl_rows = (
+        db.query(
+            Issue.assignee_id,
+            func.sum(case((is_done, 0), else_=1)),
+            func.sum(case((is_done, 1), else_=0)),
+        )
+        .filter(Issue.project_id == project.id)
+        .group_by(Issue.assignee_id)
+        .all()
+    )
+    user_ids = [r[0] for r in wl_rows if r[0]]
+    names = (
+        {u.id: u.full_name for u in db.query(User).filter(User.id.in_(user_ids)).all()}
+        if user_ids
+        else {}
+    )
+    workload = [
+        {
+            "user_id": uid,
+            "name": names.get(uid, "unknown") if uid else "unassigned",
+            "open": int(o or 0),
+            "done": int(dn or 0),
+        }
+        for uid, o, dn in wl_rows
+    ]
+    workload.sort(key=lambda r: (r["user_id"] is None, -(r["open"] + r["done"]), r["name"]))
+
+    return {"days": days, "throughput": throughput, "burndown": burndown, "workload": workload}
+
 
 
 # ── Issues ───────────────────────────────────────────
