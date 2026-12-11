@@ -2,8 +2,19 @@
 
 import React, { useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
+import { ChartCard } from '@/components/charts/ChartCard';
+import { CHART_COLORS } from '@/components/charts/chartTheme';
+import { useAsyncData } from '@/hooks/useAsyncData';
 import { MatIcon } from '@/components/ui/MatIcon';
-import { OrgAnalytics, Meeting, OrgMemberDetail, meetingsApi, analyticsApi } from '@/lib/api';
+import {
+  OrgAnalytics,
+  Meeting,
+  OrgMemberDetail,
+  meetingsApi,
+  analyticsApi,
+  organizationAdminApi,
+} from '@/lib/api';
 import { resolveMeetingState, getMeetingStateBadge, MeetingState } from '@/lib/meetingState';
 import { MeetingDetailsModal } from '@/components/knowledge/MeetingDetailsModal';
 import {
@@ -12,6 +23,9 @@ import {
   TAB_ACTION_PRIMARY,
   TAB_ACTION_SECONDARY,
 } from '@/components/ui/TabPageHeader';
+
+const BarListChart = dynamic(() => import('@/components/charts/BarListChart'), { ssr: false });
+const TrendChart = dynamic(() => import('@/components/charts/TrendChart'), { ssr: false });
 
 interface OverviewPulseTabProps {
   orgId?: string;
@@ -51,6 +65,17 @@ export function OverviewPulseTab({
   onRefresh,
 }: OverviewPulseTabProps) {
   const router = useRouter();
+
+  const trends = useAsyncData(
+    orgId ? () => organizationAdminApi.getOverviewTrends(orgId, 8) : null,
+    [orgId]
+  );
+  const trendSeries = trends.data?.series ?? [];
+  const meetingsWeekly = trendSeries.map((p) => ({ week: p.week_start.slice(5), ...p.meetings }));
+  const issuesWeekly = trendSeries.map((p) => ({
+    week: p.week_start.slice(5),
+    completed: p.issues_completed,
+  }));
 
   // Export Analytics State
   const [isExportingAnalytics, setIsExportingAnalytics] = useState(false);
@@ -286,6 +311,45 @@ export function OverviewPulseTab({
             <span className="text-[11px] text-muted-foreground">giờ</span>
           </div>
         </div>
+      </div>
+
+      {/* ── Weekly trends ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        <ChartCard
+          title="Cuộc họp theo tuần"
+          loading={trends.loading}
+          error={trends.error}
+          onRetry={trends.reload}
+          empty={!orgId || trendSeries.every((p) => p.meetings_total === 0)}
+        >
+          <BarListChart
+            data={meetingsWeekly}
+            categoryKey="week"
+            stacked
+            series={[
+              { key: 'COMPLETED', label: 'Hoàn thành', color: CHART_COLORS.success },
+              { key: 'IN_PROGRESS', label: 'Đang họp', color: CHART_COLORS.primary },
+              { key: 'SCHEDULED', label: 'Đã lên lịch', color: CHART_COLORS.info },
+              { key: 'PAUSED', label: 'Tạm dừng', color: CHART_COLORS.warning },
+              { key: 'CANCELLED', label: 'Đã hủy', color: CHART_COLORS.danger },
+            ]}
+            ariaLabel="Biểu đồ cột chồng số cuộc họp theo tuần và trạng thái"
+          />
+        </ChartCard>
+        <ChartCard
+          title="Đầu việc hoàn thành theo tuần"
+          loading={trends.loading}
+          error={trends.error}
+          onRetry={trends.reload}
+          empty={!orgId || trendSeries.every((p) => p.issues_completed === 0)}
+        >
+          <TrendChart
+            data={issuesWeekly}
+            xKey="week"
+            series={[{ key: 'completed', label: 'Hoàn thành', color: CHART_COLORS.success }]}
+            ariaLabel="Biểu đồ đường số đầu việc hoàn thành theo tuần"
+          />
+        </ChartCard>
       </div>
 
       {/* ── DUAL CORE WORKSPACE: APPROVALS & LIVE MEETINGS ── */}

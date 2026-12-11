@@ -121,7 +121,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
       const myDeptName =
         user?.department_name ||
         rawMembers.find((m) => m.department_id === myDeptId)?.department_name ||
-        'Bá»™ Pháº­n Ká»¹ Thuáº­t & CÃ´ng Nghá»‡';
+        'Bộ Phận Kỹ Thuật & Công Nghệ';
 
       // Keep AuthStore synchronized if department was unset
       if (myDeptId && (!user?.department_id || !user?.department_name)) {
@@ -243,7 +243,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
     e.preventDefault();
     if (!inviteEmail.trim() || !inviteName.trim()) return;
     if (!resolvedOrgId) {
-      onNotify('ChÆ°a chá»n tá»• chá»©c Ä‘ang hoáº¡t Ä‘á»™ng.');
+      onNotify('Chưa chọn tổ chức đang hoạt động.');
       return;
     }
 
@@ -258,7 +258,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
         phone: invitePhone.trim() || undefined,
       });
 
-      onNotify(`ÄÃ£ gá»­i lá»i má»i tham gia phÃ²ng ban tá»›i email: ${inviteEmail}`);
+      onNotify(`Đã gửi lời mời tham gia phòng ban tới email: ${inviteEmail}`);
       setIsInviteOpen(false);
       setInviteEmail('');
       setInviteName('');
@@ -268,8 +268,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
     } catch (err: unknown) {
       console.error('Failed to invite department member:', err);
       alert(
-        (err as Error)?.message ||
-          'KhÃ´ng thá»ƒ gá»­i lá»i má»i. Vui lÃ²ng kiá»ƒm tra láº¡i Ä‘á»‹a chá»‰ email.'
+        (err as Error)?.message || 'Không thể gửi lời mời. Vui lòng kiểm tra lại địa chỉ email.'
       );
     } finally {
       setIsSubmittingInvite(false);
@@ -281,7 +280,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
     e.preventDefault();
     if (!selectedMemberForAssign || !taskToAssignTitle.trim()) return;
     if (!resolvedOrgId) {
-      onNotify('ChÆ°a chá»n tá»• chá»©c Ä‘ang hoáº¡t Ä‘á»™ng.');
+      onNotify('Chưa chọn tổ chức đang hoạt động.');
       return;
     }
 
@@ -316,9 +315,8 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
 
         targetProj = await jiraApi.createProject({
           key: uniqueKey,
-          name: user?.department_name || 'Bá»™ Pháº­n Ká»¹ Thuáº­t & CÃ´ng Nghá»‡',
-          description:
-            'Dá»± Ã¡n quáº£n lÃ½ cÃ´ng viá»‡c vÃ  phÃ¢n bá»• nhiá»‡m vá»¥ cá»§a phÃ²ng ban',
+          name: user?.department_name || 'Bộ Phận Kỹ Thuật & Công Nghệ',
+          description: 'Dự án quản lý công việc và phân bổ nhiệm vụ của phòng ban',
           department_id: user?.department_id || undefined,
           organization_id: resolvedOrgId,
         });
@@ -337,7 +335,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
       });
 
       onNotify(
-        `ÄÃ£ giao nhiá»‡m vá»¥ "${taskToAssignTitle}" cho ${selectedMemberForAssign.full_name} thÃ nh cÃ´ng!`
+        `Đã giao nhiệm vụ "${taskToAssignTitle}" cho ${selectedMemberForAssign.full_name} thành công!`
       );
       setSelectedMemberForAssign(null);
       setTaskToAssignTitle('');
@@ -347,7 +345,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
       await loadTeamData();
     } catch (err: unknown) {
       console.error('Failed to assign task:', err);
-      onNotify(getErrorMessage(err, 'KhÃ´ng thá»ƒ giao viá»‡c. Vui lÃ²ng kiá»ƒm tra láº¡i.'));
+      onNotify(getErrorMessage(err, 'Không thể giao việc. Vui lòng kiểm tra lại.'));
     } finally {
       setIsSubmittingAssign(false);
     }
@@ -356,11 +354,11 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
   return (
     <div className="space-y-5 animate-in fade-in duration-200">
       <TabPageHeader
-        title="NhÃ¢n sá»± phÃ²ng ban"
+        title="Nhân sự phòng ban"
         subtitle={
           <>
-            {members.length} thÃ nh viÃªn Â· {optimalCount} tá»‘i Æ°u Â· {zeroTaskCount} ráº£nh Â·{' '}
-            {overloadedCount} quÃ¡ táº£i
+            {members.length} thành viên · {optimalCount} tối ưu · {zeroTaskCount} rảnh ·{' '}
+            {overloadedCount} quá tải
           </>
         }
         actions={
@@ -374,7 +372,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="TÃ¬m theo tÃªn, email..."
+                placeholder="Tìm theo tên, email..."
                 className={`${TAB_ACTION_INPUT} w-48 sm:w-56`}
               />
             </div>
@@ -385,7 +383,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
               className={TAB_ACTION_PRIMARY}
             >
               <UserPlus size={14} />
-              <span>Má»i nhÃ¢n sá»±</span>
+              <span>Mời nhân sự</span>
             </button>
           </>
         }
@@ -399,7 +397,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                   capacityFilter === 'ALL' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
                 }`}
               >
-                Táº¥t cáº£ ({members.length})
+                Tất cả ({members.length})
               </button>
 
               <button
@@ -409,7 +407,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                   capacityFilter === 'OPTIMAL' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
                 }`}
               >
-                Tá»‘i Æ°u ({optimalCount})
+                Tối ưu ({optimalCount})
               </button>
 
               <button
@@ -429,23 +427,23 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                   capacityFilter === 'OVERLOADED' ? TAB_SEGMENT_ITEM_ACTIVE : TAB_SEGMENT_ITEM_IDLE
                 }`}
               >
-                QuÃ¡ táº£i ({overloadedCount})
+                Quá tải ({overloadedCount})
               </button>
             </div>
           </div>
         }
       />
 
-      {/* â”€â”€ MEMBER CARDS GRID â”€â”€ */}
+      {/* ── MEMBER CARDS GRID ── */}
       {isLoading ? (
         <div className="p-16 text-center bg-card rounded-2xl border border-border">
           <Loader2 className="w-5 h-5 animate-spin text-primary mx-auto mb-2" />
-          <p className="text-xs text-muted-foreground">Äang táº£i danh sÃ¡ch nhÃ¢n sá»±...</p>
+          <p className="text-xs text-muted-foreground">Đang tải danh sách nhân sự...</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="p-12 text-center bg-card rounded-2xl border border-border">
           <p className="text-sm font-medium text-muted-foreground">
-            KhÃ´ng tÃ¬m tháº¥y nhÃ¢n sá»± phÃ¹ há»£p
+            Không tìm thấy nhân sự phù hợp
           </p>
         </div>
       ) : (
@@ -481,7 +479,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                           className="text-[11px] text-muted-foreground truncate"
                           title={mem.job_title || mem.role}
                         >
-                          {mem.job_title || (mem.role === 'MEMBER' ? 'ThÃ nh viÃªn' : mem.role)}
+                          {mem.job_title || (mem.role === 'MEMBER' ? 'Thành viên' : mem.role)}
                         </p>
                         <p
                           className="text-[10.5px] text-muted-foreground/80 truncate"
@@ -501,7 +499,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                             : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                       }`}
                     >
-                      {isOverloaded ? 'QuÃ¡ táº£i' : isZeroTask ? '0 task' : 'Tá»‘i Æ°u'}
+                      {isOverloaded ? 'Quá tải' : isZeroTask ? '0 task' : 'Tối ưu'}
                     </span>
                   </div>
 
@@ -509,7 +507,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] tabular-nums">
                       <span className="text-muted-foreground">
-                        {mem.activeTasks} viá»‡c Â· {mem.meetings_count || 0} há»p
+                        {mem.activeTasks} việc · {mem.meetings_count || 0} họp
                       </span>
                       <span className="font-mono font-medium text-foreground">
                         {mem.committedHours}h/40h ({mem.capacityPercent}%)
@@ -544,7 +542,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                       </ul>
                     ) : (
                       <p className="text-[11px] text-muted-foreground/70">
-                        ChÆ°a cÃ³ nhiá»‡m vá»¥ Ä‘ang xá»­ lÃ½
+                        Chưa có nhiệm vụ đang xử lý
                       </p>
                     )}
                   </div>
@@ -557,7 +555,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                     onClick={() => setSelectedMemberForDetails(mem)}
                     className="flex-1 py-1.5 rounded-lg text-[11px] font-medium text-foreground bg-muted hover:bg-muted/80 transition-colors cursor-pointer text-center truncate"
                   >
-                    Chi tiáº¿t
+                    Chi tiết
                   </button>
                   <button
                     type="button"
@@ -570,7 +568,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                     }}
                     className="flex-1 py-1.5 rounded-lg text-[11px] font-semibold text-primary-foreground bg-primary hover:bg-primary/90 transition-colors cursor-pointer text-center truncate active:scale-[0.98]"
                   >
-                    Giao viá»‡c
+                    Giao việc
                   </button>
                 </div>
               </div>
@@ -579,7 +577,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
         </div>
       )}
 
-      {/* â”€â”€ MODAL CHI TIáº¾T & QUáº¢N LÃ NHÃ‚N Sá»° â”€â”€ */}
+      {/* ── MODAL CHI TIẾT & QUẢN LÝ NHÂN SỰ ── */}
       {selectedMemberForDetails && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-[min(calc(100vw-1.5rem),32rem)] p-4 sm:p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150 max-h-[90dvh] overflow-y-auto">
@@ -598,8 +596,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                     {selectedMemberForDetails.full_name}
                   </h3>
                   <p className="text-xs text-blue-600 dark:text-blue-400 font-semibold">
-                    {selectedMemberForDetails.job_title ||
-                      'Ká»¹ sÆ° Ká»¹ thuáº­t (Software Engineer)'}
+                    {selectedMemberForDetails.job_title || 'Kỹ sư Kỹ thuật (Software Engineer)'}
                   </p>
                   <p className="text-xs text-slate-400">{selectedMemberForDetails.email}</p>
                   {selectedMemberForDetails.phone && (
@@ -614,7 +611,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                 onClick={() => setSelectedMemberForDetails(null)}
                 className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -624,19 +621,19 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                 <div className="text-sm font-extrabold text-blue-600 dark:text-blue-400">
                   {selectedMemberForDetails.activeTasks}
                 </div>
-                <div className="text-[11px] text-slate-500">Äang Thá»±c Hiá»‡n</div>
+                <div className="text-[11px] text-slate-500">Đang Thực Hiện</div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800">
                 <div className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
                   {selectedMemberForDetails.completedTasks}
                 </div>
-                <div className="text-[11px] text-slate-500">ÄÃ£ HoÃ n ThÃ nh</div>
+                <div className="text-[11px] text-slate-500">Đã Hoàn Thành</div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800">
                 <div className="text-sm font-extrabold text-slate-900 dark:text-white">
                   {selectedMemberForDetails.capacityPercent}%
                 </div>
-                <div className="text-[11px] text-slate-500">Táº£i CÃ´ng Viá»‡c</div>
+                <div className="text-[11px] text-slate-500">Tải Công Việc</div>
               </div>
             </div>
 
@@ -644,7 +641,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Danh SÃ¡ch Nhiá»‡m Vá»¥ ÄÆ°á»£c Giao
+                  Danh Sách Nhiệm Vụ Được Giao
                 </h4>
                 <button
                   type="button"
@@ -658,14 +655,14 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                   }}
                   className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer"
                 >
-                  <Plus size={12} /> Giao viá»‡c má»›i
+                  <Plus size={12} /> Giao việc mới
                 </button>
               </div>
 
               {allDepartmentIssues.filter((i) => i.assignee_id === selectedMemberForDetails.user_id)
                 .length === 0 ? (
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-center text-xs text-slate-400 italic">
-                  NhÃ¢n sá»± nÃ y hiá»‡n chÆ°a cÃ³ nhiá»‡m vá»¥ nÃ o Ä‘Æ°á»£c phÃ¢n bá»•.
+                  Nhân sự này hiện chưa có nhiệm vụ nào được phân bổ.
                 </div>
               ) : (
                 <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
@@ -677,7 +674,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                         type="button"
                         onClick={() => setSelectedTaskForDetail(task)}
                         className="w-full text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800/80 hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50/40 dark:hover:bg-blue-950/20 flex items-center justify-between gap-3 text-xs cursor-pointer transition-all"
-                        title="Nháº¥n Ä‘á»ƒ xem chi tiáº¿t cÃ´ng viá»‡c"
+                        title="Nhấn để xem chi tiết công việc"
                       >
                         <div className="min-w-0">
                           <span className="font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400 mr-2">
@@ -710,14 +707,14 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                 onClick={() => setSelectedMemberForDetails(null)}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                ÄÃ³ng
+                Đóng
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* â”€â”€ MODAL CHI TIáº¾T CÃ”NG VIá»†C â”€â”€ */}
+      {/* ── MODAL CHI TIẾT CÔNG VIỆC ── */}
       {selectedTaskForDetail && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
@@ -751,29 +748,29 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
 
             <div className="space-y-3 text-xs">
               <div>
-                <div className="text-[11px] font-bold uppercase text-slate-400 mb-1">MÃ´ táº£</div>
+                <div className="text-[11px] font-bold uppercase text-slate-400 mb-1">Mô tả</div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto">
-                  {selectedTaskForDetail.description?.trim() || 'ChÆ°a cÃ³ mÃ´ táº£ chi tiáº¿t.'}
+                  {selectedTaskForDetail.description?.trim() || 'Chưa có mô tả chi tiết.'}
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800">
-                  <div className="text-[10px] font-bold uppercase text-slate-400">Dá»± toÃ¡n</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">Dự toán</div>
                   <div className="font-mono font-bold text-slate-800 dark:text-slate-200 mt-0.5">
                     {selectedTaskForDetail.estimated_hours
                       ? `${selectedTaskForDetail.estimated_hours}h`
-                      : 'â€”'}
+                      : '—'}
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800">
                   <div className="text-[10px] font-bold uppercase text-slate-400">
-                    Háº¡n hoÃ n thÃ nh
+                    Hạn hoàn thành
                   </div>
                   <div className="font-mono font-bold text-slate-800 dark:text-slate-200 mt-0.5">
                     {selectedTaskForDetail.due_date
                       ? new Date(selectedTaskForDetail.due_date).toLocaleDateString('vi-VN')
-                      : 'â€”'}
+                      : '—'}
                   </div>
                 </div>
               </div>
@@ -785,21 +782,21 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                 onClick={() => setSelectedTaskForDetail(null)}
                 className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               >
-                ÄÃ³ng
+                Đóng
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* â”€â”€ MODAL GIAO VIá»†C TRá»°C TIáº¾P â”€â”€ */}
+      {/* ── MODAL GIAO VIỆC TRỰC TIẾP ── */}
       {selectedMemberForAssign && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-base font-black text-slate-900 dark:text-white">
-                  Giao Nhiá»‡m Vá»¥ Cho NhÃ¢n Sá»±
+                  Giao Nhiệm Vụ Cho Nhân Sự
                 </h3>
                 <p
                   className="text-xs text-blue-600 dark:text-blue-400 font-bold truncate max-w-xs"
@@ -813,19 +810,19 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                 onClick={() => setSelectedMemberForAssign(null)}
                 className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
             <form onSubmit={handleConfirmAssign} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  TÃªn nhiá»‡m vá»¥ cáº§n giao *
+                  Tên nhiệm vụ cần giao *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="VD: NghiÃªn cá»©u phÆ°Æ¡ng Ã¡n tá»‘i Æ°u nÃ©n Ã¢m thanh WebRTC Opus"
+                  placeholder="VD: Nghiên cứu phương án tối ưu nén âm thanh WebRTC Opus"
                   value={taskToAssignTitle}
                   onChange={(e) => setTaskToAssignTitle(e.target.value)}
                   className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
@@ -835,7 +832,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Má»©c Ä‘á»™ Æ°u tiÃªn
+                    Mức độ ưu tiên
                   </label>
                   <select
                     value={taskToAssignPriority}
@@ -846,16 +843,16 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                     }
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="CRITICAL">Kháº©n cáº¥p (Critical)</option>
+                    <option value="CRITICAL">Khẩn cấp (Critical)</option>
                     <option value="HIGH">Cao (High)</option>
-                    <option value="MEDIUM">Trung bÃ¬nh (Medium)</option>
-                    <option value="LOW">Tháº¥p (Low)</option>
+                    <option value="MEDIUM">Trung bình (Medium)</option>
+                    <option value="LOW">Thấp (Low)</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Háº¡n hoÃ n thÃ nh
+                    Hạn hoàn thành
                   </label>
                   <input
                     type="date"
@@ -868,11 +865,11 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  MÃ´ táº£ chi tiáº¿t / HÆ°á»›ng dáº«n
+                  Mô tả chi tiết / Hướng dẫn
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="Ghi chÃº yÃªu cáº§u ká»¹ thuáº­t hoáº·c káº¿t quáº£ Ä‘áº§u ra cáº§n Ä‘áº¡t Ä‘Æ°á»£c..."
+                  placeholder="Ghi chú yêu cầu kỹ thuật hoặc kết quả đầu ra cần đạt được..."
                   value={taskToAssignDesc}
                   onChange={(e) => setTaskToAssignDesc(e.target.value)}
                   className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
@@ -885,7 +882,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                   onClick={() => setSelectedMemberForAssign(null)}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
-                  Há»§y Bá»
+                  Hủy Bỏ
                 </button>
                 <button
                   type="submit"
@@ -895,10 +892,10 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                   {isSubmittingAssign ? (
                     <>
                       <Loader2 size={13} className="animate-spin" />
-                      <span>Äang giao viá»‡c...</span>
+                      <span>Đang giao việc...</span>
                     </>
                   ) : (
-                    <span>XÃ¡c Nháº­n Giao Viá»‡c</span>
+                    <span>Xác Nhận Giao Việc</span>
                   )}
                 </button>
               </div>
@@ -907,32 +904,32 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
         </div>
       )}
 
-      {/* â”€â”€ MODAL Má»œI NHÃ‚N Sá»° VÃ€O PHÃ’NG BAN â”€â”€ */}
+      {/* ── MODAL MỜI NHÂN SỰ VÀO PHÒNG BAN ── */}
       {isInviteOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-black text-slate-900 dark:text-white">
-                Má»i NhÃ¢n Sá»± VÃ o PhÃ²ng Ban
+                Mời Nhân Sự Vào Phòng Ban
               </h3>
               <button
                 type="button"
                 onClick={() => setIsInviteOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
             <form onSubmit={handleInvite} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Há» vÃ  tÃªn nhÃ¢n sá»± *
+                  Họ và tên nhân sự *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="VD: Nguyá»…n VÄƒn A"
+                  placeholder="VD: Nguyễn Văn A"
                   value={inviteName}
                   onChange={(e) => setInviteName(e.target.value)}
                   className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
@@ -941,7 +938,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Äá»‹a chá»‰ Email doanh nghiá»‡p *
+                  Địa chỉ Email doanh nghiệp *
                 </label>
                 <input
                   type="email"
@@ -956,7 +953,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Vá»‹ trÃ­ chuyÃªn mÃ´n
+                    Vị trí chuyên môn
                   </label>
                   <input
                     type="text"
@@ -969,7 +966,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Sá»‘ Ä‘iá»‡n thoáº¡i
+                    Số điện thoại
                   </label>
                   <input
                     type="tel"
@@ -987,7 +984,7 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                   onClick={() => setIsInviteOpen(false)}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
-                  Há»§y Bá»
+                  Hủy Bỏ
                 </button>
                 <button
                   type="submit"
@@ -997,10 +994,10 @@ export function ManagerTeamTab({ onNotify }: ManagerTeamTabProps) {
                   {isSubmittingInvite ? (
                     <>
                       <Loader2 size={13} className="animate-spin" />
-                      <span>Äang gá»­i lá»i má»i...</span>
+                      <span>Đang gửi lời mời...</span>
                     </>
                   ) : (
-                    <span>Gá»­i Lá»i Má»i</span>
+                    <span>Gửi Lời Mời</span>
                   )}
                 </button>
               </div>

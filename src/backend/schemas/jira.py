@@ -437,3 +437,30 @@ class SpaceCapacityResponse(BaseModel):
     needs_breakdown_issue_ids: List[str] = []
     bottleneck_issues: List[BottleneckIssueItem] = []
     members: List[MemberAvailabilityItem] = []
+
+
+# ── Space analytics ──────────────────────────────────────────────────────
+class ThroughputPoint(BaseModel):
+    date: str
+    created: int
+    completed: int
+
+
+class BurndownPoint(BaseModel):
+    date: str
+    open: int
+    ideal: float
+
+
+class WorkloadRow(BaseModel):
+    user_id: Optional[str] = None
+    name: str
+    open: int
+    done: int
+
+
+class SpaceAnalyticsResponse(BaseModel):
+    days: int
+    throughput: List[ThroughputPoint]
+    burndown: List[BurndownPoint]
+    workload: List[WorkloadRow]
