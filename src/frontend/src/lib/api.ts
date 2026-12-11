@@ -952,7 +952,38 @@ export const departmentApi = {
   },
 };
 
+export interface SpaceAnalyticsResponse {
+  days: number;
+  throughput: { date: string; created: number; completed: number }[];
+  burndown: { date: string; open: number; ideal: number }[];
+  workload: { user_id: string | null; name: string; open: number; done: number }[];
+}
+
+export interface OverviewTrendPoint {
+  week_start: string;
+  meetings: {
+    SCHEDULED: number;
+    IN_PROGRESS: number;
+    COMPLETED: number;
+    CANCELLED: number;
+    PAUSED: number;
+  };
+  meetings_total: number;
+  issues_completed: number;
+}
+
+export interface OverviewTrendsResponse {
+  weeks: number;
+  series: OverviewTrendPoint[];
+}
+
 export const jiraApi = {
+  getSpaceAnalytics(projectId: string, days = 30): Promise<SpaceAnalyticsResponse> {
+    return apiFetch<SpaceAnalyticsResponse>(
+      `/api/v1/jira/projects/${projectId}/analytics?days=${days}`
+    );
+  },
+
   getProjects(params?: {
     department_id?: string;
     organization_id?: string;
@@ -1639,6 +1670,12 @@ export const organizationAdminApi = {
         method: 'PATCH',
         body: JSON.stringify({ department_id: departmentId }),
       }
+    );
+  },
+
+  getOverviewTrends(orgId: string, weeks = 8): Promise<OverviewTrendsResponse> {
+    return apiFetch<OverviewTrendsResponse>(
+      `/api/v1/organizations/${orgId}/analytics/overview-trends?weeks=${weeks}`
     );
   },
 
