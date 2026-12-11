@@ -1,6 +1,10 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { ChartCard } from '@/components/charts/ChartCard';
+import { CHART_COLORS } from '@/components/charts/chartTheme';
+import { useSpaceAnalytics } from '@/hooks/useSpaceAnalytics';
 import {
   ArrowRight,
   Plus,
@@ -30,6 +34,17 @@ import {
   getStatusMeta,
   getTypeMeta,
 } from './spaceConstants';
+
+const DonutChart = dynamic(() => import('@/components/charts/DonutChart'), { ssr: false });
+const BarListChart = dynamic(() => import('@/components/charts/BarListChart'), { ssr: false });
+const TrendChart = dynamic(() => import('@/components/charts/TrendChart'), { ssr: false });
+
+const STATUS_CHART_COLORS: Record<CanonicalStatusKey, string> = {
+  TODO: CHART_COLORS.muted,
+  IN_PROGRESS: CHART_COLORS.primary,
+  IN_REVIEW: CHART_COLORS.warning,
+  DONE: CHART_COLORS.success,
+};
 
 // ── 1. SPACE SUMMARY VIEW (TO DO -> INPROGRESS -> REVIEW -> DONE) ────────────
 interface SpaceSummaryViewProps {
@@ -98,6 +113,29 @@ export function SpaceSummaryView({
     return map;
   }, [issues]);
 
+  const analytics = useSpaceAnalytics(space.id, 30);
+  const statusChartData = SPACE_STATUS_COLUMNS.map((c) => ({
+    name: c.shortLabel,
+    value: countsByStatus[c.key],
+    color: STATUS_CHART_COLORS[c.key],
+  })).filter((d) => d.value > 0);
+  const priorityChartData = WORK_ITEM_PRIORITIES.map((p) => ({
+    name: p.label,
+    count: issues.filter((i) => getPriorityMeta(i.priority).key === p.key).length,
+  }));
+  const typeChartData = WORK_ITEM_TYPES.map((t) => ({
+    name: t.key,
+    count: issues.filter((i) => (i.type || 'TASK').toUpperCase() === t.key).length,
+  }));
+  const workloadData = (analytics.data?.workload ?? []).map((w) => ({
+    name: w.name === 'unassigned' ? 'Chưa giao' : w.name,
+    open: w.open,
+    done: w.done,
+  }));
+  const burndownData = analytics.data?.burndown ?? [];
+  const throughputData = analytics.data?.throughput ?? [];
+  const trendNote = 'Số liệu ước lượng';
+
   const completionPct = total > 0 ? Math.round((countsByStatus.DONE / total) * 100) : 0;
 
   const overdueIssues = useMemo(() => {
@@ -165,6 +203,84 @@ export function SpaceSummaryView({
             );
           })}
         </div>
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+        <ChartCard title="Phân bổ trạng thái" empty={statusChartData.length === 0}>
+          <DonutChart
+            data={statusChartData}
+            ariaLabel="Biểu đồ tròn phân bổ trạng thái công việc"
+          />
+        </ChartCard>
+        <ChartCard title="Theo mức độ ưu tiên" empty={total === 0}>
+          <BarListChart
+            data={priorityChartData}
+            series={[{ key: 'count', label: 'Số việc' }]}
+            colorByCategory
+            ariaLabel="Biểu đồ cột số việc theo mức độ ưu tiên"
+          />
+        </ChartCard>
+        <ChartCard title="Theo loại công việc" empty={total === 0}>
+          <BarListChart
+            data={typeChartData}
+            series={[{ key: 'count', label: 'Số việc' }]}
+            colorByCategory
+            ariaLabel="Biểu đồ cột số việc theo loại công việc"
+          />
+        </ChartCard>
+        <ChartCard
+          title="Khối lượng theo thành viên"
+          loading={analytics.loading}
+          error={analytics.error}
+          onRetry={analytics.reload}
+          empty={workloadData.length === 0}
+        >
+          <BarListChart
+            data={workloadData}
+            layout="vertical"
+            stacked
+            series={[
+              { key: 'open', label: 'Đang mở', color: CHART_COLORS.warning },
+              { key: 'done', label: 'Hoàn thành', color: CHART_COLORS.success },
+            ]}
+            ariaLabel="Biểu đồ khối lượng công việc theo thành viên"
+          />
+        </ChartCard>
+        <ChartCard
+          title="Burndown 30 ngày"
+          note={trendNote}
+          loading={analytics.loading}
+          error={analytics.error}
+          onRetry={analytics.reload}
+          empty={burndownData.length === 0}
+        >
+          <TrendChart
+            data={burndownData}
+            series={[
+              { key: 'open', label: 'Còn mở', color: CHART_COLORS.primary },
+              { key: 'ideal', label: 'Lý tưởng', color: CHART_COLORS.muted, dashed: true },
+            ]}
+            ariaLabel="Biểu đồ burndown 30 ngày"
+          />
+        </ChartCard>
+        <ChartCard
+          title="Tạo mới / hoàn thành"
+          note={trendNote}
+          loading={analytics.loading}
+          error={analytics.error}
+          onRetry={analytics.reload}
+          empty={throughputData.length === 0}
+        >
+          <TrendChart
+            data={throughputData}
+            series={[
+              { key: 'created', label: 'Tạo mới', color: CHART_COLORS.info },
+              { key: 'completed', label: 'Hoàn thành', color: CHART_COLORS.success },
+            ]}
+            ariaLabel="Biểu đồ tạo mới và hoàn thành theo ngày"
+          />
+        </ChartCard>
       </div>
 
       {/* Hierarchy & Priority Distribution */}

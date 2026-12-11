@@ -10,34 +10,46 @@ export interface AsyncData<T> {
   reload: () => void;
 }
 
+interface Settled<T> {
+  key: string;
+  data: T | null;
+  error: string | null;
+}
+
 /** Fetches data, ignoring stale responses after unmount or dependency change. */
 export function useAsyncData<T>(fetcher: (() => Promise<T>) | null, deps: unknown[]): AsyncData<T> {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState<boolean>(fetcher !== null);
-  const [error, setError] = useState<string | null>(null);
+  const [settled, setSettled] = useState<Settled<T> | null>(null);
   const [nonce, setNonce] = useState(0);
+  const key = `${JSON.stringify(deps)}#${nonce}`;
+  const enabled = fetcher !== null;
 
   useEffect(() => {
     if (!fetcher) return;
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     fetcher()
       .then((res) => {
-        if (!cancelled) setData(res);
+        if (!cancelled) setSettled({ key, data: res, error: null });
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(getErrorMessage(err, 'Không thể tải dữ liệu biểu đồ.'));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled)
+          setSettled({
+            key,
+            data: null,
+            error: getErrorMessage(err, 'Không thể tải dữ liệu biểu đồ.'),
+          });
       });
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, nonce]);
+  }, [key, enabled]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
-  return { data, loading, error, reload };
+  const current = settled && settled.key === key ? settled : null;
+  return {
+    data: current?.data ?? null,
+    loading: enabled && current === null,
+    error: current?.error ?? null,
+    reload,
+  };
 }
